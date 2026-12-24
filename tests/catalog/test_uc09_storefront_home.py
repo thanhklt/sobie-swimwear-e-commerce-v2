@@ -142,6 +142,7 @@ def test_uc09_ac2_product_promotion_price(pr25, home_db):
         home_db.cache([product])
         card = card_for(home_db.home(), product)
         assert (card.price, card.sale_price, card.discount_percent) == (300_000, 270_000, Decimal(10))
+        assert card.out_of_stock and not card.quick_add
     finally:
         if promotion_key is not None:
             pr25.sql("DELETE FROM promotion.promotion WHERE promotion_key = $1", promotion_key)

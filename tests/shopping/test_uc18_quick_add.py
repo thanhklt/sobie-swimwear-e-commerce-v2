@@ -111,6 +111,8 @@ def test_uc18_ac21_quick_add_on_wishlist_and_related(storefront, monkeypatch):
         product_key=uuid4(), product_id="SP-0001", product_name="Đồ bơi khác", product_description=None,
         gender_name=row.gender.name,
         product_gender_key=row.gender.key,
+        product_category_key=row.categories[0].key,
+        category_name=row.categories[0].name,
     )
     monkeypatch.setattr(products, "read_a_product", AsyncMock(return_value=parent))
     monkeypatch.setattr(taxonomy, "read_products_taxonomies", AsyncMock(return_value={parent.product_key: [row.categories[0].model_dump()]}))

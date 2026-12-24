@@ -260,9 +260,10 @@ def test_uc10_ac36_filters_single_category_products(pr25, catalog_product):
 @pytest.mark.parametrize(("stock", "budget", "sale", "by_size", "sold_out"), [
     ((1, 1), 10_000, 10_000, False, False),
     ((1, 1), 9_999, None, False, False),
-    ((0, 1), 10_000, None, False, False),
-    ((0, 1), 20_000, None, True, False),
-    ((0, 0), 20_000, None, False, True),
+    ((0, 1), 10_000, 10_000, False, False),
+    ((0, 1), 20_000, 10_000, False, False),
+    ((0, 0), 20_000, 10_000, False, True),
+    ((0, 0), 9_999, None, False, True),
 ])
 def test_uc10_ac_budget_card(monkeypatch, stock, budget, sale, by_size, sold_out):
     from app.modules.catalog.services import _common
