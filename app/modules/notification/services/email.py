@@ -9,7 +9,8 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from app.modules.notification.services.smtp import send_message
 
 
-_environment = Environment(
+# Chỉ dùng cho mẫu .txt gửi dưới dạng text/plain. Cần bật escape nếu thêm HTML.
+_environment = Environment(  # nosec B701
     loader=FileSystemLoader(Path(__file__).parents[1] / "templates" / "email"),
     autoescape=False,
     undefined=StrictUndefined,
