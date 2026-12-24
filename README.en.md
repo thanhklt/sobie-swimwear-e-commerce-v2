@@ -169,7 +169,7 @@ The router validates input. The service coordinates business operations and mana
 
 Both the Storefront and Portal use **session-based authentication**. After a successful sign-in, the server creates a session and sends its identifier to the browser in a cookie. On subsequent requests, the server uses this identifier to establish the user’s identity before checking permissions.
 
-- **Account authentication** - Customers can register with an email one-time password (OTP) or sign in with Google. For password accounts, the [identity module](app/modules/identity/repository/accounts.py) uses PostgreSQL’s `pgcrypto` to create and verify bcrypt hashes with a cost factor of 10.
+- **Account authentication** - Customers can register with an email one-time password (OTP) or sign in with Google. For password accounts, [app/security/utils.py](app/security/utils.py) uses Passlib to generate bcrypt hashes at cost 12 and verify existing hashes.
 - **Session management** - The Storefront and Portal use separate cookies, `storefront_session` and `portal_session`. On requests carrying a session cookie, the [authentication service](app/modules/identity/services/sessions.py) checks the server-side session and extends it if valid.
 - **Role-based access control (RBAC)** - Routes declare permitted roles through [`require_roles()`](app/security/session.py). Only administrators can create accounts or change roles in the [Portal](app/modules/identity/routers/portal_accounts.py). Signed-in staff cannot access these routes directly.
 

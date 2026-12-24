@@ -27,7 +27,7 @@ UPDATE identity.account
 SET account_email = 'admin123@gmail.com',
     account_hash_password = COALESCE(
       NULLIF(current_setting('sobie.seed_test_password_hash', true), ''),
-      crypt('admin123', gen_salt('bf', 10))
+      '$2b$12$QXbQFsOfRFTrFz0s6G/nMOvtLiZcbWdXAInHssMfO.B4RGjQeWKAy'
     )
 WHERE account_id = 'AD-QUANTRIVIEN-19950101-0001';
 
@@ -41,7 +41,7 @@ SELECT
   COALESCE(
     NULLIF(current_setting('sobie.seed_employee_password_hash', true), ''),
     NULLIF(current_setting('sobie.seed_test_password_hash', true), ''),
-    crypt('nhanvien123', gen_salt('bf', 10))
+    '$2b$12$FeGSqy3gWMgVJAzxecwEIuLmCqnuymn70pbjN.GKXPS0A8IbTIqDS'
   ),
   'Nhân Viên Demo', DATE '1999-01-01',
   (date_trunc('year', now() AT TIME ZONE 'Asia/Ho_Chi_Minh') - interval '2 years 60 days') AT TIME ZONE 'Asia/Ho_Chi_Minh'
@@ -59,14 +59,14 @@ SELECT
   COALESCE(
     NULLIF(current_setting('sobie.seed_employee_password_hash', true), ''),
     NULLIF(current_setting('sobie.seed_test_password_hash', true), ''),
-    crypt(x.password, gen_salt('bf', 10))
+    x.password_hash
   ),
   x.name, x.dob,
   (date_trunc('year', now() AT TIME ZONE 'Asia/Ho_Chi_Minh') + x.joined_after) AT TIME ZONE 'Asia/Ho_Chi_Minh'
 FROM (VALUES
-  ('NV-TRANTHUHA-19980312-',  'nhanvien2@example.com', '0900000030', 'nhanvien2', 'Trần Thu Hà',  DATE '1998-03-12', interval '-1 year'),
-  ('NV-LEMINHQUAN-20000721-', 'nhanvien3@example.com', '0900000031', 'nhanvien3', 'Lê Minh Quân', DATE '2000-07-21', interval '2 months')
-) AS x (id_prefix, email, phone, password, name, dob, joined_after)
+  ('NV-TRANTHUHA-19980312-',  'nhanvien2@example.com', '0900000030', '$2b$12$xg9SWq1n4zlaSLu2I9Qm4eYa3bIxqrCSOhA0XNbYRFHnv6Gp.YInq', 'Trần Thu Hà',  DATE '1998-03-12', interval '-1 year'),
+  ('NV-LEMINHQUAN-20000721-', 'nhanvien3@example.com', '0900000031', '$2b$12$vlCmM3cMQxjA8nPAn6rkP.ujNJ6l2wvfuI3Dvk5a.jXxCmMRjiS5O', 'Lê Minh Quân', DATE '2000-07-21', interval '2 months')
+) AS x (id_prefix, email, phone, password_hash, name, dob, joined_after)
 CROSS JOIN identity.role r
 WHERE r.role_code = 'employee'
 ORDER BY x.email;
@@ -83,7 +83,7 @@ SELECT
   COALESCE(
     NULLIF(current_setting('sobie.seed_customer_password_hash', true), ''),
     NULLIF(current_setting('sobie.seed_test_password_hash', true), ''),
-    crypt('khachhang123', gen_salt('bf', 10))
+    '$2b$12$V4/4knxRnggAksuTOJU7ku1nkmET367h8pouWFX6rCz1o/kgWc06a'
   ),
   'Khách Hàng Demo', '273 An Dương Vương', 'Phường Chợ Quán', 'TP. Hồ Chí Minh',
   x.created_at
@@ -2437,7 +2437,7 @@ SELECT 'KH-' || to_char(x.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYYMMDD'
        COALESCE(
          NULLIF(current_setting('sobie.seed_customer_password_hash', true), ''),
          NULLIF(current_setting('sobie.seed_test_password_hash', true), ''),
-         crypt('khachhang' || x.n, gen_salt('bf', 10))
+         x.password_hash
        ),
        x.name, x.dob, x.house_number, x.ward, x.city, x.status, x.created_at
 FROM (
@@ -2449,30 +2449,30 @@ FROM (
              + v.days_after_start * interval '1 day' + interval '10 hours') AT TIME ZONE 'Asia/Ho_Chi_Minh'
          ) AS created_at
   FROM (VALUES
-  (2, '0900000004', 'Khách Hàng Demo 2', NULL::date, '12 An Dương Vương', 'Phường Chợ Quán', 'TP. Hồ Chí Minh', 'ACTIVE', -40),
-  (3, '0900000005', 'Khách Hàng Demo 3', NULL::date, '34 An Dương Vương', 'Phường Chợ Quán', 'TP. Hồ Chí Minh', 'ACTIVE', -25),
-  (4, '0900000006', 'Khách Hàng Demo 4', NULL::date, '56 An Dương Vương', 'Phường Chợ Quán', 'TP. Hồ Chí Minh', 'LOCKED', -10),
-  (5,  '0900000007', 'Nguyễn Minh Anh',  DATE '1997-04-12', '128 Nguyễn Thị Minh Khai', 'Phường Võ Thị Sáu', 'TP. Hồ Chí Minh', 'ACTIVE', 15),
-  (6,  '0900000008', 'Trần Bảo Ngọc',    DATE '1999-08-23', '45 Lê Lợi',                'Phường Bến Nghé',   'TP. Hồ Chí Minh', 'ACTIVE', 40),
-  (7,  '0900000009', 'Lê Hoàng Phúc',    DATE '1994-11-05', '19 Phan Châu Trinh',       'Phường Hải Châu',   'Đà Nẵng',         'LOCKED', 70),
-  (8,  '0900000010', 'Phạm Thảo Vy',     DATE '2000-02-18', '74 Hai Bà Trưng',          'Phường Tràng Tiền', 'Hà Nội',          'ACTIVE', 100),
-  (9,  '0900000011', 'Võ Gia Huy',       DATE '1996-06-30', '210 Trần Hưng Đạo',        'Phường Cầu Kho',    'TP. Hồ Chí Minh', 'ACTIVE', 135),
-  (10, '0900000012', 'Đặng Khánh Linh',  DATE '1998-09-14', '88 Nguyễn Huệ',            'Phường Bến Nghé',   'TP. Hồ Chí Minh', 'ACTIVE', 170),
-  (11, '0900000013', 'Hoàng Đức Thịnh',  DATE '1993-01-27', '15 Lý Thường Kiệt',        'Phường Hàng Bài',   'Hà Nội',          'ACTIVE', 210),
-  (12, '0900000014', 'Bùi Phương Uyên',  DATE '2001-05-09', '302 Võ Văn Tần',           'Phường 5',          'TP. Hồ Chí Minh', 'ACTIVE', 255),
-  (13, '0900000015', 'Ngô Tuấn Kiệt',    DATE '1995-12-19', '64 Bạch Đằng',             'Phường Thạch Thang','Đà Nẵng',         'LOCKED', 300),
-  (14, '0900000016', 'Dương Ngọc Hân',   DATE '1998-03-22', '112 Cách Mạng Tháng Tám',  'Phường 7',          'TP. Hồ Chí Minh', 'ACTIVE', 350),
-  (15, '0900000017', 'Vũ Quang Minh',    DATE '1992-07-08', '53 Phố Huế',               'Phường Phạm Đình Hổ','Hà Nội',         'ACTIVE', 400),
-  (16, '0900000018', 'Hồ Cẩm Tú',        DATE '2000-10-11', '95 Trần Phú',              'Phường Lộc Thọ',    'Khánh Hòa',       'ACTIVE', 450),
-  (17, '0900000019', 'Lý Hải Đăng',      DATE '1997-01-16', '177 Nguyễn Văn Linh',      'Phường Tân Phong',  'TP. Hồ Chí Minh', 'ACTIVE', 505),
-  (18, '0900000020', 'Phan Thanh Trúc',  DATE '1999-04-29', '26 Hòa Bình',              'Phường Tân An',     'Cần Thơ',         'ACTIVE', 560),
-  (19, '0900000021', 'Trịnh Công Danh',  DATE '1995-08-03', '410 Điện Biên Phủ',        'Phường 17',         'TP. Hồ Chí Minh', 'ACTIVE', 620),
-  (20, '0900000022', 'Đoàn Mỹ Duyên',    DATE '2002-11-25', '81 Nguyễn Trãi',           'Phường Thanh Xuân', 'Hà Nội',          'LOCKED', 680),
-  (21, '0900000023', 'Tạ Quốc Bảo',      DATE '1996-02-07', '143 Lê Duẩn',              'Phường Thạc Gián',  'Đà Nẵng',         'ACTIVE', 745),
-  (22, '0900000024', 'Lâm Quỳnh Nhi',    DATE '1998-06-14', '67 Pasteur',               'Phường Bến Nghé',   'TP. Hồ Chí Minh', 'ACTIVE', 810),
-  (23, '0900000025', 'Chu Thành Đạt',    DATE '1994-09-28', '290 Hoàng Diệu',           'Phường Bình Hiên',  'Đà Nẵng',         'ACTIVE', 1040),
-  (24, '0900000026', 'Mai Kim Ngân',     DATE '2001-12-04', '39 Nam Kỳ Khởi Nghĩa',     'Phường Nguyễn Thái Bình', 'TP. Hồ Chí Minh', 'ACTIVE', 1070)
-  ) AS v (n, phone, name, dob, house_number, ward, city, status, days_after_start)
+  (2, '$2b$12$zzKtUIQ0z1eeyfHCNC7D/uR2GuoEM5.tBa276zUht/6EFvghjQTD2', '0900000004', 'Khách Hàng Demo 2', NULL::date, '12 An Dương Vương', 'Phường Chợ Quán', 'TP. Hồ Chí Minh', 'ACTIVE', -40),
+  (3, '$2b$12$ueBMtZ4FzxF6Yj5W.SM52ePsGy7A96VX7N/4e2I1dNTn/56SA9rNa', '0900000005', 'Khách Hàng Demo 3', NULL::date, '34 An Dương Vương', 'Phường Chợ Quán', 'TP. Hồ Chí Minh', 'ACTIVE', -25),
+  (4, '$2b$12$sQ6cOS7MpBKVJgF7ukQ.F.KEr1A73QH8TWaBL3S03CppyTE8fmR3O', '0900000006', 'Khách Hàng Demo 4', NULL::date, '56 An Dương Vương', 'Phường Chợ Quán', 'TP. Hồ Chí Minh', 'LOCKED', -10),
+  (5, '$2b$12$oKLIrMEcNNyaoZCHm042EOEu.yrDGRJIsIepSYeTDTlfDTyDZfVey',  '0900000007', 'Nguyễn Minh Anh',  DATE '1997-04-12', '128 Nguyễn Thị Minh Khai', 'Phường Võ Thị Sáu', 'TP. Hồ Chí Minh', 'ACTIVE', 15),
+  (6, '$2b$12$Y/EySi..qWc4Rg3tYzY.c.Y.Xhy8JZMxfCy.3TqsgM5QaFZJFxt3G',  '0900000008', 'Trần Bảo Ngọc',    DATE '1999-08-23', '45 Lê Lợi',                'Phường Bến Nghé',   'TP. Hồ Chí Minh', 'ACTIVE', 40),
+  (7, '$2b$12$R69kgK5SsRrTCxFOhrUY3ek8BsVopAa/zTuaqYEsGWJR87ZB.eR3m',  '0900000009', 'Lê Hoàng Phúc',    DATE '1994-11-05', '19 Phan Châu Trinh',       'Phường Hải Châu',   'Đà Nẵng',         'LOCKED', 70),
+  (8, '$2b$12$4enKQSNC20HrddXY6YT9OOec/5AkdJwf8GFjtnbJSyJofdjWVbXaq',  '0900000010', 'Phạm Thảo Vy',     DATE '2000-02-18', '74 Hai Bà Trưng',          'Phường Tràng Tiền', 'Hà Nội',          'ACTIVE', 100),
+  (9, '$2b$12$0eEzqMcy.Pq3KlifBxNzZOpZGMQdhJyoI4nfv/gqHDV23/wjUp1Fe',  '0900000011', 'Võ Gia Huy',       DATE '1996-06-30', '210 Trần Hưng Đạo',        'Phường Cầu Kho',    'TP. Hồ Chí Minh', 'ACTIVE', 135),
+  (10, '$2b$12$2kfxsWcy9aZc2b7RZM70bOa9ZPQjl552hCmYMdlfF8jx46e8NSaca', '0900000012', 'Đặng Khánh Linh',  DATE '1998-09-14', '88 Nguyễn Huệ',            'Phường Bến Nghé',   'TP. Hồ Chí Minh', 'ACTIVE', 170),
+  (11, '$2b$12$5wPorTm1CkU.vXhxNzaFQuv0bTxOumrp6jPzMwb5dBWGWi6YhEHgm', '0900000013', 'Hoàng Đức Thịnh',  DATE '1993-01-27', '15 Lý Thường Kiệt',        'Phường Hàng Bài',   'Hà Nội',          'ACTIVE', 210),
+  (12, '$2b$12$iLmyYbNtqXTbAgyk7hyZPu0JEZD6P2qZ/NLUtA1weLt.6IIZ2VOH6', '0900000014', 'Bùi Phương Uyên',  DATE '2001-05-09', '302 Võ Văn Tần',           'Phường 5',          'TP. Hồ Chí Minh', 'ACTIVE', 255),
+  (13, '$2b$12$E2m.dBs3QngCia4HuIq48OWgpG2XWR18MycupSSRawZHjo2BGPHN.', '0900000015', 'Ngô Tuấn Kiệt',    DATE '1995-12-19', '64 Bạch Đằng',             'Phường Thạch Thang','Đà Nẵng',         'LOCKED', 300),
+  (14, '$2b$12$TJV/3r.Y90yw8wmxkdAqROMldNy6rgRzlhxGo3F9nRm/HwEvnMc2.', '0900000016', 'Dương Ngọc Hân',   DATE '1998-03-22', '112 Cách Mạng Tháng Tám',  'Phường 7',          'TP. Hồ Chí Minh', 'ACTIVE', 350),
+  (15, '$2b$12$M4qchRWWLTQuvitIbLf8V.cUsHU3HSyHMAWLDv5795XMZmtt67B2y', '0900000017', 'Vũ Quang Minh',    DATE '1992-07-08', '53 Phố Huế',               'Phường Phạm Đình Hổ','Hà Nội',         'ACTIVE', 400),
+  (16, '$2b$12$YEiOOMNrNE9B/kFZwmAYlu6y1Gc.LgoCSsPKwm8E515Sxaanjgcfa', '0900000018', 'Hồ Cẩm Tú',        DATE '2000-10-11', '95 Trần Phú',              'Phường Lộc Thọ',    'Khánh Hòa',       'ACTIVE', 450),
+  (17, '$2b$12$tTLc3N4V.GHgybNGiUQwweDxn6jzexkuRXIv7B1yCK2H.f1PZRJIW', '0900000019', 'Lý Hải Đăng',      DATE '1997-01-16', '177 Nguyễn Văn Linh',      'Phường Tân Phong',  'TP. Hồ Chí Minh', 'ACTIVE', 505),
+  (18, '$2b$12$wMdEpu6PCX/r.iY5WYZsvOlksiH4nNbKy69hpQWrMuhAH.bHJEiZ2', '0900000020', 'Phan Thanh Trúc',  DATE '1999-04-29', '26 Hòa Bình',              'Phường Tân An',     'Cần Thơ',         'ACTIVE', 560),
+  (19, '$2b$12$KaISHyIRgMCHQcVGg/DcPO7c3bQRfsuB7uIp.opHybozBwCGoUBB6', '0900000021', 'Trịnh Công Danh',  DATE '1995-08-03', '410 Điện Biên Phủ',        'Phường 17',         'TP. Hồ Chí Minh', 'ACTIVE', 620),
+  (20, '$2b$12$H4y1MXRzElG4OibKLVfL4eVZ.Pa3SDZfFj.9tinQXVyHuYG1K7r4G', '0900000022', 'Đoàn Mỹ Duyên',    DATE '2002-11-25', '81 Nguyễn Trãi',           'Phường Thanh Xuân', 'Hà Nội',          'LOCKED', 680),
+  (21, '$2b$12$FzFfjHz3IaPpxENTqTORYeQKAdHCaxLl/SypOfa642SQqI8xcex2u', '0900000023', 'Tạ Quốc Bảo',      DATE '1996-02-07', '143 Lê Duẩn',              'Phường Thạc Gián',  'Đà Nẵng',         'ACTIVE', 745),
+  (22, '$2b$12$Iflkb/mhZtzKOvV5aRWqseq28.w8aJnE9zrM547OHYR6TBi4p8NpK', '0900000024', 'Lâm Quỳnh Nhi',    DATE '1998-06-14', '67 Pasteur',               'Phường Bến Nghé',   'TP. Hồ Chí Minh', 'ACTIVE', 810),
+  (23, '$2b$12$PB4W3sL7/w2EXmA.8OVBEezXWx4UFWL/a5WCeUMmZFbzVWWz2P2MW', '0900000025', 'Chu Thành Đạt',    DATE '1994-09-28', '290 Hoàng Diệu',           'Phường Bình Hiên',  'Đà Nẵng',         'ACTIVE', 1040),
+  (24, '$2b$12$UCkhtpgQ.5ZkwPEcBSz0HuRf0lTiC.XVhcgSO0HUfO7PpepJ2VtCO', '0900000026', 'Mai Kim Ngân',     DATE '2001-12-04', '39 Nam Kỳ Khởi Nghĩa',     'Phường Nguyễn Thái Bình', 'TP. Hồ Chí Minh', 'ACTIVE', 1070)
+  ) AS v (n, password_hash, phone, name, dob, house_number, ward, city, status, days_after_start)
 ) x
 CROSS JOIN identity.role r
 WHERE r.role_code = 'customer'

@@ -17,6 +17,7 @@ from uuid import uuid4
 
 import asyncpg
 import pytest
+from passlib.hash import bcrypt as fixture_bcrypt
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
@@ -144,12 +145,11 @@ def pr25(monkeypatch):
             """)[0][0]
             email = f"test-pr25-{uuid4().hex}@example.com"
             password = token_urlsafe(18)
-            # Băm bằng pgcrypto như tests/identity/conftest.py để khớp read_a_account_password_matches của app.
             key = create_row("""
                 INSERT INTO identity.account (account_id, account_role_key, account_email, account_hash_password)
-                SELECT $1, role_key, $2, crypt($3, gen_salt('bf', 4)) FROM identity.role WHERE role_code = 'customer'
+                SELECT $1, role_key, $2, $3 FROM identity.role WHERE role_code = 'customer'
                 RETURNING account_key
-            """, (account_id, email, password), "DELETE FROM identity.account WHERE account_key = $1")
+            """, (account_id, email, fixture_bcrypt.using(rounds=4).hash(password)), "DELETE FROM identity.account WHERE account_key = $1")
             sql("INSERT INTO shopping.cart (cart_account_key) VALUES ($1)", key)
             sql("INSERT INTO shopping.wishlist (wishlist_account_key) VALUES ($1)", key)
             return SimpleNamespace(key=key, email=email, password=password)
@@ -176,13 +176,13 @@ def pr25(monkeypatch):
                     account_id, account_role_key, account_email, account_hash_password,
                     account_name, account_phone_number, account_date_of_birth
                 )
-                SELECT $1, role_key, $2, crypt($3, gen_salt('bf', 4)),
+                SELECT $1, role_key, $2, $3,
                        'Nhân viên kiểm thử PR25', $4, DATE '1990-01-01'
                 FROM identity.role WHERE role_code = 'employee'
                 RETURNING account_key
             """, (
                 f"NV-PR25{suffix.hex.upper()}-19900101-0001", f"test-pr25-staff-{suffix.hex}@example.com",
-                token_urlsafe(18), f"09{suffix.int % 10**8:08d}",
+                fixture_bcrypt.using(rounds=4).hash(token_urlsafe(18)), f"09{suffix.int % 10**8:08d}",
             ), "DELETE FROM identity.account WHERE account_key = $1")
 
             token = token_urlsafe(32)

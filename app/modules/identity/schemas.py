@@ -12,6 +12,10 @@ AccountGroup = Literal["all", "employees", "customers"]
 AccountStatusFilter = Literal["all", "active", "locked"]
 
 
+class NewPassword(BaseModel):
+    password: str = Field(min_length=6, repr=False)
+
+
 class AccountListQuery(BaseModel):
     notice: str = Field("", exclude=True)
     saved: str = Field("", exclude=True)

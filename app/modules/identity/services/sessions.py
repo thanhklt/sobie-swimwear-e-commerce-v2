@@ -54,7 +54,7 @@ async def login_with_password(
     allowed_roles, _ = _rules.SESSION_POLICIES[portal]
     async with session_factory() as db, transaction(db):
         account = await accounts.read_a_account_for_update(db, **lookup)
-        if not account or not await accounts.read_a_account_password_matches(db, password, account.password_hash):
+        if not account or not await _rules.password_matches(password, account.password_hash):
             return rejected
         if account.role not in allowed_roles:
             return rejected

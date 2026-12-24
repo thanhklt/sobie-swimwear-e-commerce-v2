@@ -169,7 +169,7 @@ Router nhận và kiểm tra đầu vào. Service điều phối nghiệp vụ v
 
 Sobie sử dụng **Session Authentication (xác thực dựa trên phiên)** cho cả Storefront và Portal. Sau khi đăng nhập thành công, máy chủ tạo phiên và gửi mã phiên cho trình duyệt qua cookie. Trong các yêu cầu tiếp theo, máy chủ dùng mã này để xác định người dùng trước khi kiểm tra quyền truy cập.
 
-- **Xác thực tài khoản** - Khách hàng có thể đăng ký bằng email với mã OTP hoặc đăng nhập qua Google. Với tài khoản dùng mật khẩu, [module identity](app/modules/identity/repository/accounts.py) dùng `pgcrypto` của PostgreSQL để tạo và kiểm tra hash bcrypt với cost 10.
+- **Xác thực tài khoản** - Khách hàng có thể đăng ký bằng email với mã OTP hoặc đăng nhập qua Google. Với tài khoản dùng mật khẩu, [app/security/utils.py](app/security/utils.py) dùng Passlib để tạo hash bcrypt với cost 12 và xác thực cả hash cũ.
 - **Quản lý phiên** - Storefront và Portal dùng hai cookie riêng, `storefront_session` và `portal_session`. Với mỗi yêu cầu có cookie, [dịch vụ xác thực](app/modules/identity/services/sessions.py) kiểm tra phiên trên máy chủ và gia hạn nếu phiên còn hiệu lực.
 - **Phân quyền theo vai trò (RBAC)** - Các route khai báo vai trò được phép truy cập qua [`require_roles()`](app/security/session.py). Ví dụ, trên [Portal](app/modules/identity/routers/portal_accounts.py), chỉ Admin được tạo tài khoản và đổi vai trò. Nhân viên đã đăng nhập vẫn bị từ chối nếu truy cập trực tiếp các route này.
 

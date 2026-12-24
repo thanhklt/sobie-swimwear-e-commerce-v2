@@ -7,6 +7,7 @@ from pathlib import Path
 from secrets import token_urlsafe
 
 import pytest
+from passlib.hash import bcrypt as fixture_bcrypt
 from fastapi.testclient import TestClient
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
@@ -149,7 +150,7 @@ class DashboardData:
                 """
                 INSERT INTO identity.account (account_id, account_role_key, account_email,
                     account_phone_number, account_hash_password, account_name, account_date_of_birth)
-                SELECT $2, role_key, $3, $4, crypt($5, gen_salt('bf', 4)), $1::text, DATE '1990-01-01'
+                SELECT $2, role_key, $3, $4, $5, $1::text, DATE '1990-01-01'
                 FROM identity.role WHERE role_code = $1::text
                 RETURNING account_key
                 """,
@@ -157,7 +158,7 @@ class DashboardData:
                 account_id,
                 f"{role}@example.test",
                 f"091000000{len(self.accounts)}",
-                token_urlsafe(),
+                fixture_bcrypt.using(rounds=4).hash(token_urlsafe()),
             )
         return self.accounts[role]
 

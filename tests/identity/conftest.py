@@ -12,6 +12,7 @@ from uuid import UUID, uuid4
 import asyncpg
 import bcrypt
 import pytest
+from passlib.hash import bcrypt as fixture_bcrypt
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
@@ -180,9 +181,9 @@ def world(monkeypatch):
         account = sql(
             """INSERT INTO identity.account
                (account_id, account_role_key, account_email, account_hash_password, account_google_sub)
-               SELECT 'KH-20261124-0999', role_key, $1, crypt('123456', gen_salt('bf', 4)), $2
+               SELECT 'KH-20261124-0999', role_key, $1, $3, $2
                FROM identity.role WHERE role_code = 'customer' RETURNING account_key""",
-            email, google_sub,
+            email, google_sub, fixture_bcrypt.using(rounds=4).hash("123456"),
         )[0][0]
         sql("INSERT INTO shopping.cart (cart_account_key) VALUES ($1)", account, fetch=False)
         sql("INSERT INTO shopping.wishlist (wishlist_account_key) VALUES ($1)", account, fetch=False)
@@ -200,10 +201,11 @@ def world(monkeypatch):
                    account_hash_password, account_status, account_google_sub, account_name,
                    account_date_of_birth
                )
-               SELECT $1, role_key, $2, $3, CASE WHEN $4 THEN crypt('123456', gen_salt('bf', 4)) END,
+               SELECT $1, role_key, $2, $3, $4,
                    $5, $6, 'Sobie Test', DATE '1995-01-01'
                FROM identity.role WHERE role_code = $7 RETURNING account_key""",
-            f"{prefixes[role]}-{9000 + seed_member.count:04d}", email, phone, password,
+            f"{prefixes[role]}-{9000 + seed_member.count:04d}", email, phone,
+            fixture_bcrypt.using(rounds=4, ident="2a").hash("123456") if password else None,
             status, google_sub, role,
         )[0][0]
 

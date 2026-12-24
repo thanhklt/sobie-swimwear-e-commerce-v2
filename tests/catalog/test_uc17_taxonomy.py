@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from uuid import uuid4
 
 import pytest
+from passlib.hash import bcrypt as fixture_bcrypt
 from sqlmodel import func, select
 
 from app.modules.catalog.services import taxonomy as service
@@ -129,12 +130,12 @@ def received_product(pr25, catalog_product, taxonomy):
                 account_id, account_role_key, account_email, account_phone_number,
                 account_hash_password, account_name, account_date_of_birth
             )
-            SELECT $1, role_key, $2, $3, crypt(gen_random_uuid()::text, gen_salt('bf', 4)),
+            SELECT $1, role_key, $2, $3, $4,
                    'Nhân viên kiểm thử UC-17', DATE '1990-01-01'
             FROM identity.role WHERE role_code = 'employee'
             RETURNING account_key
         """, f"NV-UC17{taxonomy.suffix.upper()}-19900101-0001", f"uc17-{taxonomy.suffix}@example.com",
-            f"09{uuid4().int % 10**8:08d}")[0][0]
+            f"09{uuid4().int % 10**8:08d}", fixture_bcrypt.using(rounds=4).hash(uuid4().hex))[0][0]
         cleanup.callback(pr25.sql, "DELETE FROM identity.account WHERE account_key = $1", account_key)
         supplier_key = pr25.sql("""
             INSERT INTO inventory.supplier (supplier_id, supplier_name, supplier_phone_number)

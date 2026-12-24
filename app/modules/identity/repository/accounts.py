@@ -50,12 +50,6 @@ async def read_a_account(db: AsyncSession, *, email: str | None = None,
                    Role(role), account.account_status, account.account_hash_password)
 
 
-async def read_a_account_password_matches(db: AsyncSession, password: str, password_hash: str | None) -> bool:
-    if password_hash is None or len(password.encode('utf-8')) > 72 or '\x00' in password:
-        return False
-    return (await db.exec(select(func.crypt(password, password_hash) == password_hash))).one()
-
-
 async def read_a_account_record_for_update(db: AsyncSession, key: UUID):
     return await read_a_account_record(db, key, lock=True)
 
@@ -183,11 +177,6 @@ async def update_a_account(db: AsyncSession, account: IdentityAccount) -> UUID:
 
 async def read_a_account_next_suffix(db: AsyncSession, *, prefix: str) -> str:
     result = await db.exec(select(func.identity.next_account_suffix(prefix)))
-    return result.one()
-
-
-async def read_a_account_password_hash(db: AsyncSession, *, password: str) -> str:
-    result = await db.exec(select(func.crypt(password, func.gen_salt("bf", 10))))
     return result.one()
 
 
