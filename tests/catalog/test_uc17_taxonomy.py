@@ -108,7 +108,7 @@ def _staff_browser(browser_type_launch_args, origin, portal_session):
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(**(browser_type_launch_args | {"channel": "msedge"}))
+        browser = playwright.chromium.launch(**(browser_type_launch_args | {"channel": "chrome"}))
         try:
             page = browser.new_page()
             page.context.add_cookies([

@@ -100,7 +100,7 @@ def test_uc12_ac8_selected_size_promotion_price(pr25, ten_percent_promotion, liv
     product = pr25.product(variants=(("S", 300_000, 5), ("M", 320_000, 5)))
     ten_percent_promotion(product)
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(**(browser_type_launch_args | {"channel": "msedge"}))
+        browser = playwright.chromium.launch(**(browser_type_launch_args | {"channel": "chrome"}))
         try:
             page = browser.new_page()
             assert page.goto(live_server + product.url, wait_until="domcontentloaded").status == 200
@@ -197,7 +197,7 @@ def test_uc12_ac_budget_per_size(pr25, monkeypatch, live_server):
     assert {v["label"]: v["salePrice"] for v in data["variants"]} == {"S": 10_000, "L": None}
 
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(channel="msedge", headless=True)
+        browser = playwright.chromium.launch(channel="chrome", headless=True)
         try:
             page = browser.new_page()
             page.goto(live_server + product.url, wait_until="domcontentloaded")

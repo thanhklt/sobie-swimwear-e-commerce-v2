@@ -15,12 +15,12 @@ LOGOUT = "/logout"
 
 
 @pytest.fixture
-def open_edge(browser_type_launch_args):
+def open_chrome(browser_type_launch_args):
     # Scope Playwright's sync event loop to browser actions so pr25 can use asyncio.Runner.
     @contextmanager
     def open_page():
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(**(browser_type_launch_args | {"channel": "msedge"}))
+            browser = playwright.chromium.launch(**(browser_type_launch_args | {"channel": "chrome"}))
             try:
                 yield browser.new_page()
             finally:
@@ -64,26 +64,26 @@ def _check_footer_navigation(page: Page, origin: str, path: str, label: str, tit
 
 
 # UC-13 AC-1: Xem trang Giới thiệu qua liên kết Footer (HTMX)
-def test_uc13_ac1_footer_about_htmx(live_server, open_edge):
-    with open_edge() as page:
+def test_uc13_ac1_footer_about_htmx(live_server, open_chrome):
+    with open_chrome() as page:
         _check_footer_navigation(page, live_server, ABOUT, "Giới thiệu", "Giới thiệu")
 
 
 # UC-13 AC-2: Xem trang Chính sách qua liên kết Footer (HTMX)
-def test_uc13_ac2_footer_policy_htmx(live_server, open_edge):
-    with open_edge() as page:
+def test_uc13_ac2_footer_policy_htmx(live_server, open_chrome):
+    with open_chrome() as page:
         _check_footer_navigation(page, live_server, POLICY, "Thanh toán", "Chính sách")
 
 
 # UC-13 AC-3: Xem trang FAQ qua liên kết Footer (HTMX)
-def test_uc13_ac3_footer_faq_htmx(live_server, open_edge):
-    with open_edge() as page:
+def test_uc13_ac3_footer_faq_htmx(live_server, open_chrome):
+    with open_chrome() as page:
         _check_footer_navigation(page, live_server, FAQ, "Câu hỏi thường gặp", "Câu hỏi thường gặp")
 
 
 # UC-13 AC-6: Đường dẫn trang không tồn tại qua request HTMX (HTTP 404)
-def test_uc13_ac6_htmx_404_swaps_into_main_content(live_server, open_edge):
-    with open_edge() as page:
+def test_uc13_ac6_htmx_404_swaps_into_main_content(live_server, open_chrome):
+    with open_chrome() as page:
         _open_storefront(page, live_server + ABOUT)
         with page.expect_response(live_server + UNKNOWN) as pending:
             page.evaluate("""path => {
@@ -97,7 +97,7 @@ def test_uc13_ac6_htmx_404_swaps_into_main_content(live_server, open_edge):
 
 
 # UC-13 AC-9: Back sau đăng xuất không khôi phục DOM của phiên cũ
-def test_uc13_ac9_back_after_logout_does_not_restore_checkout(live_server, pr25, open_edge):
+def test_uc13_ac9_back_after_logout_does_not_restore_checkout(live_server, pr25, open_chrome):
     account = pr25.customer()
     product = pr25.product(variants=(("M", 350_000, 5),))
     name = "Khách UC13 Kiểm thử"
@@ -118,7 +118,7 @@ def test_uc13_ac9_back_after_logout_does_not_restore_checkout(live_server, pr25,
     session_token = pr25.client(account).cookies["storefront_session"]
     checkout_url = live_server + CHECKOUT
     faq_url = live_server + FAQ
-    with open_edge() as page:
+    with open_chrome() as page:
         page.context.add_cookies([{
             "name": "storefront_session",
             "value": session_token,

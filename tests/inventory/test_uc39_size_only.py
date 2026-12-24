@@ -167,7 +167,7 @@ def test_uc39_ac23_browser_submits_filters_from_second_page(inventory, live_serv
     token = inventory.staff_client().cookies["portal_session"]
     params = {"q": "UC39 browser", "category_key": str(product.category_key), "sort": "quantity_asc", "page": 2}
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(**(browser_type_launch_args | {"channel": "msedge"}))
+        browser = playwright.chromium.launch(**(browser_type_launch_args | {"channel": "chrome"}))
         try:
             page = browser.new_page()
             page.context.add_cookies([{"name": "portal_session", "value": token, "url": live_server}])
