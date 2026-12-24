@@ -68,7 +68,11 @@ jobs:
         run: |
           poetry install --no-root --with test
           poetry run python -m pip freeze > "$RUNNER_TEMP/locked.txt"
-          pip-audit --no-deps --disable-pip -r "$RUNNER_TEMP/locked.txt"
+          # Gallery accepts JPEG, PNG and WebP only and never uses Pillow ImageMath.
+          # Remove after upgrading to a patched Pillow. Reassess if image processing changes.
+          pip-audit --no-deps --disable-pip \
+            --ignore-vuln CVE-2026-137940 \
+            -r "$RUNNER_TEMP/locked.txt"
 
   tests:
     runs-on: ubuntu-24.04
