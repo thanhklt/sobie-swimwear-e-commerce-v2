@@ -169,7 +169,7 @@ flowchart TD
 
 Storefront と Portal はどちらも**セッション認証**を採用しています。ログインが成功すると、サーバーはセッションを作成し、識別子を Cookie でブラウザーに送ります。以降のリクエストでは、この識別子でユーザーを特定してから権限を確認します。
 
-- **アカウント認証** - メールで受け取ったワンタイムパスワード（OTP）で会員登録するか、Google でログインできます。パスワードを使う場合、[identity モジュール](app/modules/identity/repository/accounts.py)が PostgreSQL の `pgcrypto` で bcrypt ハッシュを生成・検証します。コスト係数は 10 です。
+- **アカウント認証** - メールで受け取ったワンタイムパスワード（OTP）で会員登録するか、Google でログインできます。パスワードを使う場合、[app/security/utils.py](app/security/utils.py) が Passlib でコスト係数 12 の bcrypt ハッシュを生成し、既存のハッシュも検証します。
 - **セッション管理** - Storefront は `storefront_session`、Portal は `portal_session` という別々の Cookie を使います。Cookie を受け取るたびに、[認証サービス](app/modules/identity/services/sessions.py)がサーバー側のセッションを確認し、有効なら期限を延長します。
 - **ロールベースアクセス制御（RBAC）** - 各ルートは [`require_roles()`](app/security/session.py) でアクセスを許可するロールを指定します。[Portal](app/modules/identity/routers/portal_accounts.py) でアカウントを作成したりロールを変更したりできるのは管理者だけです。ログイン済みのスタッフが該当ルートに直接アクセスしても拒否されます。
 

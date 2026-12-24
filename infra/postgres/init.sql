@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Soobin Swimwear — schema PostgreSQL (data model v2)
 -- Nguồn: specs/business-requirements/BR-GIAIDOAN1.md và specs/use-cases/.
--- Yêu cầu: PostgreSQL 13+ và extension pgcrypto (bcrypt và mật khẩu ngẫu nhiên).
+-- Yêu cầu: PostgreSQL 13+ và extension unaccent.
 -- Chạy 1 lần trên database trống (docker-entrypoint-initdb.d), trước seed.sql.
 --
 -- Quy ước:
@@ -17,7 +17,6 @@
 BEGIN;
 
 
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE EXTENSION IF NOT EXISTS unaccent;
 
 CREATE SCHEMA identity;
@@ -108,7 +107,7 @@ CREATE INDEX account_role_key_idx ON identity.account (account_role_key);
 
 -- UC-06: Admin tồn tại khi khởi tạo sạch, kể cả khi không chạy seed demo.
 -- Cấp bcrypt hash qua PGOPTIONS (-c sobie.bootstrap_admin_password_hash=...) cho phiên chạy init.
--- Nếu không cấu hình, mật khẩu tạo ngẫu nhiên và không xuất ra log. Cần cấp hash trước khi đăng nhập.
+-- Giá trị dự phòng là hash của chuỗi ngẫu nhiên đã hủy. Cấp hash riêng trước khi đăng nhập.
 INSERT INTO identity.account (
   account_id, account_role_key, account_email, account_phone_number,
   account_hash_password, account_name, account_date_of_birth
@@ -120,7 +119,7 @@ SELECT
   COALESCE(NULLIF(current_setting('sobie.bootstrap_admin_phone', true), ''), '0900000001'),
   COALESCE(
     NULLIF(current_setting('sobie.bootstrap_admin_password_hash', true), ''),
-    crypt(encode(gen_random_bytes(32), 'hex'), gen_salt('bf', 10))
+    '$2b$12$mVwfBx9vrj5UnESZcf.BGeMnOAB90ARRwn8HRXr08wqcOYTnhPLB6'
   ),
   'Quản Trị Viên', DATE '1995-01-01'
 FROM identity.role

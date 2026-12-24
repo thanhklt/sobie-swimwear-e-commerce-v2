@@ -78,6 +78,7 @@ async def create_managed_account(session_factory, actor: AuthenticatedSession, f
     values = _rules.validate_profile(fields, role, creating=True)
     if message := _rules.password_validation_error(password, password):
         raise AccountFormError("password", message)
+    password_hash = await _rules.hash_new_password(password)
     try:
         async with session_factory() as db, transaction(db):
             await accounts.read_a_role_for_update(db, Role.ADMIN)
@@ -88,7 +89,7 @@ async def create_managed_account(session_factory, actor: AuthenticatedSession, f
                 **values,
                 account_role_key=await accounts.read_a_role_key(db, role),
                 account_id=await _allocate_account_code(db, role, values, now),
-                account_hash_password=await accounts.read_a_account_password_hash(db, password=password),
+                account_hash_password=password_hash,
                 account_created_at=now,
             )
             key = await accounts.create_a_account(db, account)

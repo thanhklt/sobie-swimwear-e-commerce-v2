@@ -7,9 +7,14 @@ from unicodedata import normalize
 from zoneinfo import ZoneInfo
 
 from email_validator import EmailNotValidError, validate_email
+from passlib.exc import PasswordSizeError
+from pydantic import ValidationError
+from starlette.concurrency import run_in_threadpool
+
+from app.security import utils
 
 from ..errors import AccountFormError
-from ..schemas import PROFILE_FIELDS, Role, SessionPortal
+from ..schemas import PROFILE_FIELDS, NewPassword, Role, SessionPortal
 
 
 SESSION_POLICIES = {
@@ -33,13 +38,28 @@ def normalize_email(value: str) -> str:
 def password_validation_error(password: str, confirmation: str) -> str | None:
     if not password or not confirmation:
         return "Vui lòng nhập mật khẩu và xác nhận mật khẩu."
-    if len(password) < 6:
+    try:
+        NewPassword(password=password)
+    except ValidationError:
         return "Mật khẩu phải có ít nhất 6 ký tự."
-    if len(password.encode("utf-8")) > 72 or "\x00" in password:
-        return "Mật khẩu phải có tối đa 72 byte và không chứa ký tự rỗng."
+    if "\x00" in password:
+        return "Mật khẩu không được chứa ký tự rỗng."
     if password != confirmation:
         return "Mật khẩu xác nhận không khớp."
     return None
+
+
+async def hash_new_password(password: str) -> str:
+    try:
+        return await run_in_threadpool(utils.generate_hash_password, password)
+    except PasswordSizeError as exc:
+        raise AccountFormError("password", "Mật khẩu quá dài. Vui lòng dùng mật khẩu ngắn hơn.") from exc
+
+
+async def password_matches(password: str, password_hash: str | None) -> bool:
+    if not password_hash or "\x00" in password:
+        return False
+    return await run_in_threadpool(utils.verify_password, password, password_hash)
 
 
 def utc_now() -> datetime:

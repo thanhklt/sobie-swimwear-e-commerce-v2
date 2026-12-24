@@ -62,7 +62,7 @@ async def change_password(
     roles, _ = _rules.SESSION_POLICIES[portal]
     async with session_factory() as db, transaction(db):
         account, _ = await active_actor(db, actor, roles)
-        if not await accounts.read_a_account_password_matches(db, current, account.account_hash_password):
+        if not await _rules.password_matches(current, account.account_hash_password):
             raise AccountFormError("current_password", "Mật khẩu hiện tại không đúng")
         if message := _rules.password_validation_error(password, password):
             raise AccountFormError("password", message)
@@ -70,7 +70,7 @@ async def change_password(
             raise AccountFormError("password", "Mật khẩu mới phải khác mật khẩu hiện tại")
         if password != confirmation:
             raise AccountFormError("password_confirmation", "Mật khẩu nhập lại không khớp")
-        account.account_hash_password = await accounts.read_a_account_password_hash(db, password=password)
+        account.account_hash_password = await _rules.hash_new_password(password)
         await accounts.update_a_account(db, account)
         await sessions.delete_sessions_for_account(db, actor.account_key)
 

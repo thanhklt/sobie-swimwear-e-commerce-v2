@@ -11,6 +11,7 @@ from uuid import uuid4
 
 import httpx
 import pytest
+from passlib.hash import bcrypt as fixture_bcrypt
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
@@ -75,10 +76,10 @@ class LiveLogout:
                 INSERT INTO identity.account (account_key, account_id, account_role_key, account_email,
                     account_phone_number, account_hash_password, account_name, account_date_of_birth)
                 SELECT :key, :account_id, role_key, :email, :phone,
-                    crypt(:password, gen_salt('bf', 4)), 'UC03 pytest', DATE '1990-01-01'
+                    :password_hash, 'UC03 pytest', DATE '1990-01-01'
                 FROM identity.role WHERE role_code = :role RETURNING account_key
             """, key=key, account_id=f"{code}-19900101-{randbelow(10_000):04d}", email=email,
-                phone=f"09{randbelow(10**12):012d}", password=self.password, role=role)
+                phone=f"09{randbelow(10**12):012d}", password_hash=fixture_bcrypt.using(rounds=4).hash(self.password), role=role)
             assert row["account_key"] == key
 
     async def client(self, stack):

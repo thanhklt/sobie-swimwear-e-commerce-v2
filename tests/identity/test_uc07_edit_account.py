@@ -2,6 +2,7 @@ from datetime import date
 from html.parser import HTMLParser
 from urllib.parse import parse_qs, urlparse
 
+import bcrypt
 import pytest
 
 from identity_support import post_from_page, profile, signed_in, submit
@@ -89,10 +90,11 @@ def test_uc07_ac5_ac10_promotion_renumbers_and_revokes(world):
     assert response.status_code == 303
     assert staff.get("/portal/identity/customers", follow_redirects=False).headers["location"] == "/portal/identity/login"
     rows = world.sql("""SELECT account_id, role_code, account_email, account_phone_number,
-          crypt('123456', account_hash_password) = account_hash_password
+          account_hash_password
           FROM identity.account JOIN identity.role ON account_role_key=role_key WHERE account_key=$1""", key)
     assert rows[0][0].startswith("AD-SOBIETEST-19950101-")
-    assert tuple(rows[0])[1:] == ("admin", "staff@example.com", "0981234567", True)
+    assert bcrypt.checkpw(b"123456", rows[0][-1].encode())
+    assert tuple(rows[0])[1:-1] == ("admin", "staff@example.com", "0981234567")
 
 
 def test_uc07_ac4_ac5_ac10_profile_and_role_save_together(world):

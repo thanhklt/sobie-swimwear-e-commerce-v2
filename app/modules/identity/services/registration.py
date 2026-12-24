@@ -18,6 +18,7 @@ from app.modules.notification import facade as notification_facade
 # Import module (không import tên hàm) để tránh vòng import identity ↔ shopping lúc nạp.
 from app.modules.shopping import facade as shopping_facade
 
+from ..errors import AccountFormError
 from ..repository import accounts, challenges
 from ..schemas import RegistrationResult
 from . import _rules
@@ -336,6 +337,11 @@ async def complete_email_registration(
     if message:
         return RegistrationResult("password", message, grant.email, "password", 400)
 
+    try:
+        password_hash = await _rules.hash_new_password(password)
+    except AccountFormError as exc:
+        return RegistrationResult("password", str(exc), grant.email, "password", 400)
+
     pending = _Flow.new("busy", _BUSY_SECONDS)
     if not await _write_flow(store, key, raw, pending):
         return _flow_problem()
@@ -344,7 +350,7 @@ async def complete_email_registration(
         async with session_factory() as db, transaction(db):
             exists = await accounts.read_a_account(db, email=grant.email) is not None
             if not exists:
-                await create_customer(db, email=grant.email, password=password)
+                await create_customer(db, email=grant.email, password_hash=password_hash)
     except Exception as exc:
         constraint = (
             getattr(getattr(exc.orig, "__cause__", None), "constraint_name", None)
@@ -370,11 +376,10 @@ async def consume_registration_success(session_factory, browser: str) -> bool:
 
 
 async def create_customer(
-    db, *, email: str, password: str | None = None, google_sub: str | None = None
+    db, *, email: str, password_hash: str | None = None, google_sub: str | None = None
 ) -> UUID:
     created_at = _rules.utc_now()
     registration_day = created_at.astimezone(ZoneInfo(_rules.VIETNAM_TIMEZONE)).strftime("%Y%m%d")
-    password_hash = await accounts.read_a_account_password_hash(db, password=password) if password is not None else None
     suffix = await accounts.read_a_account_next_suffix(db, prefix="KH")
     account_key = await accounts.create_a_account_customer(
         db,

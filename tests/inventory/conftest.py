@@ -7,6 +7,7 @@ from secrets import token_urlsafe
 from types import SimpleNamespace
 
 import pytest
+from passlib.hash import bcrypt as fixture_bcrypt
 
 
 @pytest.fixture
@@ -18,11 +19,11 @@ def inventory(pr25):
                 account_phone_number, account_date_of_birth, account_house_number, account_ward, account_city
             )
             SELECT 'NV-INVENTORYTEST-19900101-9000', role_key, 'inventory-acceptance@example.com',
-                   crypt('test-password', gen_salt('bf', 4)), 'Inventory Test',
+                   $1, 'Inventory Test',
                    '0901999000', DATE '1990-01-01', '1', 'Bến Nghé', 'Hồ Chí Minh'
             FROM identity.role WHERE role_code = 'employee'
             RETURNING account_key
-        """)[0][0]
+        """, fixture_bcrypt.using(rounds=4).hash("test-password"))[0][0]
         cleanup.callback(pr25.sql, "DELETE FROM identity.account WHERE account_key = $1", account_key)
 
         def staff_client():

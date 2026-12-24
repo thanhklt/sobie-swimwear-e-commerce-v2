@@ -11,6 +11,7 @@ from uuid import uuid4
 
 import asyncpg
 import pytest
+from passlib.hash import bcrypt as fixture_bcrypt
 from sqlalchemy import func
 from sqlmodel import select
 
@@ -97,12 +98,12 @@ def orders(pr25, request):
                 account_id, account_role_key, account_email, account_hash_password,
                 account_name, account_phone_number, account_date_of_birth
             )
-            SELECT $1, role_key, $2, crypt('test-uc22', gen_salt('bf', 4)),
+            SELECT $1, role_key, $2, $4,
                 'Nhân viên thử', $3, DATE '1990-01-01'
             FROM identity.role WHERE role_code = 'employee' RETURNING account_key
         """, (
             f"NV-TEST{suffix[:8]}-20261130-0001", f"employee-{suffix}@example.test",
-            f"08{int(suffix[:8], 16) % 100_000_000:08d}",
+            f"08{int(suffix[:8], 16) % 100_000_000:08d}", fixture_bcrypt.using(rounds=4).hash("test-uc22"),
         ), "DELETE FROM identity.account WHERE account_key = $1")
         browser = pr25.client(SimpleNamespace(key=key))
         browser.cookies.set("portal_session", browser.cookies.pop("storefront_session"))

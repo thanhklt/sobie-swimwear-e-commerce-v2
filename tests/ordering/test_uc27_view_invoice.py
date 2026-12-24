@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
+from passlib.hash import bcrypt as fixture_bcrypt
 
 STAFF_LIST = "/portal/ordering/invoices"
 STOREFRONT_ORDERS = "/account/orders"
@@ -73,12 +74,12 @@ def invoices(pr25):
                     account_id, account_role_key, account_email, account_hash_password,
                     account_name, account_phone_number, account_date_of_birth
                 )
-                SELECT $1, role_key, $2, crypt('test-uc27', gen_salt('bf', 4)),
+                SELECT $1, role_key, $2, $5,
                        'Test UC-27', $3, DATE '1990-01-01'
                 FROM identity.role WHERE role_code = $4
                 RETURNING account_key
             """, f"{prefix}-{tag}-20261201-0001", f"{tag.lower()}@example.com",
-                "0" + str(int(tag, 16)).zfill(13), role)[0][0]
+                "0" + str(int(tag, 16)).zfill(13), role, fixture_bcrypt.using(rounds=4).hash("test-uc27"))[0][0]
             cleanup.callback(pr25.sql, "DELETE FROM identity.account WHERE account_key = $1", key)
             browser = pr25.client(SimpleNamespace(key=key))
             browser.cookies.set("portal_session", browser.cookies.get("storefront_session"))

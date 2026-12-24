@@ -3,6 +3,7 @@ import os
 from urllib.parse import urlparse
 
 import asyncpg
+import bcrypt
 import pytest
 
 from identity_support import post_from_page, profile, signed_in, submit
@@ -26,12 +27,13 @@ def test_uc06_ac1_ac2_ac4_ac6_admin_creates_account(world, role, prefix):
     assert "Tạo tài khoản thành công" in listing.text
     rows = world.sql(
         """SELECT account_id, role_code, account_status,
-                  crypt('open123', account_hash_password) = account_hash_password
+                  account_hash_password
            FROM identity.account JOIN identity.role ON role_key=account_role_key
            WHERE account_email='new@example.com'"""
     )
     assert rows[0][0].startswith(prefix)
-    assert tuple(rows[0])[1:] == (role, "ACTIVE", True)
+    assert bcrypt.checkpw(b"open123", rows[0][-1].encode())
+    assert tuple(rows[0])[1:-1] == (role, "ACTIVE")
     assert world.counts()[1:3] == ((1, 1) if role == "customer" else (0, 0))
 
 
