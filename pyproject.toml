@@ -22,7 +22,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-test = ["pytest (>=8.3,<10)", "aiosqlite (>=0.20,<1)", "pytest-playwright (>=0.10.0,<0.11.0)"]
+test = ["pytest (==9.0.3)", "aiosqlite (>=0.20,<1)", "pytest-playwright (>=0.10.0,<0.11.0)"]
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]

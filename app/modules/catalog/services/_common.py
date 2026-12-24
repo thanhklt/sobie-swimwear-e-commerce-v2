@@ -44,10 +44,10 @@ async def _product_availability(db: AsyncSession, rows):
         in_stock = {vk for vk in row.variant_keys if stock.get(vk, 0) > 0}
         discount = discounts.get(key)
         eligible_prices = set()
-        if discount and in_stock:
+        if discount:
             eligible_prices = {
-                int(price) for vk, price in zip(row.variant_keys, row.variant_prices, strict=True)
-                if vk in in_stock and promotion.affordable_sale_price(int(price), discount) is not None
+                int(price) for price in row.variant_prices
+                if promotion.affordable_sale_price(int(price), discount) is not None
             }
         percent = Decimal(discount["discount_percentage"]) if row.min_price in eligible_prices else None
         availability[key] = percent, in_stock, bool(eligible_prices) and percent is None

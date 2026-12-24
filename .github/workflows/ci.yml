@@ -1,0 +1,146 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: poetry.lock
+      - run: python -m pip install poetry==2.4.1 ruff==0.17.8 mypy
+      - run: poetry check --lock
+      - run: python .github/check_architecture.py
+      - name: Check Python errors and unused imports
+        run: |
+          # Existing test debt is reported below.
+          ruff check --isolated --select E9,F app shipping_mock tests \
+            --per-file-ignores 'tests/ordering/test_uc22_cancel_order.py:F401,tests/ordering/test_uc23_confirm_order.py:F401,tests/ordering/test_uc23_confirm_order.py:F841,tests/promotion/test_uc28_29_30_31_promotion.py:F401,tests/promotion/test_uc28_29_30_31_promotion.py:F811'
+      - name: Report test lint debt
+        continue-on-error: true
+        run: ruff check --isolated --select F401,F811,F841 tests
+      - name: Formatting (advisory)
+        continue-on-error: true
+        run: ruff format --check app shipping_mock tests
+      - name: Types (advisory)
+        continue-on-error: true
+        run: mypy --ignore-missing-imports app
+
+  security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: poetry.lock
+      - run: python -m pip install poetry==2.4.1 pip-audit bandit
+      - name: Scan checkout for secrets
+        run: docker run --rm -v "$PWD:/src:ro" zricethezav/gitleaks:v8.24.3 dir --redact /src
+      - name: Scan Python code for high severity issues
+        if: "!cancelled()"
+        run: bandit -r app shipping_mock -lll
+      - name: Audit locked dependencies
+        if: "!cancelled()"
+        run: |
+          poetry install --no-root --with test
+          poetry run python -m pip freeze > "$RUNNER_TEMP/locked.txt"
+          # Gallery accepts JPEG, PNG and WebP only and never uses Pillow ImageMath.
+          # Remove after upgrading to a patched Pillow. Reassess if image processing changes.
+          pip-audit --no-deps --disable-pip \
+            --ignore-vuln CVE-2026-137940 \
+            -r "$RUNNER_TEMP/locked.txt"
+
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: uc01test
+        ports: ['127.0.0.1:5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d uc01test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7.4-alpine
+        ports: ['127.0.0.1:6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+asyncpg://postgres@127.0.0.1:5432/uc01test
+      UC01_TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/uc01test
+      UC06_BOOTSTRAP_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/uc01bootstrap
+      REPORTING_TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/reporting_test
+      REDIS_URL: redis://127.0.0.1:6379/0
+      SHIPPING_FEE: '12000'
+      TOP_SELLERS_JOB_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: poetry.lock
+      - run: python -m pip install poetry==2.4.1
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pypoetry/artifacts
+          key: poetry-linux-py312-${{ hashFiles('poetry.lock') }}
+      - run: |
+          poetry install --no-root --with test
+          poetry run python -m pip install pytest-cov
+          poetry run playwright install --with-deps chrome
+      - name: Prepare isolated databases
+        working-directory: infra/postgres
+        run: |
+          psql -X -v ON_ERROR_STOP=1 "$UC01_TEST_DATABASE_URL" \
+            -c 'CREATE DATABASE uc01bootstrap' -c 'CREATE DATABASE reporting_test' \
+            -f init.sql -f seed.sql -f inventory-support.sql
+          psql -X -v ON_ERROR_STOP=1 "$UC06_BOOTSTRAP_DATABASE_URL" -f init.sql
+      - name: Run pytest including Chrome tests
+        run: |
+          export SECRET_KEY SEPAY_API_KEY SHIPPING_MOCK_TOKEN
+          SECRET_KEY="$(openssl rand -hex 32)"
+          SEPAY_API_KEY="$(openssl rand -hex 32)"
+          SHIPPING_MOCK_TOKEN="$(openssl rand -hex 32)"
+          poetry run python -m pytest tests -ra --browser-channel chrome \
+            --tracing retain-on-failure --screenshot only-on-failure \
+            --junitxml=reports/pytest.xml --cov=app --cov-report=term-missing \
+            --cov-report=xml:reports/coverage.xml
+      - uses: actions/upload-artifact@v4
+        if: "!cancelled()"
+        with:
+          name: test-reports
+          retention-days: 7
+          path: |
+            reports/
+            test-results/

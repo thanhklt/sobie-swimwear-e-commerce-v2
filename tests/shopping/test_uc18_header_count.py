@@ -166,10 +166,10 @@ def storefront_page(browser_type_launch_args):
     with sync_playwright() as playwright:
         try:
             browser = playwright.chromium.launch(**(browser_type_launch_args | {
-                "channel": "msedge", "ignore_default_args": ["--disable-back-forward-cache"],
+                "channel": "chrome", "ignore_default_args": ["--disable-back-forward-cache"],
             }))
         except Error as exc:
-            pytest.skip(f"Không khởi động được trình duyệt Edge: {exc.message.splitlines()[0]}")
+            pytest.skip(f"Không khởi động được trình duyệt Chrome: {exc.message.splitlines()[0]}")
         try:
             yield browser.new_page()
         finally:

@@ -196,7 +196,7 @@ def test_uc14_ac34_rejects_invalid_upload_orders(pr25, r2, orders):
     assert r2.attempts == []
 
 
-@pytest.mark.parametrize("bad_data", [b"\x89PNG\r\n\x1a\ninvalid", b"x" * (5 * 1024 * 1024 + 1)])
+@pytest.mark.parametrize("bad_data", [b"\x89PNG\r\n\x1a\ninvalid", b"x" * (5 * 1024 * 1024 + 1)], ids=["invalid-png", "oversized"])
 # AC-35: Kiểm tra toàn bộ ảnh trước khi gọi R2, kể cả file giả PNG và file quá cỡ.
 def test_uc14_ac35_bad_image_rejects_whole_batch(pr25, r2, bad_data):
     product = pr25.product(images=((1, "https://legacy.test/1.jpg"),))
