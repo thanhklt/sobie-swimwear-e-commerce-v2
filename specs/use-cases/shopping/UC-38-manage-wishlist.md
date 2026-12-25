@@ -3,7 +3,7 @@
 ## Metadata
 - **ID:** UC-38
 - **Module:** shopping
-- **Liên quan tới BR:** BR-002
+- **Liên quan tới BR:** BR-002, BR-008, BR-011 (BR-GIAIDOAN2)
 - **Status:** draft
 
 ## Actor
@@ -16,15 +16,22 @@ Khách hàng bấm nút thả tim trên thẻ sản phẩm hoặc trang chi ti�
 - Khách hàng đang đăng nhập (UC-02).
 
 ## Main Flow
-1. Khách hàng bấm nút thả tim trên một sản phẩm chưa có trong danh sách yêu thích (trên thẻ sản phẩm `[GD]` hoặc trang chi tiết UC-12).
+1. Khách hàng bấm nút thả tim trên một sản phẩm chưa có trong danh sách yêu thích (trên thẻ sản phẩm hoặc trang chi tiết UC-12).
 2. Hệ thống lưu sản phẩm với thời điểm thêm `wishlist_item_added_at` do DB cấp và hiển thị nút tim ở trạng thái đã chọn.
 3. Khách hàng mở trang "Danh sách yêu thích".
-4. Hệ thống hiển thị các sản phẩm trong danh sách, mới thêm nhất trước, 12 sản phẩm mỗi trang: ảnh, tên, giá bán thấp nhất theo size, giá sau khuyến mãi theo sản phẩm (nếu có).
+4. Hệ thống hiển thị các sản phẩm trong danh sách, mới thêm nhất trước, 12 sản phẩm mỗi trang: ảnh, tên, giá bán thấp nhất theo size, giá sau khuyến mãi theo sản phẩm (nếu có). Thẻ hiện điểm sao trung bình theo quy tắc bên dưới [GD-101], không kèm số lượt, để trống nếu chưa có đánh giá hiển thị. Quy tắc này áp dụng cả cho thẻ màu xám ở 4b và 4c. Mọi thẻ có nút yêu thích. Thẻ còn hàng và đang bán có khung thêm nhanh theo UC-18 1a, thẻ màu xám thì không. Trang không cache, đọc điểm từ DB qua `facade` của `catalog`.
 5. Khách hàng bấm một sản phẩm để xem chi tiết (UC-12).
+
+### Điểm đánh giá dùng chung
+- Điểm trung bình là trung bình số sao của các đánh giá đang hiển thị của sản phẩm. Số lượt là số đánh giá đang hiển thị. Đánh giá ẩn không góp vào hai số này.
+- Module `review` tính lại và lưu điểm vào `product_total_score_review` khi đánh giá được thêm, sửa, xóa, ẩn hoặc hiện lại, theo [UC-46](../review/UC-46-review-product.md) và [UC-47](../review/UC-47-moderate-reviews.md). Không còn lượt nào thì điểm lưu là 0.
+- [GD-101] Điểm lưu làm tròn `ROUND_HALF_UP` 2 chữ số thập phân. Giao diện hiện 1 chữ số, làm tròn `ROUND_HALF_UP` từ điểm đã lưu. Với 5, 4, 4 sao, lưu 4,33 và hiện 4,3.
+- Trang yêu thích đọc điểm trực tiếp từ DB.
+- Thẻ chỉ hiện điểm trung bình, không hiện số lượt. Không có đánh giá đang hiển thị thì để trống chỗ điểm sao, không hiện 0.
 
 ## Alternative Flows
 - **1a. Bỏ tim:** Khách hàng bấm nút tim của sản phẩm đã có trong danh sách (trên thẻ, trang chi tiết hoặc trang danh sách yêu thích); hệ thống xóa sản phẩm khỏi danh sách và đưa nút tim về trạng thái chưa chọn.
-- **1b. Khách vãng lai bấm tim trên trang chi tiết UC-12:** hệ thống chuyển sang đăng nhập storefront (UC-02) kèm `return_url` nội bộ an toàn của trang chi tiết đang xem. Sau khi đăng nhập thành công và đích được UC-02 kiểm tra, khách quay lại trang đó; hệ thống không tự thêm hoặc xóa wishlist_item. Nếu tài khoản chưa lưu sản phẩm thì tim chưa chọn và khách có thể bấm lại để thích; nếu đã lưu từ trước thì tim đã chọn, bảo toàn wishlist cũ. Thao tác bấm tim sau khi quay lại mới áp dụng Main Flow hoặc 1a.
+- **1b. Khách vãng lai bấm tim trên thẻ hoặc trang chi tiết:** hệ thống chuyển sang đăng nhập storefront kèm `return_url` nội bộ an toàn của trang đang xem. UC-02 1f kiểm tra đích. Trang chủ, trang sản phẩm (giữ query) và trang chi tiết đều hợp lệ. Ngoài danh sách hợp lệ của UC-02, dùng đích mặc định sau đăng nhập. Với đích hợp lệ, khách quay lại trang đó; hệ thống không tự thêm hoặc xóa wishlist_item. Nếu tài khoản chưa lưu sản phẩm thì tim chưa chọn và khách có thể bấm lại để thích; nếu đã lưu từ trước thì tim đã chọn, bảo toàn wishlist cũ. Thao tác bấm tim sau khi quay lại mới áp dụng Main Flow hoặc 1a.
 - **4a. Danh sách rỗng:** hệ thống hiển thị "Bạn chưa có sản phẩm yêu thích".
 - **4b. Sản phẩm đã ngừng bán:** sản phẩm (`product_status = INACTIVE`, hoặc sản phẩm đang bán chưa có biến thể có giá hợp lệ) vẫn nằm trong danh sách nhưng hiển thị màu xám kèm nhãn "Ngừng bán" và không mở được trang chi tiết; khách vẫn bỏ tim được.
 - **4c. Sản phẩm hết hàng:** sản phẩm đang bán nhưng mọi biến thể có giá hợp lệ đều hết tồn vẫn nằm trong danh sách, hiển thị màu xám kèm nhãn "Hết hàng"; khách vẫn mở được trang chi tiết và bỏ tim được.
@@ -104,17 +111,43 @@ When: Khách hàng mở danh sách yêu thích
 Then: sản phẩm B hiển thị màu xám kèm nhãn "Hết hàng"
 And: Khách hàng vẫn mở được trang chi tiết B và bỏ tim được B
 
+### AC-12: Quay lại sau khi bấm tim trên thẻ
+Given: khách vãng lai bấm tim A trên trang chủ, trang sản phẩm có bộ lọc hoặc thẻ đề xuất trên chi tiết B
+When: khách đăng nhập thành công từ từng trang với tài khoản đã lưu A hoặc chưa lưu A
+Then: cả 3 trường hợp trở về đúng trang nguồn, giữ query của trang sản phẩm, tim phản ánh trạng thái đã lưu và có 0 thao tác thêm hoặc xóa tự động
+
+### AC-13: Đích ngoài danh sách UC-02 1f
+Given: khách bấm tim A rồi gửi 1 đích ngoài danh sách hợp lệ
+When: đăng nhập thành công
+Then: dùng đích mặc định UC-02 bước 7, không đổi danh sách yêu thích
+
+### AC-14: Thẻ có điểm [GD-101]
+Given: A có 5, 4, 4 sao hiển thị và 1 lượt 1 sao bị ẩn
+When: khách xem danh sách yêu thích, thử cả thẻ thường và thẻ màu xám ở 4b, 4c
+Then: thẻ A hiện 4,3 sao từ điểm 4,33, không có số lượt và có nút yêu thích. Khung thêm nhanh chỉ có trên thẻ thường
+
+### AC-15: Thẻ chưa có điểm
+Given: A chưa có đánh giá, B có đúng 1 lượt đã ẩn
+When: khách xem danh sách yêu thích, thử cả thẻ thường và thẻ màu xám ở 4b, 4c
+Then: cả 2 thẻ để trống điểm sao, không hiện 0 hay số lượt và đều có nút yêu thích
+
+### AC-16: Cập nhật điểm trên thẻ
+Given: A có 1 lượt 5 sao và điểm trong cache là 5,00
+When: khách gửi thêm 3 sao, DB commit và Redis vẫn giữ điểm cũ
+Then: tải lại danh sách yêu thích, thử cả thẻ thường và thẻ màu xám ở 4b, 4c thấy thẻ A hiện 4,0 sao
+
 ## Dependencies
-- **Upstream UC:** UC-01 Đăng ký tài khoản, UC-02 Đăng nhập, UC-06 Tạo tài khoản, UC-10 Xem sản phẩm theo danh mục, UC-12 Xem chi tiết sản phẩm, UC-14 Quản lý sản phẩm
+- **Upstream UC:** UC-01 Đăng ký tài khoản, UC-02 Đăng nhập, UC-06 Tạo tài khoản, UC-10 Xem sản phẩm theo danh mục, UC-12 Xem chi tiết sản phẩm, UC-14 Quản lý sản phẩm, [UC-46](../review/UC-46-review-product.md), [UC-47](../review/UC-47-moderate-reviews.md)
 - **Downstream UC:** UC-12 Xem chi tiết sản phẩm
 - **External Systems:** không có
 
 ## Notes
 - Thẻ sản phẩm còn hàng và đang bán trên trang yêu thích có khung thêm nhanh theo UC-18 1a.
 - Áp dụng constraint cache danh sách (BR-GIAIDOAN1, Constraints chung).
-- UC-02 kiểm tra đích return_url ở server; UC-38 không dùng đích quay lại để tự thực hiện hành động thích/bỏ thích. Đồng bộ lần này chỉ chốt nguồn từ trang chi tiết UC-12; vị trí nút tim trên thẻ và các hành vi khác còn giữ giả định riêng bên dưới.
+- UC-02 kiểm tra đích return_url ở server; UC-38 không dùng đích quay lại để tự thực hiện hành động thích/bỏ thích.
 
 ### Quyết định đã chốt
+- Nút tim có trên cả thẻ sản phẩm và trang chi tiết. Mọi thẻ hiện điểm sao khi có đánh giá hiển thị và có nút thêm nhanh, trừ thẻ màu xám theo UC-18 AC-20 (đã chốt 25/12/2026).
 - UC thuộc module shopping (cùng giỏ hàng), đã chốt 20/11/2026.
 - Khách vãng lai bấm tim trên trang chi tiết UC-12 đăng nhập xong quay lại bằng return_url nội bộ an toàn; không tự thêm/xóa wishlist_item, tim phản ánh dữ liệu đã lưu của tài khoản. Khách chủ động bấm tim sau khi quay lại để thay đổi (UC-12-Q8, developer yêu cầu đồng bộ tại Codex 23/11/2026).
 - Wishlist là chức năng trong phạm vi MVP: khách thả tim để lưu sản phẩm vào một danh sách (đã chốt 15/11/2026).
@@ -124,7 +157,7 @@ And: Khách hàng vẫn mở được trang chi tiết B và bỏ tim được B
 - Trang danh sách yêu thích sắp theo `wishlist_item_added_at` giảm dần, rồi `wishlist_item_product_key` tăng dần khi trùng thời điểm. Mỗi trang hiển thị 12 sản phẩm.
 
 ### Giả định [GD]
-- Nút tim có trên cả thẻ sản phẩm và trang chi tiết.
+- [GD-101] Làm tròn ROUND_HALF_UP hai lần, lưu 2 chữ số thập phân rồi hiện 1 chữ số từ điểm đã lưu.
 
 ## History
 - v1 (2026-11-15): initial
@@ -138,3 +171,4 @@ And: Khách hàng vẫn mở được trang chi tiết B và bỏ tim được B
 - v8 (2026-12-03): developer chốt hiển thị màu xám cho sản phẩm ngừng bán / hết hàng (4b, thêm 4c), số trên biểu tượng yêu thích đúng ở mọi trang; sửa AC-7, thêm AC-10, AC-11; chuyển giả định "Sản phẩm ngừng bán…" thành quyết định đã chốt.
 - v9 (2026-12-03): thêm khung thêm nhanh vào thẻ trên trang yêu thích theo UC-18 1a (Lượt E).
 - v10 (2026-12-09): lưu thời điểm thêm wishlist bằng timestamptz. Thêm tiêu chí sắp xếp ổn định và bảo toàn thời điểm khi gửi yêu cầu thêm trùng.
+- v11 (2026-12-25): Mở rộng luồng đăng nhập từ thẻ, bổ sung điểm sao và hai nút trên mọi thẻ.

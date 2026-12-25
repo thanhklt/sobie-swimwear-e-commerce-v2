@@ -3,7 +3,7 @@
 ## Metadata
 - **ID:** UC-14
 - **Module:** catalog
-- **Liên quan tới BR:** BR-002
+- **Liên quan tới BR:** BR-002, BR-008, BR-011 (BR-GIAIDOAN2)
 - **Status:** ready
 
 ## Actor
@@ -69,7 +69,7 @@ Nhân viên mở mục Sản phẩm trong portal quản trị.
 - **2a. Sửa sản phẩm:**
   - Điều kiện vào: Nhân viên chọn sửa một sản phẩm từ danh sách hoặc màn hình chi tiết.
   - Xử lý:
-    1. Form có Tên sản phẩm, Mô tả, Giới tính và Danh mục. Mã sản phẩm chỉ đọc. Size quản lý ở UC-15 và bộ sưu tập ở UC-17. Sau phiếu `CONFIRMED`, tên và giới tính chỉ đọc. Nhân viên vẫn có thể sửa mô tả và đổi sang danh mục tương thích size.
+    1. Form có Tên sản phẩm, Mô tả, Giới tính và Danh mục. Mã sản phẩm chỉ đọc. Size quản lý ở UC-15 và bộ sưu tập ở UC-17. Sau phiếu `CONFIRMED`, tên và giới tính chỉ đọc. Nhân viên vẫn có thể sửa mô tả và đổi sang danh mục tương thích size. Nhân viên không được sửa điểm trung bình trên màn hình sản phẩm.
     2. Nhân viên sửa thông tin và bấm "Lưu thay đổi".
     3. Trong CÙNG MỘT Database Transaction duy nhất (bảo đảm tính nguyên tử từ kiểm tra đến ghi):
        - Đổi Giới tính không khóa dòng giới tính (danh sách cố định, dev chốt 06/12/2026); khóa ngoại của CSDL bảo đảm giá trị còn tồn tại. Giá trị không hợp lệ thì rollback, yêu cầu tải lại form.
@@ -77,7 +77,7 @@ Nhân viên mở mục Sản phẩm trong portal quản trị.
        - Hệ thống chuẩn hóa cắt khoảng trắng thừa đầu/cuối của tên sản phẩm (`trim()`), kiểm tra độ dài tối đa 255 ký tự, kiểm tra đủ trường bắt buộc.
        - Kiểm tra tính duy nhất tên sản phẩm nguyên tử: cho phép giữ nguyên tên hiện tại của chính sản phẩm đang sửa, nhưng chặn nếu trùng với bất kỳ sản phẩm nào khác trong hệ thống (so sánh chuỗi sau khi trim, không phân biệt hoa/thường). Nếu không hợp lệ -> rollback và chuyển sang Exception E1.
        - Trước khi đổi danh mục, kiểm tra mọi biến thể thuộc loại size của danh mục đích. Từ chối toàn bộ lần lưu nếu có size không tương thích.
-       - Cập nhật thông tin trong bảng `catalog.product` với tên đã trim (giữ nguyên định dạng hoa/thường nhập) và ghi nhận `product_updated_at = now()`.
+       - Cập nhật thông tin trong bảng `catalog.product` với tên đã trim (giữ nguyên định dạng hoa/thường nhập) và ghi nhận `product_updated_at = now()`. Thao tác này không ghi `product_total_score_review`.
     4. Sau khi Database Transaction commit thành công:
        - Hệ thống gửi `DEL catalog:products` tới Redis để làm mới cache storefront ở request tiếp theo.
        - Nếu Redis gặp sự cố hoặc timeout: ghi log cảnh báo, không rollback DB, cache storefront làm mới sau tối đa TTL 1 giờ hoặc lần `DEL` thành công tiếp theo (Exception E9).
@@ -94,9 +94,9 @@ Nhân viên mở mục Sản phẩm trong portal quản trị.
        - **Đối với dữ liệu đọc trực tiếp từ Database (không qua cache Redis công khai):** Request mới ngay lập tức nhận diện trạng thái `INACTIVE` từ Database kể cả khi Redis báo lỗi xóa key:
          + Trang chi tiết (UC-12) báo không tìm thấy sản phẩm.
          + Danh sách yêu thích của khách hàng đã đăng nhập (UC-38, không cache) lập tức hiển thị nhãn "Ngừng bán" và vô hiệu hóa nút xem chi tiết.
-         + Khối Top 5 bán chạy trên trang chủ khi render (UC-09, BR-002) luôn lọc theo trạng thái sản phẩm hiện hành từ Database nên sản phẩm tự động biến mất ngay mà không cần chờ tác vụ định kỳ 10 phút của reporting.
+         + Khối Bán chạy trên trang chủ (UC-09) kiểm tra trạng thái và biến thể có giá > 0 trực tiếp từ DB, ưu tiên còn hàng rồi lấy tối đa 10 sản phẩm hợp lệ trong top 15 của `reporting`. Sản phẩm Ngừng bán bị loại ngay, không chờ tác vụ định kỳ 10 phút.
          + Mọi thao tác mua hàng (thêm vào giỏ UC-18, đặt hàng COD UC-19, đặt hàng QR UC-20 ở giai đoạn 2) luôn đọc trạng thái trực tiếp từ Database và lập tức từ chối khi sản phẩm cha ở trạng thái `INACTIVE`.
-       - **Đối với danh sách đọc từ cache công khai (UC-09 Khám phá thêm, UC-10/11 tìm kiếm):**
+       - **Đối với danh sách đọc từ cache công khai (sản phẩm dưới banner bộ sưu tập trên trang chủ UC-09 từ `catalog:products`, UC-10/11 tìm kiếm):**
          + Khi Redis thực hiện `DEL` thành công: lượt tải danh sách tiếp theo đọc DB và loại sản phẩm khỏi kết quả.
          + Khi Redis lỗi sau commit: chỉ các dữ liệu cache công khai này mới có thể trễ tối đa theo TTL dự phòng còn lại (tối đa 1 giờ) hoặc cho đến lần `DEL` thành công tiếp theo.
        - **Lưu ý về client đang mở sẵn:** Khách hàng đang mở sẵn màn hình trên trình duyệt cần tải lại trang (reload) để thấy trạng thái mới; cơ chế hết hạn cache TTL không tự động làm thay đổi giao diện trình duyệt đã nạp sẵn DOM.
@@ -150,7 +150,7 @@ Nhân viên mở mục Sản phẩm trong portal quản trị.
     + Hệ thống ghi log cảnh báo mức warning kèm chi tiết lỗi Redis để đội ngũ kỹ thuật theo dõi.
     + Tuyệt đối KHÔNG rollback Database Transaction đã commit (Database là nguồn sự thật duy nhất).
     + Vẫn trả về thông báo thành công cho Nhân viên bình thường.
-    + Giới hạn độ trễ: Chỉ các dữ liệu thực sự đọc từ cache công khai (Khám phá thêm UC-09 và danh sách UC-10/11) mới có thể phản ánh trễ tối đa trong thời gian TTL dự phòng còn lại (tối đa 1 giờ) hoặc cho đến lần `DEL` thành công tiếp theo. Các nghiệp vụ và truy vấn đọc trực tiếp Database (chi tiết UC-12, wishlist UC-38, giỏ hàng UC-18, đặt hàng UC-19 và UC-20 (giai đoạn 2), khối bán chạy UC-09) luôn thấy dữ liệu và trạng thái mới nhất ngay sau khi SQL commit.
+    + Giới hạn độ trễ: Chỉ các dữ liệu thực sự đọc từ cache công khai (sản phẩm dưới banner bộ sưu tập UC-09 từ `catalog:products` và danh sách UC-10/11) mới có thể phản ánh trễ tối đa trong thời gian TTL dự phòng còn lại (tối đa 1 giờ) hoặc cho đến lần `DEL` thành công tiếp theo. Các nghiệp vụ và truy vấn đọc trực tiếp Database (chi tiết UC-12, wishlist UC-38, giỏ hàng UC-18, đặt hàng UC-19 và UC-20 (giai đoạn 2), khối bán chạy UC-09) luôn thấy dữ liệu và trạng thái mới nhất ngay sau khi SQL commit.
 
 - **E11. Lỗi tải ảnh hoặc lưu bộ ảnh:** Nếu một tệp sai định dạng, vượt 5 MB hoặc tải lên R2 thất bại thì báo lỗi và từ chối cả lần lưu. Nếu không lưu được DB, giữ bộ ảnh hiện có. Dọn object vừa tạo khi xác nhận URL hết tham chiếu. Nếu chưa xác định được kết quả commit, giữ object và ghi log để tránh làm hỏng đường dẫn đã lưu.
 
@@ -229,12 +229,12 @@ When: Nhân viên chuyển sản phẩm sang Đang bán
 Then: cập nhật trạng thái thành công. Storefront dùng ảnh mặc định nếu cần
 
 ### AC-10: Ngừng bán sản phẩm
-Given: sản phẩm A đang ở trạng thái Đang bán (`ACTIVE`)
+Given: top 15 của `reporting` gồm 15 sản phẩm Đang bán, đều còn hàng và có giá 200.000đ. A đứng hạng 10 và đang hiện dưới banner bộ "Biển"
 When: Nhân viên chuyển A sang Ngừng bán (`INACTIVE`)
 Then: trong cùng một transaction: dòng sản phẩm A được khóa FOR UPDATE, cập nhật sang trạng thái `INACTIVE` và commit thành công
-And: sau khi commit DB, hệ thống gửi `DEL catalog:products` thành công
-And: ở request tiếp theo trên storefront, sản phẩm A không còn xuất hiện ở trang chủ, trang danh mục, kết quả tìm kiếm và không mở được trang chi tiết (khách hàng đã mở sẵn trang cần tải lại trang)
-And: sản phẩm A bị loại khỏi khối Top 5 bán chạy trên trang chủ ở request tiếp theo mà không cần chờ tác vụ định kỳ 10 phút
+And: sau khi commit DB, hệ thống gửi `DEL catalog:products catalog:taxa` thành công
+And: ở request tiếp theo trên storefront, sản phẩm A không còn xuất hiện dưới banner bộ "Biển", trang danh mục, kết quả tìm kiếm và không mở được trang chi tiết (khách hàng đã mở sẵn trang cần tải lại trang)
+And: khối Bán chạy hiện đúng 10 sản phẩm hạng 1 đến 9 và hạng 11, không chờ tác vụ định kỳ 10 phút
 
 ### AC-16: Portal không xóa sản phẩm đã tạo
 Given: Nhân viên mở trang quản lý một sản phẩm đã tạo
@@ -293,15 +293,15 @@ And: Khi hai nhân viên đồng thời sửa sản phẩm A thành "Bikini Spor
 Then: đúng một sản phẩm được cập nhật tên thành công, sản phẩm còn lại bị từ chối với thông báo lỗi E1 "Tên sản phẩm đã tồn tại"
 
 ### AC-26: Xử lý lỗi xóa key Redis sau khi commit DB thành công
-Given: sản phẩm A đang `ACTIVE`, chưa có phiếu CONFIRMED, có biến thể giá hợp lệ; fixture cache danh sách `catalog:products` và top 15 reporting đều chứa A; cache còn TTL không quá 1 giờ và Redis vẫn đọc được
-When: Nhân viên Ngừng bán A, Database Transaction đã commit `product_status = INACTIVE` vào PostgreSQL, nhưng lệnh `DEL catalog:products` ở Redis bị timeout hoặc lỗi kết nối
+Given: A đang `ACTIVE`, chưa có phiếu CONFIRMED, giá 200.000đ, còn 1 chiếc, đứng hạng 1 trong top 15 của `reporting` và là sản phẩm duy nhất dưới banner bộ "Biển". Redis vẫn đọc được `catalog:products` chứa A với TTL còn 10 phút
+When: Nhân viên Ngừng bán A, Database Transaction đã commit `product_status = INACTIVE` vào PostgreSQL, nhưng lệnh `DEL catalog:products catalog:taxa` ở Redis bị timeout hoặc lỗi kết nối
 Then: hệ thống ghi nhận log cảnh báo (warning log) kèm chi tiết lỗi Redis
 And: toàn bộ thay đổi dữ liệu trong PostgreSQL được giữ nguyên, tuyệt đối KHÔNG rollback Database Transaction đã commit
 And: hệ thống vẫn trả về thông báo thao tác thành công cho Nhân viên
 And: các truy vấn đọc trực tiếp Database (chi tiết UC-12, wishlist UC-38, giỏ hàng UC-18, đặt hàng UC-19 và UC-20 (giai đoạn 2), lọc khối bán chạy UC-09) lập tức thấy trạng thái mới nhất từ Database
-And: chỉ các dữ liệu đọc từ cache công khai (Khám phá thêm UC-09 và danh sách UC-10/11) chấp nhận có thể cũ (stale cache) tối đa trong thời gian TTL dự phòng còn lại (tối đa 1 giờ) hoặc cho đến lần `DEL` thành công tiếp theo
-And: với thao tác Ngừng bán A, request trang chủ ngay sau commit có thể còn thấy A trong Khám phá thêm từ cache cũ, nhưng khối Bán chạy loại A qua kiểm tra trạng thái DB hiện hành, dù cache top 15 của reporting vẫn chứa A
-And: khi cache cũ hết TTL hoặc key được xóa thành công, request mới cho Khám phá thêm không còn trả A; TTL không tự thay DOM đã mở trên trình duyệt
+And: chỉ các dữ liệu đọc từ cache công khai (sản phẩm dưới banner bộ sưu tập UC-09 từ `catalog:products` và danh sách UC-10/11) chấp nhận có thể cũ (stale cache) tối đa trong thời gian TTL dự phòng còn lại (tối đa 1 giờ) hoặc cho đến lần `DEL` thành công tiếp theo
+And: ngay sau commit, trang chủ có thể còn hiện A dưới banner "Biển" từ cache cũ. Khối Bán chạy loại A ngay theo trạng thái trong DB dù top 15 của `reporting` vẫn chứa A
+And: sau 10 phút hoặc ngay khi xóa thành công key cũ, lượt tải trang chủ tiếp theo chỉ hiện banner "Biển" cho bộ này. TTL không tự thay DOM đã mở trên trình duyệt
 
 ### AC-27: Sản phẩm đã nhập kho vẫn được sửa Mô tả
 Given: sản phẩm A có biến thể thuộc phiếu nhập `CONFIRMED`, tên/giới tính/giá/trạng thái/gallery đã được lưu
@@ -376,13 +376,17 @@ Given: danh mục APPAREL có size S, M và L
 When: Nhân viên chọn S, M và nhập giá hợp lệ cho cả hai size
 Then: sản phẩm và hai biến thể được lưu với đúng giá đã nhập. Giá gửi kèm size L không được chọn bị bỏ qua, kể cả khi giá đó không hợp lệ.
 And: nếu thiếu giá M hoặc giá M không hợp lệ, hệ thống trả 400, không tạo sản phẩm hay biến thể, giữ dữ liệu đã nhập và báo lỗi tại ô giá M.
+### AC-39: Sửa sản phẩm giữ nguyên điểm trung bình
+Given: SP-0001 có hai đánh giá đang hiển thị là 4 và 5 sao, điểm trung bình đã lưu là 4,5
+When: Nhân viên đổi Mô tả thành "Áo bơi tay dài" và bấm "Lưu thay đổi"
+Then: sau commit, SP-0001 có mô tả mới và `product_total_score_review` vẫn bằng 4,5
 
 ## Dependencies
 - **Upstream UC:**
   - UC-02 Đăng nhập (xác thực quyền Nhân viên quản trị).
   - Dữ liệu seed danh sách Giới tính và Size cố định (không có UC quản lý).
 - **Downstream UC:**
-  - UC-09 Xem trang chủ (hiển thị sản phẩm mới, khối bán chạy).
+  - [UC-09](UC-09-view-home-page.md) Xem trang chủ (tối đa 4 sản phẩm dưới mỗi banner bộ sưu tập từ `catalog:products`, khối Bán chạy tối đa 10 sản phẩm trong top 15 của `reporting`).
   - UC-10 Xem sản phẩm theo danh mục (lọc và duyệt sản phẩm công khai).
   - UC-11 Tìm kiếm sản phẩm (tìm kiếm sản phẩm công khai).
   - UC-12 Xem chi tiết sản phẩm (hiển thị thông tin chi tiết, gallery, giá và chọn biến thể).
@@ -394,6 +398,7 @@ And: nếu thiếu giá M hoặc giá M không hợp lệ, hệ thống trả 40
   - UC-38 Quản lý danh sách yêu thích (khách hàng thả tim sản phẩm).
 - **Internal Services:**
   - Module `inventory` kiểm tra phiếu xác nhận khi Catalog sửa cấu hình bị khóa. Catalog đọc tồn kho trực tiếp từ biến thể của chính module.
+  - Module `review` ([UC-46](../review/UC-46-review-product.md), [UC-47](../review/UC-47-moderate-reviews.md)) cập nhật điểm trung bình qua `facade` của `catalog` trong cùng transaction với thay đổi đánh giá và làm mới `catalog:products` sau commit.
 
 - **External Systems:** Cloudflare R2 lưu tệp ảnh, Redis làm mới dữ liệu danh sách sau commit.
 
@@ -406,7 +411,7 @@ And: nếu thiếu giá M hoặc giá M không hợp lệ, hệ thống trả 40
 - **Quy tắc Cache (BR-GIAIDOAN1):** 
   - Thay đổi sản phẩm hoặc gallery: xóa `catalog:products` sau commit. Khi thay đổi ảnh hưởng nhóm điều hướng, xóa thêm `catalog:taxa`.
   - Nếu Database Transaction bị rollback: tuyệt đối không gửi `DEL catalog:products`.
-  - Nếu Database Transaction commit thành công nhưng Redis bị lỗi/timeout: hệ thống ghi log warning, không rollback DB, vẫn thông báo thành công cho Nhân viên; độ trễ tối đa TTL 1 giờ chỉ áp dụng cho dữ liệu thực sự đọc từ cache công khai (Khám phá thêm và danh sách tìm kiếm). Các truy vấn trực tiếp Database không cache (chi tiết, wishlist, giỏ hàng, đặt hàng, lọc khối bán chạy) luôn nhận trạng thái mới nhất từ DB. Cache TTL không tự động làm mới giao diện trình duyệt của khách hàng nếu khách hàng không tải lại trang.
+  - Nếu Database Transaction commit thành công nhưng Redis bị lỗi/timeout: hệ thống ghi log warning, không rollback DB, vẫn thông báo thành công cho Nhân viên; độ trễ tối đa TTL 1 giờ chỉ áp dụng cho dữ liệu thực sự đọc từ cache công khai (sản phẩm dưới banner bộ sưu tập từ `catalog:products` và danh sách tìm kiếm). Các truy vấn trực tiếp Database không cache (chi tiết, wishlist, giỏ hàng, đặt hàng, lọc khối bán chạy) luôn nhận trạng thái mới nhất từ DB. Cache TTL không tự động làm mới giao diện trình duyệt của khách hàng nếu khách hàng không tải lại trang.
   - Màn hình quản trị sản phẩm tuyệt đối không cache, luôn đọc Database trực tiếp với `Cache-Control: no-store`.
 - **Ranh giới Modular Monolith (AGENTS.md):** Module `catalog` không truy cập trực tiếp các bảng của `ordering`, `inventory`, `promotion` hay `shopping`. Việc kiểm tra ràng buộc giao dịch hoặc dọn dữ liệu liên quan được thực hiện qua Service công khai của các module đó.
 - **Toàn vẹn Transaction & Đồng bộ chống cạnh tranh (AGENTS.md):** 
@@ -417,7 +422,7 @@ And: nếu thiếu giá M hoặc giá M không hợp lệ, hệ thống trả 40
 - Admin chỉ quản lý tài khoản và gán vai trò cho tài khoản; mọi thao tác vận hành cửa hàng do Nhân viên thực hiện (đã chốt 15/11/2026).
 - Sản phẩm gồm: mã tự nhiên `product_id`, tên, mô tả, trạng thái, 1 giới tính, 1 danh mục, 0..N bộ sưu tập, bộ ảnh (gallery) gắn theo sản phẩm có thứ tự hiển thị (đã chốt 15/11/2026 theo ERD; danh mục bắt buộc ngày 10/12/2026).
 - Dev duyệt 10/12/2026: một danh mục bắt buộc và loại size bất biến APPAREL, SHOES hoặc FREE. Tạo, sửa và chuyển sản phẩm kiểm tra size tương thích trong cùng giao dịch với cập nhật.
-- Đánh giá sản phẩm (review) để giai đoạn 2, không làm trong MVP; `product_total_score_review` mặc định 0 (đã chốt 15/11/2026).
+- Đánh giá sản phẩm thuộc module `review` (UC-46, UC-47). `product_total_score_review` mặc định 0, chỉ tính các đánh giá đang hiển thị. Sau khi tạo sản phẩm, chỉ module `review` cập nhật điểm qua `facade` của `catalog` khi đánh giá thay đổi. Nhân viên không sửa điểm ở màn hình sản phẩm (đã chốt 25/12/2026).
 - Bảng size không phải trường của sản phẩm; cả cửa hàng dùng một bảng size chung, nội dung cố định (hard-code như trang thông tin) (đã chốt 15/11/2026).
 - Sản phẩm có 2 trạng thái: Đang bán (`ACTIVE`) và Ngừng bán (`INACTIVE`). Sản phẩm mới tạo ở trạng thái Ngừng bán. Mã sản phẩm dạng `SP-<4 số tăng dần>` do hệ thống cấp, không cho sửa (đã chốt 22/11/2026, UC-14-Q1).
 - Ngày 09/12/2026, chốt bỏ điều kiện ảnh, giá, biến thể, tồn kho và phiếu nhập khi đổi trạng thái sản phẩm. Kiểm tra giá và tồn áp dụng khi khách mua.
@@ -463,3 +468,4 @@ And: nếu thiếu giá M hoặc giá M không hợp lệ, hệ thống trả 40
 - v23 (2026-12-10): Bắt buộc danh mục, tải size theo loại, tạo biến thể Free size tự động và kiểm tra khi đổi danh mục. Thay thế quyết định 06/12/2026 về sản phẩm thuộc 0..N danh mục.
 - v24 (2026-12-10): Bắt buộc giá ban đầu theo size và cho sắp xếp bộ ảnh trước khi lưu. Cập nhật AC-1, AC-3, AC-21, AC-33, AC-34, AC-37 và thêm AC-38.
 - v25 (2026-12-10): Bỏ E8 và AC-24 vì UC-15 yêu cầu giá cho biến thể mới. Sửa giá theo size trong khung biến thể.
+- v26 (2026-12-25): Theo BR-008 và BR-011, cập nhật tác động của Ngừng bán lên trang chủ và quy định cập nhật điểm trung bình. Sửa AC-10, AC-26 và thêm AC-39.

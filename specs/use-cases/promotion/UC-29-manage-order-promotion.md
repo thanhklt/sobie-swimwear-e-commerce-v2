@@ -3,7 +3,7 @@
 ## Metadata
 - **ID:** UC-29
 - **Module:** promotion
-- **Liên quan tới BR:** BR-004
+- **Liên quan tới BR:** BR-004 (BR-GIAIDOAN1), BR-004, BR-008, BR-012 (BR-GIAIDOAN2)
 - **Status:** draft
 
 ## Actor
@@ -20,9 +20,11 @@ Nhân viên mở màn hình quản lý khuyến mãi theo giá trị hóa đơn 
 1. Nhân viên chọn Chiến dịch khuyến mãi chưa kết thúc và chọn "Tạo khuyến mãi theo hóa đơn".
 2. Nhân viên nhập giá trị đơn tối thiểu, phần trăm giảm và số lượng được áp dụng (không nhập ngày riêng vì kế thừa 100% thời gian của chiến dịch).
 3. Hệ thống kiểm tra chiến dịch đang mở và dữ liệu hợp lệ.
-4. Hệ thống hiển thị popup xác nhận tóm tắt khuyến mãi: chiến dịch, thời gian chiến dịch, giá trị đơn tối thiểu, phần trăm giảm, số lượng được áp dụng, kèm lưu ý "Khuyến mãi đã tạo không thể sửa, chỉ có thể ngừng".
+4. Hệ thống hiển thị popup xác nhận tóm tắt khuyến mãi: chiến dịch, thời gian chiến dịch, giá trị đơn tối thiểu, phần trăm giảm, số lượng được áp dụng, kèm lưu ý "Khuyến mãi đã tạo không thể sửa, chỉ có thể ngừng". Popup ghi số tiền giảm bằng giá trị đơn tối thiểu nhân với phần trăm giảm, làm tròn `ROUND_HALF_UP` về số nguyên VND như UC-31. Nếu đơn tối thiểu là 0đ, lấy ví dụ đơn 500.000đ.
 5. Nhân viên bấm "Xác nhận".
 6. Hệ thống lưu khuyến mãi với loại ORDER gắn vào chiến dịch đã chọn, số lượng đã dùng = 0, rồi commit.
+   - Khi khuyến mãi và chiến dịch đang bật, đang hiệu lực, còn lượt và còn ngân sách, thanh ưu đãi (UC-09) và trang ưu đãi (UC-43) đều hiện khuyến mãi với nhãn "Tự động áp dụng". UC-43 còn hiện riêng nhóm sắp diễn ra.
+   - Mỗi request đọc ORDER trực tiếp từ DB, qua `facade` của `promotion` nếu gọi từ module khác. Tạo hoặc ngừng ORDER không cần xóa key Redis `[GD-122]` `[GD-134]`.
 7. Trong thời gian hiệu lực của chiến dịch, khi chiến dịch còn đủ hạn mức ngân sách VND và số lượng đã dùng còn nhỏ hơn số lượng được áp dụng, khuyến mãi được xét khi tính mức giảm cho đơn (UC-31). Mỗi đơn được tạo với khuyến mãi này làm số lượng đã dùng tăng 1 và trừ tiền giảm vào hạn mức chiến dịch.
 
 ## Alternative Flows
@@ -49,9 +51,10 @@ Then: khuyến mãi được lưu với trạng thái đang hiệu lực, số l
 And: đơn có tạm tính từ 500.000đ trở lên được xét khuyến mãi này trong UC-31
 
 ### AC-2: Popup xác nhận trước khi lưu
-Given: Nhân viên đã nhập đủ dữ liệu hợp lệ
+Given: Nhân viên nhập khuyến mãi theo hóa đơn cho CD-0001 từ 01/01 đến hết 10/01/2027, giảm 10% cho đơn từ 500.000đ, 100 lượt
 When: Nhân viên bấm "Lưu"
-Then: hệ thống hiển thị popup tóm tắt giá trị đơn tối thiểu, phần trăm giảm, số lượng được áp dụng, thời gian hiệu lực và lưu ý khuyến mãi không thể sửa
+Then: popup ghi CD-0001, thời gian 01/01–10/01/2027, đơn tối thiểu 500.000đ, giảm 10%, 100 lượt và "Đơn 500.000đ được giảm 50.000đ"
+And: popup lưu ý "Khuyến mãi đã tạo không thể sửa, chỉ có thể ngừng"
 And: khuyến mãi chưa được lưu cho tới khi Nhân viên bấm "Xác nhận"
 
 ### AC-3: Hủy tại popup xác nhận
@@ -108,9 +111,29 @@ Then: X vẫn "Đang hiệu lực" và được xét trong UC-31
 When: tại đúng mốc 00:00:00 ngày 21/11/2026 `Asia/Ho_Chi_Minh`
 Then: X hiển thị "Đã kết thúc" và không còn được xét trong UC-31
 
+### AC-12: Tính tiền giảm theo đơn tối thiểu
+Given: Nhân viên nhập khuyến mãi theo hóa đơn giảm 15%, đơn tối thiểu 400.000đ, các trường khác hợp lệ
+When: Nhân viên bấm "Lưu"
+Then: popup ghi "Đơn 400.000đ được giảm 60.000đ"
+
+### AC-13: Đơn tối thiểu bằng 0đ
+Given: Nhân viên nhập khuyến mãi theo hóa đơn giảm 10%, đơn tối thiểu 0đ, các trường khác hợp lệ
+When: Nhân viên bấm "Lưu"
+Then: popup giữ đơn tối thiểu 0đ và ghi ví dụ "Đơn 500.000đ được giảm 50.000đ"
+
+### AC-14: Làm tròn nửa đồng
+Given: Nhân viên nhập khuyến mãi theo hóa đơn giảm 12,5%, đơn tối thiểu 300.004đ, các trường khác hợp lệ
+When: Nhân viên bấm "Lưu"
+Then: popup ghi "Đơn 300.004đ được giảm 37.501đ" vì 37.500,5đ được làm tròn lên
+
+### AC-15: Ngừng khuyến mãi trên storefront `[GD-122]` `[GD-134]`
+Given: KM-0001 đang hiện trên thanh và trang ưu đãi, còn 2 lượt và chiến dịch còn 100.000đ
+When: Nhân viên ngừng KM-0001 và giao dịch commit
+Then: request kế tiếp tới mỗi nơi không còn hiện KM-0001 dù không gửi lệnh `DEL` cho ORDER
+
 ## Dependencies
 - **Upstream UC:** UC-02
-- **Downstream UC:** UC-31, UC-37
+- **Downstream UC:** [UC-09](../catalog/UC-09-view-home-page.md), UC-31, UC-37, [UC-43](UC-43-view-offers-page.md)
 - **External Systems:** không có
 
 ## Notes
@@ -118,6 +141,7 @@ Then: X hiển thị "Đã kết thúc" và không còn được xét trong UC-3
 - Danh sách quản trị và điều kiện khuyến mãi theo hóa đơn đọc DB. Khi tạo hoặc kết thúc khuyến mãi ORDER, commit DB. Lệnh `DEL` ở luồng dùng chung chỉ áp dụng cho PRODUCT (UC-28) và CODE (UC-30).
 
 **Quyết định đã chốt**
+- Popup ghi số tiền giảm bằng giá trị đơn tối thiểu nhân với phần trăm giảm, làm tròn `ROUND_HALF_UP` về số nguyên VND như UC-31. Nếu đơn tối thiểu là 0đ, lấy ví dụ đơn 500.000đ. Không làm công cụ tính thử riêng cho Nhân viên (đã chốt 25/12/2026).
 - Giảm theo phần trăm; không có mức giảm tối đa; tiền làm tròn `ROUND_HALF_UP` về số nguyên VND (đã chốt 15/11/2026, theo ERD).
 - Khuyến mãi theo hóa đơn có: loại (ORDER), phần trăm giảm, giá trị đơn tối thiểu, số lượng được áp dụng, số lượng đã dùng, ngày bắt đầu, ngày kết thúc, trạng thái (theo ERD).
 - Số lượng được áp dụng là số lượt tối đa; mỗi đơn được áp tính 1 lượt; hết lượt thì không còn được xét (đã chốt 15/11/2026).
@@ -132,6 +156,8 @@ Then: X hiển thị "Đã kết thúc" và không còn được xét trong UC-3
 - Lọc theo khoảng thời gian: hiển thị khuyến mãi có thời gian hiệu lực giao với khoảng đã chọn, kể cả giao một phần (đã chốt 15/11/2026).
 
 **Giả định [GD]**
+- `[GD-122]` Thanh ưu đãi đọc ORDER từ DB qua `facade` của `promotion`.
+- `[GD-134]` Trang ưu đãi đọc ORDER từ DB mỗi request, không thêm key Redis.
 - Được phép có nhiều khuyến mãi theo hóa đơn cùng hiệu lực; UC-31 chọn cái giảm nhiều nhất trong số đủ điều kiện.
 
 ## History
@@ -146,3 +172,4 @@ Then: X hiển thị "Đã kết thúc" và không còn được xét trong UC-3
 - v9 (2026-11-24): chốt mốc hết hiệu lực = hết ngày kết thúc theo `Asia/Ho_Chi_Minh` (7b, Quyết định đã chốt); thêm AC-11 nghiệm thu ngay trước và đúng tại mốc
 - v10 (2026-12-03): phân định thao tác ORDER đọc DB với bước DEL sau commit của PRODUCT và CODE.
 - v11 (2026-12-19): gắn khuyến mãi ORDER vào Chiến dịch (`CD-<4 số>`), kế thừa 100% thời gian và kiểm soát thêm hạn mức ngân sách VND của chiến dịch.
+- v12 (2026-12-25): thêm tiền giảm trên popup và quy tắc hiển thị ORDER trên thanh và trang ưu đãi.

@@ -3,20 +3,20 @@
 ## Metadata
 - **ID:** UC-10
 - **Module:** catalog
-- **Liên quan tới BR:** BR-002
+- **Liên quan tới BR:** BR-002, BR-008, BR-011 (BR-GIAIDOAN2)
 - **Status:** ready
 
 ## Actor
 Khách vãng lai, Khách hàng
 
 ## Trigger
-Người dùng chọn danh mục hoặc bộ sưu tập từ menu/trang chủ, hoặc mở trực tiếp trang tìm kiếm với tham số tương ứng, ví dụ `/products?category=<tên>`.
+Người dùng chọn giới tính hoặc Bộ sưu tập trên header, mở liên kết từ trang chủ, lọc danh mục tại trang sản phẩm hoặc truy cập trực tiếp `/products?category=<tên>`.
 
 ## Preconditions
 - Website đang hoạt động.
 
 ## Main Flow
-1. Người dùng mở `GET /products` (UC-11) với `category=<tên>`, `collection=<tên>`. Các tên trong liên kết được mã hóa trên URL. Menu Danh mục tải mọi danh mục từ DB, sắp theo tên. Tất cả mở tìm kiếm không lọc. Ảnh chân vịt liên kết tới danh mục Chân vịt.
+1. Menu trên header chỉ gồm Đồ bơi nữ, Đồ bơi nam, Trẻ em, Bộ sưu tập và Góc SOBIE. Trên điện thoại, khách bấm nút mở menu. Ba mục đầu mở trang sản phẩm (UC-11) lọc theo giới tính tương ứng. Bộ sưu tập mở danh sách để khách chọn. Khách lọc danh mục ngay tại trang sản phẩm. Khi chọn bộ sưu tập hoặc danh mục, hệ thống mở `GET /products` (UC-11) với `category=<tên>` hoặc `collection=<tên>`. Các tên trong liên kết được mã hóa trên URL.
 2. Hệ thống so khớp tên theo quy tắc chuẩn hóa của cơ sở dữ liệu. Nếu có tên danh mục không tồn tại, xử lý theo E1 và tiếp tục bước 3.
 3. Hệ thống truy vấn danh sách sản phẩm ở trạng thái Đang bán (`product_status = ACTIVE`) thỏa các tiêu chí duyệt hợp lệ. Trong danh sách này, nếu có từng sản phẩm không có bất kỳ biến thể có giá bán hợp lệ (> 0) nào thì hệ thống tự động loại trừ (tạm ẩn) sản phẩm đó theo Exception E4. Việc loại trừ này được thực hiện TRƯỚC KHI tính tổng số sản phẩm, tổng số trang và lấy dữ liệu phân trang. Nếu sau khi loại trừ không còn sản phẩm Đang bán hợp lệ nào, chuyển sang Alternative Flow 3a.
 4. Trước khi phân trang, hệ thống ưu tiên sản phẩm còn hàng (có biến thể với giá > 0 và tồn kho > 0). Trong mỗi nhóm tồn kho, dùng tiêu chí đã chọn, mặc định là `product_created_at DESC`. Khóa phụ cuối cùng là `product_id ASC`.
@@ -28,7 +28,15 @@ Người dùng chọn danh mục hoặc bộ sưu tập từ menu/trang chủ, h
    - Giá bán: hiển thị mức giá thấp nhất trong các biến thể có giá hợp lệ (> 0) của sản phẩm. Nếu các size có mức giá khác nhau, hiển thị theo định dạng `Từ <giá thấp nhất>đ`. Nếu tất cả các size cùng mức giá, hiển thị `<giá>đ`.
    - Giá sau khuyến mãi theo sản phẩm (nếu sản phẩm đang có khuyến mãi theo sản phẩm còn hiệu lực từ module `promotion`): hiển thị giá gốc gạch ngang và giá sau giảm `Từ <giá thấp nhất sau giảm>đ` (hoặc `<giá sau giảm>đ`), làm tròn số nguyên VND theo quy tắc `ROUND_HALF_UP`.
    - Nhãn "Hết hàng": hiển thị khi tất cả các biến thể có giá hợp lệ (> 0) của sản phẩm đều có tồn kho bằng 0 (nghĩa là không còn biến thể nào có giá hợp lệ và có tồn kho khả dụng > 0 để mua được) (`catalog.variant.variant_quantity`, đọc trong module catalog).
+   - Điểm sao trung bình theo quy tắc bên dưới [GD-101], không kèm số lượt. Nếu không có đánh giá hiển thị thì để trống. Mọi thẻ đều có nút yêu thích (UC-38). Thêm nhanh theo UC-18 1a, thẻ hết hàng không có khung thêm nhanh (UC-18 AC-20).
 8. Người dùng bấm vào một thẻ sản phẩm để chuyển sang màn hình Xem chi tiết sản phẩm (UC-12).
+
+### Điểm đánh giá dùng chung
+- Điểm trung bình là trung bình số sao của các đánh giá đang hiển thị của sản phẩm. Số lượt là số đánh giá đang hiển thị. Đánh giá ẩn không góp vào hai số này.
+- Module `review` tính lại và lưu điểm vào `product_total_score_review` khi đánh giá được thêm, sửa, xóa, ẩn hoặc hiện lại, theo [UC-46](../review/UC-46-review-product.md) và [UC-47](../review/UC-47-moderate-reviews.md). Không còn lượt nào thì điểm lưu là 0.
+- [GD-101] Điểm lưu làm tròn `ROUND_HALF_UP` 2 chữ số thập phân. Giao diện hiện 1 chữ số, làm tròn `ROUND_HALF_UP` từ điểm đã lưu. Với 5, 4, 4 sao, lưu 4,33 và hiện 4,3.
+- Thẻ lấy điểm từ `catalog:products`, được làm mới sau khi thay đổi đánh giá commit thành công. Nếu Redis lỗi, điểm cũ có thể còn đến lần xóa cache thành công hoặc hết TTL.
+- Thẻ chỉ hiện điểm trung bình, không hiện số lượt. Không có đánh giá đang hiển thị thì để trống chỗ điểm sao, không hiện 0.
 
 ## Alternative Flows
 - **3a. Danh mục không có sản phẩm Đang bán:**
@@ -293,11 +301,7 @@ Given: danh mục "Áo bơi" có sản phẩm Đang bán hợp lệ và sản ph
 When: người dùng mở `/products?category=<tên Áo bơi đã mã hóa>`
 Then: chỉ sản phẩm hợp lệ thuộc "Áo bơi" xuất hiện và checkbox "Áo bơi" được chọn sẵn
 
-### AC-34: Menu Danh mục
-Given: hệ thống có danh mục Chân vịt, Kính bơi và một danh mục chưa có sản phẩm
-When: người dùng mở menu Danh mục
-Then: menu hiển thị mọi danh mục theo tên, mỗi liên kết mở tìm kiếm với tên danh mục
-And: liên kết Tất cả mở tìm kiếm không lọc, ảnh chân vịt mở danh mục Chân vịt
+### AC-34: Menu Danh mục (bỏ ở giai đoạn 2, 25/12/2026) — BR-008 chuyển lọc danh mục vào trang sản phẩm.
 
 ### AC-35: Sản phẩm còn hàng đứng trước trong danh mục
 Given: A còn hàng, được tạo ngày 01/11 và có giá cao hơn B; B hết hàng, được tạo ngày 10/11; cả hai thuộc cùng danh mục
@@ -310,6 +314,36 @@ When: người dùng lọc từng danh mục riêng, rồi chọn cả hai
 Then: mỗi bộ lọc đơn chỉ có sản phẩm thuộc danh mục đó trong hai sản phẩm
 And: chọn cả hai cho kết quả gồm A và B, mỗi sản phẩm xuất hiện một lần
 
+### AC-37: Ba mục giới tính
+Given: có 1 sản phẩm hợp lệ cho mỗi nhóm nữ, nam và trẻ em
+When: khách mở menu trên máy tính hoặc điện thoại rồi thử lần lượt 3 mục đầu
+Then: menu chỉ có 5 mục theo thứ tự ở bước 1, mỗi lần mở trang sản phẩm chỉ có 1 sản phẩm đúng nhóm
+
+### AC-38: Menu Bộ sưu tập
+Given: có 2 bộ sưu tập A và B với 1 sản phẩm riêng mỗi bộ
+When: khách bấm Bộ sưu tập rồi chọn B
+Then: menu liệt kê cả 2 bộ và trang kết quả chỉ có sản phẩm của B
+
+### AC-39: Lọc tại trang sản phẩm
+Given: 2 sản phẩm nữ thuộc 2 danh mục khác nhau
+When: từ Đồ bơi nữ, khách chọn 1 danh mục tại trang sản phẩm
+Then: chỉ còn 1 sản phẩm nữ thuộc danh mục đã chọn, header không có menu Danh mục
+
+### AC-40: Thẻ có điểm [GD-101]
+Given: A còn hàng, có 5, 4, 4 sao hiển thị và 1 lượt 1 sao bị ẩn
+When: khách xem danh mục
+Then: thẻ A hiện 4,3 sao từ điểm 4,33, không có số lượt, có nút yêu thích và thêm nhanh
+
+### AC-41: Thẻ chưa có điểm
+Given: A và B còn hàng, A chưa có đánh giá, B có đúng 1 lượt đã ẩn
+When: khách xem danh mục
+Then: cả 2 thẻ để trống điểm sao, không hiện 0 hay số lượt và đều có nút yêu thích, thêm nhanh
+
+### AC-42: Cập nhật điểm trên thẻ
+Given: A có 1 lượt 5 sao và điểm trong cache là 5,00
+When: khách gửi thêm 3 sao, DB commit và cache được làm mới
+Then: tải lại danh mục thấy thẻ A hiện 4,0 sao
+
 ## Dependencies
 - **Upstream UC:**
   - UC-14 Quản lý sản phẩm (cung cấp sản phẩm và trạng thái Đang bán/Ngừng bán).
@@ -317,6 +351,7 @@ And: chọn cả hai cho kết quả gồm A và B, mỗi sản phẩm xuất hi
   - UC-16 Quản lý giá bán theo size (cung cấp giá bán `variant_sell_price`).
   - UC-17 Quản lý danh mục và bộ sưu tập (cung cấp danh mục, bộ sưu tập và liên kết sản phẩm cho bộ lọc). Giới tính và size lấy từ danh sách cố định theo dữ liệu seed.
   - UC-28 Quản lý khuyến mãi theo sản phẩm (cung cấp chương trình giảm giá đang hiệu lực).
+  - [UC-46](../review/UC-46-review-product.md), [UC-47](../review/UC-47-moderate-reviews.md) (cung cấp điểm sao trung bình).
 - **Downstream UC:**
   - UC-12 Xem chi tiết sản phẩm (khi người dùng bấm vào thẻ sản phẩm).
 - **Internal Services:**
@@ -333,6 +368,7 @@ And: chọn cả hai cho kết quả gồm A và B, mỗi sản phẩm xuất hi
   - Mega menu, các bộ lọc nâng cao ngoài giới tính, size, danh mục, bộ sưu tập và khoảng giá đã chốt 28/11/2026.
 
 ### Quyết định đã chốt
+- Mọi thẻ sản phẩm có điểm sao khi có đánh giá hiển thị, nút yêu thích và nút thêm nhanh vào giỏ. Thẻ hết hàng không có thêm nhanh theo UC-18 AC-20. Header thay menu Danh mục bằng ba mục giới tính, khách lọc danh mục tại trang sản phẩm (đã chốt 25/12/2026).
 - Tùy chọn Bán chạy nhất chỉ hiển thị ở trạng thái disabled với nhãn chưa tích hợp; chưa mở rộng Reporting/Ordering và không tạo xếp hạng giả (developer chốt 28/11/2026).
 - Bổ sung Tên A–Z và Tên Z–A bằng sort=name_asc/name_desc; so sánh lower(unaccent(product_name)), dùng product_id ASC khi bằng nhau (developer yêu cầu 28/11/2026).
 - Bổ sung khoảng giá theo giá thấp nhất trên thẻ; hai cận bao gồm biên, kiểm tra tại server và lọc trước đếm/phân trang (developer chốt 28/11/2026).
@@ -353,7 +389,7 @@ And: chọn cả hai cho kết quả gồm A và B, mỗi sản phẩm xuất hi
 - Tiêu chí sắp xếp phụ duy nhất (tie-breaker): Sử dụng `product_id ASC` làm tiêu chí sắp xếp phụ duy nhất cho mọi trường hợp sắp xếp (Mới nhất: `product_created_at DESC, product_id ASC`; Giá tăng dần: `effective_min_price ASC, product_id ASC`; Giá giảm dần: `effective_min_price DESC, product_id ASC`) để đảm bảo phân trang tất định (đã chốt 23/11/2026, UC-10-Q11).
 
 ### Giả định [GD]
-- Hiện tại không còn giả định hoặc câu hỏi mở nào bị chặn cho UC-10.
+- [GD-101] Làm tròn ROUND_HALF_UP hai lần, lưu 2 chữ số thập phân rồi hiện 1 chữ số từ điểm đã lưu.
 
 ## History
 - v1 (2026-11-15): initial
@@ -376,6 +412,7 @@ And: chọn cả hai cho kết quả gồm A và B, mỗi sản phẩm xuất hi
 - v17 (2026-12-06): sản phẩm thuộc 0..N danh mục; lọc danh mục theo quan hệ thuộc ít nhất một danh mục đã chọn, giới tính/size lấy từ danh sách cố định. Cập nhật 6a, Dependencies, Quyết định đã chốt; thêm AC-36.
 - v18 (2026-12-06): tồn kho xác định nhãn "Hết hàng" đọc từ `catalog.variant.variant_quantity` trong module catalog, bỏ `inventory.stock` và Service inventory (Main Flow nhãn Hết hàng, AC-7, Internal Services, Notes).
 - v19 (2026-12-10): Menu Danh mục và lọc theo danh mục duy nhất. Cập nhật AC-34 và AC-36. Quyết định này thay thế quy tắc 06/12/2026 về sản phẩm thuộc 0..N danh mục.
+- v20 (2026-12-25): Đổi menu và cách lọc danh mục, bổ sung điểm sao và hai nút trên mọi thẻ.
 
 ### AC-BUDGET — Tag khuyến mãi theo size và ngân sách
 

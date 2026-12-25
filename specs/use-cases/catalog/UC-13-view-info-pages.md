@@ -3,28 +3,35 @@
 ## Metadata
 - **ID:** UC-13
 - **Module:** catalog
-- **Liên quan tới BR:** BR-002
-- **Status:** ready
+- **Liên quan tới BR:** BR-002 (BR-GIAIDOAN1), BR-008, BR-009 (BR-GIAIDOAN2)
+- **Status:** draft
 
 ## Actor
 Khách vãng lai, Khách hàng
 
 ## Trigger
-Người dùng bấm vào liên kết Giới thiệu, Chính sách hoặc FAQ ở chân trang, hoặc Bảng size ở header, hoặc truy cập trực tiếp đường dẫn URL tương ứng.
+Người dùng chọn Giới thiệu, Chính sách, FAQ, Bảng size hoặc "Liên hệ với chúng tôi" ở footer, hoặc truy cập trực tiếp trang thông tin.
 
 ## Preconditions
 - Website đang hoạt động.
 
 ## Main Flow
-1. Người dùng bấm "Giới thiệu" (`/pages/about`), "Chính sách" (`/pages/policy`) hoặc "FAQ" (`/pages/faq`) ở chân trang, hoặc "Bảng size" (`/pages/size-guide`) ở header.
+1. Storefront dùng thanh ưu đãi, header và footer theo UC-09. Người dùng chọn liên kết ở footer:
+   - "Bảng size" (`/pages/size-guide`) trong cột "Hỗ trợ khách hàng", không còn trên header.
+   - "Liên hệ với chúng tôi" trong cùng cột mở thẳng phần liên hệ của trang Giới thiệu sau khi nạp nội dung.
+   - [GD-127] "Giới thiệu" (`/pages/about`) ở phần giới thiệu ngắn, "FAQ" (`/pages/faq`) trong cột "Hỗ trợ khách hàng", "Chính sách" (`/pages/policy`) trong cột "Chính sách".
 2. Trình duyệt gửi request HTMX (kèm header `HX-Request: true`) đến endpoint tương ứng của hệ thống.
 3. Hệ thống tiếp nhận và render nội dung template HTML tĩnh của trang thông tin được yêu cầu.
 4. Hệ thống trả về mảnh HTML nội dung tương ứng kèm HTTP header `Cache-Control: private, no-cache` và `Vary: HX-Request` (không có header `ETag`).
 5. Trình duyệt nạp mảnh nội dung vào vùng hiển thị chính (`#main-content`) và cập nhật URL trên thanh địa chỉ theo đường dẫn của trang (`hx-push-url="true"`). Trước khi rời trang, layout chứa nội dung gắn với phiên phải có `hx-history="false"` để HTMX không lưu DOM vào lịch sử `localStorage`, kể cả khi điều hướng từ checkout sang FAQ; `Cache-Control: no-store` không thay thế cơ chế này.
 6. Nội dung trang thông tin hiển thị hoàn chỉnh theo đúng loại trang được chọn:
-   - **Trang Giới thiệu (`/pages/about`):** Thông tin thương hiệu đồ bơi Soobie, sứ mệnh, hotline và thông tin liên hệ của cửa hàng.
-   - **Trang Chính sách (`/pages/policy`):** Quy định mua hàng, vận chuyển, bảo mật thông tin và hướng dẫn giải quyết đổi/trả ngoài hệ thống.
-   - **Trang FAQ (`/pages/faq`):** Danh sách các câu hỏi thường gặp và câu trả lời liên quan đến sản phẩm, chọn size, cách đặt hàng và thanh toán.
+   - **Trang Giới thiệu (`/pages/about`):** Thông tin thương hiệu đồ bơi Soobie, sứ mệnh, phần "Liên hệ Sobie" có hotline và liên kết Zalo theo cấu hình cửa hàng.
+   - **Trang Chính sách (`/pages/policy`):** Quy định mua hàng, vận chuyển, bảo mật thông tin và hướng dẫn giải quyết đổi/trả ngoài hệ thống. Ghi rõ thời hạn đổi trả 7 ngày. Khách liên hệ hotline hoặc Zalo và cung cấp mã đơn. Điều kiện đổi trả, mốc bắt đầu tính 7 ngày và nội dung bảo hành chờ TT-02.
+   - **Trang FAQ (`/pages/faq`):** Danh sách các câu hỏi thường gặp và câu trả lời liên quan đến sản phẩm, chọn size, cách đặt hàng và thanh toán. Ba câu sau dùng chung một nguồn nội dung cố định với trang chủ:
+     - Chọn size đồ bơi: đối chiếu số đo cơ thể với bảng size trên trang chi tiết sản phẩm. Nếu phân vân giữa hai size, nhắn Sobie qua Zalo để được tư vấn.
+     - Bơi luyện tập thường xuyên: câu trả lời chờ developer cung cấp.
+     - Chính sách đổi trả: thời hạn 7 ngày, liên hệ ngoài hệ thống theo trang Chính sách.
+   - Thời hạn 7 ngày ghi cứng trong mã nguồn, thống nhất trên trang Chính sách, FAQ và trang chủ.
    - **Trang Bảng size (`/pages/size-guide`):** Nội dung cố định gồm tab Nữ, Nam, Trẻ em và Chân vịt và giày. Ba tab giới tính dùng chung bảng số đo với trang chi tiết sản phẩm. Tab Chân vịt và giày gồm bảng chân vịt, bảng giày đi biển và ghi chú về các sản phẩm dùng Free size.
 
 ## Alternative Flows
@@ -35,7 +42,7 @@ Người dùng bấm vào liên kết Giới thiệu, Chính sách hoặc FAQ �
   - 1a4. Hệ thống trả về toàn bộ trang HTML hoàn chỉnh kèm HTTP header `Cache-Control: private, no-cache` và `Vary: HX-Request`.
   - 1a5. Trình duyệt hiển thị toàn bộ trang web; tiếp tục như bước 6 của Main Flow.
 - **6a. Chuyển đổi giữa các trang thông tin:**
-  - 6a1. Người dùng đang ở một trang thông tin (ví dụ `/pages/about`) và bấm liên kết tới trang thông tin khác (ví dụ `/pages/faq` ở Footer hoặc menu phụ).
+  - 6a1. Người dùng đang ở một trang thông tin (ví dụ `/pages/about`) và bấm liên kết tới trang thông tin khác (ví dụ `/pages/faq` ở footer).
   - 6a2. Hệ thống thực hiện nạp mảnh nội dung từ bước 2 của Main Flow để thay thế nội dung trang mới mà không cần tải lại toàn bộ trang.
 
 ## Exceptions
@@ -52,7 +59,7 @@ Người dùng bấm vào liên kết Giới thiệu, Chính sách hoặc FAQ �
 
 ## Acceptance Criteria
 
-### AC-1: Xem trang Giới thiệu qua liên kết Footer (HTMX)
+### AC-1: Xem trang Giới thiệu qua liên kết Footer (HTMX) [GD-127]
 Given: người dùng đang ở bất kỳ trang nào của storefront  
 When: người dùng bấm liên kết "Giới thiệu" ở chân trang  
 Then: request gửi đi chứa header `HX-Request: true` đến đường dẫn `/pages/about`  
@@ -60,7 +67,7 @@ And: hệ thống trả về mảnh HTML nội dung trang giới thiệu cửa h
 And: thanh địa chỉ trình duyệt cập nhật URL thành `/pages/about`  
 And: nội dung giới thiệu thương hiệu và sứ mệnh của Soobie được hiển thị  
 
-### AC-2: Xem trang Chính sách qua liên kết Footer (HTMX)
+### AC-2: Xem trang Chính sách qua liên kết Footer (HTMX) [GD-127]
 Given: người dùng đang ở bất kỳ trang nào của storefront  
 When: người dùng bấm liên kết "Chính sách" ở chân trang  
 Then: request gửi đi chứa header `HX-Request: true` đến đường dẫn `/pages/policy`  
@@ -68,7 +75,7 @@ And: hệ thống trả về mảnh HTML nội dung trang chính sách chung
 And: thanh địa chỉ trình duyệt cập nhật URL thành `/pages/policy`  
 And: nội dung chính sách mua hàng, giao nhận, bảo mật và hướng dẫn quy định chung được hiển thị  
 
-### AC-3: Xem trang FAQ qua liên kết Footer (HTMX)
+### AC-3: Xem trang FAQ qua liên kết Footer (HTMX) [GD-127]
 Given: người dùng đang ở bất kỳ trang nào của storefront  
 When: người dùng bấm liên kết "FAQ" ở chân trang  
 Then: request gửi đi chứa header `HX-Request: true` đến đường dẫn `/pages/faq`  
@@ -124,14 +131,44 @@ Then: cả ba trả HTTP 404 và hiển thị cùng một bố cục trang 404 c
 And: biểu tượng giỏ hàng ở header hiển thị 2
 
 ### AC-11: Xem trang bảng size
-Given: người dùng mở trang `/pages/size-guide` trực tiếp hoặc từ liên kết Bảng size ở header
+Given: người dùng mở trang `/pages/size-guide` trực tiếp hoặc từ liên kết Bảng size trong cột "Hỗ trợ khách hàng" của footer
 When: hệ thống phản hồi yêu cầu thông thường hoặc HTMX
 Then: phản hồi HTTP 200 hiển thị đủ bốn tab Nữ, Nam, Trẻ em và Chân vịt và giày
 And: bảng Trẻ em có hàng 2XL với chiều cao 132–140 cm
 And: tab Chân vịt và giày có bảng chân vịt và bảng giày đi biển, không có hướng dẫn nón
 
+### AC-12: Thời hạn trên trang Chính sách
+Given: khách mở trực tiếp /pages/policy
+When: khách đọc mục Đổi trả
+Then: mục này ghi 7 ngày và hướng dẫn liên hệ hotline hoặc Zalo với mã đơn
+
+### AC-13: Thời hạn thống nhất
+Given: bản triển khai có thời hạn cố định 7 ngày trong mã nguồn
+When: đối chiếu trang Chính sách, FAQ và trang chủ
+Then: cả ba ghi 7 ngày, kể cả mục đổi trả và câu trả lời trên trang chủ
+
+### AC-14: Ba câu hỏi dùng chung
+Given: nguồn nội dung cố định đã có đủ ba câu trả lời
+When: đối chiếu FAQ với trang chủ
+Then: cả hai có câu về chọn size, bơi luyện tập thường xuyên và chính sách đổi trả với câu trả lời từng cặp giống hệt nhau
+
+### AC-15: Mở phần liên hệ
+Given: khách đang xem FAQ
+When: khách bấm "Liên hệ với chúng tôi" ở footer
+Then: sau khi nạp trang Giới thiệu, phần "Liên hệ Sobie" hiện trong vùng nhìn thấy với hotline và Zalo theo cấu hình
+
+### AC-16: Vị trí Bảng size
+Given: khách tải trang Giới thiệu trên máy tính hoặc điện thoại
+When: kiểm tra footer và header kể cả menu đã mở
+Then: cột "Hỗ trợ khách hàng" có liên kết Bảng size tới /pages/size-guide và header không có liên kết này
+
+### AC-17: Vị trí ba liên kết thông tin [GD-127]
+Given: khách mở Bảng size
+When: kiểm tra footer
+Then: Giới thiệu nằm ở phần giới thiệu ngắn, FAQ trong Hỗ trợ khách hàng và Chính sách trong cột Chính sách
+
 ## Dependencies
-- **Upstream UC:** không có
+- **Upstream UC:** [UC-09](UC-09-view-home-page.md) (bố cục chung và ba câu FAQ)
 - **Downstream UC:** [UC-09: Xem trang chủ](UC-09-view-home-page.md) (liên kết quay lại trang chủ từ trang lỗi 404)
 - **External Systems:** không có
 
@@ -139,10 +176,12 @@ And: tab Chân vịt và giày có bảng chân vịt và bảng giày đi biể
 - Lịch sử HTMX: layout chứa thông tin gắn với phiên (kể cả header cá nhân hóa trên trang công khai) phải có `hx-history="false"` trước khi HTMX chụp DOM. Giữ điều hướng Back/Forward nhưng khôi phục qua server và kiểm tra lại phiên; đặt `historyRestoreAsHxRequest = false` để server trả trang đầy đủ. Đây là hợp đồng cho layout chung khi triển khai, không chỉ thuộc tính trên mảnh FAQ được tải sau đó. Tham chiếu [hx-history](https://htmx.org/attributes/hx-history/) và [History Support](https://htmx.org/docs/#history).
 - Áp dụng constraint cache & SSR (BR-GIAIDOAN1, Constraints chung — Cache): Website render phía server (FastAPI + Jinja + HTMX). Không lưu dữ liệu các trang thông tin cố định trong Redis; HTML render trực tiếp từ template và trả HTTP header `Cache-Control: private, no-cache`, `Vary: HX-Request`, không dùng `ETag` (đã chốt 21/11/2026).
 - Áp dụng constraint xác thực & phiên (BR-GIAIDOAN1, Constraints chung — Xác thực): Mỗi request hợp lệ từ tài khoản đã đăng nhập gia hạn `identity.session` (tính từ lần thao tác cuối).
-- Out of Scope (BR-GIAIDOAN1): blog, trang cộng đồng, góp ý, CMS chỉnh sửa nội dung trang thông tin.
+- Out of Scope (BR-GIAIDOAN1): trang cộng đồng, góp ý, CMS chỉnh sửa nội dung trang thông tin.
+- Bài viết Góc SOBIE thuộc [UC-44](../content/UC-44-view-articles.md).
 
 ### Quyết định đã chốt
-- Nội dung trang giới thiệu, chính sách, FAQ và bảng size cố định, không chỉnh sửa trên hệ thống; chỉ thông tin sản phẩm là sửa được (đã chốt 15/11/2026).
+- Bảng size ở footer, liên kết liên hệ mở phần hotline và Zalo của trang Giới thiệu. FAQ dùng chung ba câu với trang chủ. Thời hạn đổi trả cố định 7 ngày ở cả ba nơi (đã chốt 25/12/2026).
+- Nội dung trang giới thiệu, chính sách, FAQ và bảng size cố định, không chỉnh sửa trên hệ thống (đã chốt 15/11/2026).
 - Chỉ có một trang chính sách chung duy nhất (đã chốt 22/11/2026, giải quyết [GD]).
 - Đường dẫn URL cố định: `/pages/about`, `/pages/policy`, `/pages/faq` (dev chốt 30/11/2026) và `/pages/size-guide` (dev chốt 03/12/2026). Trang không tồn tại trả HTTP 404 và hiển thị thông báo kèm liên kết quay lại trang chủ.
 - Cơ chế render: hỗ trợ cả truy cập URL trực tiếp (render đầy đủ layout) và nạp mảnh nội dung qua HTMX (kèm `hx-push-url="true"`) khi bấm liên kết từ footer; HTTP response header gồm `Cache-Control: private, no-cache` và `Vary: HX-Request`, không dùng `ETag` (đã chốt 22/11/2026 theo BR-GIAIDOAN1).
@@ -150,7 +189,10 @@ And: tab Chân vịt và giày có bảng chân vịt và bảng giày đi biể
 - Xử lý lỗi 404 khi điều hướng HTMX: Sử dụng sự kiện `htmx:beforeSwap` trên giao diện storefront, khi `evt.detail.xhr.status === 404` và target là `#main-content` thì đặt `detail.shouldSwap = true` và `detail.isError = false` để nạp mảnh lỗi vào DOM. Không bật swap cho toàn bộ 4xx/5xx, giữ nguyên xử lý lỗi session 401/403 (đã chốt 23/11/2026).
 
 ### Giả định [GD]
-- Không có (toàn bộ giả định đã được developer phê duyệt và chốt).
+- [GD-127] Chờ developer xác nhận vị trí các liên kết Giới thiệu, FAQ và Chính sách ở footer như bước 1.
+
+### Câu hỏi mở
+- Chờ TT-02 về điều kiện, mốc tính thời hạn đổi trả và bảo hành. Câu trả lời về bơi luyện tập thường xuyên chờ developer cung cấp.
 
 ## History
 - v1 (2026-11-15): initial
@@ -164,3 +206,4 @@ And: tab Chân vịt và giày có bảng chân vịt và bảng giày đi biể
 - v9 (2026-12-03): developer chốt mọi URL không khớp route và mọi trang "không tìm thấy" của storefront dùng chung một template 404 theo giao diện storefront (E1.4); thêm AC-10.
 - v10 (2026-12-03): thêm trang thông tin Bảng size với bốn tab và bổ sung AC-11.
 - v11 (2026-12-10): Đổi tên tab Bảng size thành Chân vịt và giày. Quyết định này thay thế quy tắc 06/12/2026 về sản phẩm thuộc 0..N danh mục.
+- v12 (2026-12-25): Đồng bộ footer, phần liên hệ, FAQ và thời hạn đổi trả 7 ngày với UC-09. Sửa AC-1–3, AC-11 và thêm AC-12–17.

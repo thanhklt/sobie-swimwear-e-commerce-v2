@@ -3,7 +3,7 @@
 ## Metadata
 - **ID:** UC-31
 - **Module:** promotion
-- **Liên quan tới BR:** BR-004
+- **Liên quan tới BR:** BR-004 (BR-GIAIDOAN1), BR-004, BR-012 (BR-GIAIDOAN2)
 - **Status:** draft
 
 ## Actor
@@ -33,7 +33,7 @@ Khách hàng mở bước đặt hàng, nhập hoặc bỏ mã voucher, hoặc x
 
 ## Exceptions
 - **E1. Voucher không tồn tại hoặc đã ngừng:** hệ thống báo "Voucher không hợp lệ", tính tiếp như chưa nhập voucher.
-- **E2. Voucher hết hạn hoặc chưa đến thời gian hiệu lực:** hệ thống báo lỗi tương ứng, tính tiếp như chưa nhập voucher.
+- **E2. Voucher ngoài thời gian hiệu lực:** Trước 00:00 ngày bắt đầu, báo "Mã chưa có hiệu lực". Từ 00:00 ngày kế tiếp ngày kết thúc, báo "Mã đã hết hạn". Các mốc theo `Asia/Ho_Chi_Minh`. Cả hai trường hợp đều tính tiếp như chưa nhập voucher.
 - **E3. Voucher hết lượt:** hệ thống báo "Voucher đã hết lượt sử dụng", tính tiếp như chưa nhập voucher.
 - **E4. Chưa đạt giá trị đơn tối thiểu của voucher:** hệ thống báo số tiền tối thiểu cần đạt, tính tiếp như chưa nhập voucher.
 - **E5. Khuyến mãi hoặc voucher thay đổi giữa lúc xem và lúc xác nhận:** tính lại ở bước 7 khác lần hiển thị trước về **mức giảm hoặc nguồn mức giảm** (kể cả khi số tiền giảm không đổi, ví dụ hết lượt voucher nhưng khuyến mãi hóa đơn vẫn giảm cùng số tiền) → hệ thống không tạo đơn, hiển thị kết quả mới để khách xác nhận lại.
@@ -83,7 +83,7 @@ And: mức giảm được tính như chưa nhập voucher
 ### AC-7: Voucher không hợp lệ hoặc hết hạn
 Given: mã "ABC" không tồn tại, voucher "OLD" đã hết hạn
 When: khách nhập lần lượt "ABC" và "OLD"
-Then: hệ thống báo lỗi tương ứng cho từng mã, không áp mức giảm của voucher
+Then: hệ thống báo "Voucher không hợp lệ" cho "ABC" và "Mã đã hết hạn" cho "OLD", không áp mức giảm của voucher
 
 ### AC-8: Chưa đạt giá trị đơn tối thiểu của voucher
 Given: voucher "SUMMER10" có giá trị đơn tối thiểu 300.000đ, tạm tính 250.000đ
@@ -116,8 +116,15 @@ When: hệ thống tính mức giảm
 Then: X không được xét
 And: nguồn mức giảm không phải X
 
+### AC-13: Nhập mã sắp diễn ra từ trang ưu đãi
+Given: Khách hàng sao chép TET10 từ UC-43, mã đang bật, giảm 10% từ 01/01/2027 cho đơn từ 500.000đ, còn 1 lượt, chiến dịch đang bật và còn 100.000đ, tạm tính 500.000đ, không có ORDER
+When: khách nhập TET10 lúc 23:59:59 ngày 31/12/2026 theo `Asia/Ho_Chi_Minh`
+Then: hệ thống báo "Mã chưa có hiệu lực", mức giảm bằng 0đ
+When: khách nhập lại đúng 00:00:00 ngày 01/01/2027 cùng múi giờ
+Then: hệ thống xét và chọn TET10, giảm 50.000đ
+
 ## Dependencies
-- **Upstream UC:** UC-18, UC-28, UC-29, UC-30
+- **Upstream UC:** UC-18, UC-28, UC-29, UC-30, [UC-43](UC-43-view-offers-page.md) (nguồn mã khách sao chép)
 - **Downstream UC:** UC-19, UC-22, UC-23, UC-37; UC-20 và UC-24 (giai đoạn 2)
 - **External Systems:** không có
 
@@ -136,7 +143,7 @@ And: nguồn mức giảm không phải X
 - Mỗi đơn áp tối đa một khuyến mãi theo hóa đơn hoặc voucher; khuyến mãi theo sản phẩm ghi theo từng dòng đơn (theo ERD).
 - Khuyến mãi theo hóa đơn và voucher chỉ hợp lệ khi tạm tính ≥ giá trị đơn tối thiểu và còn lượt (số lượng đã dùng < số lượng được áp dụng); voucher không giới hạn số lần mỗi khách (đã chốt 15/11/2026, theo ERD).
 - Khuyến mãi đã tạo không được sửa, chỉ có thể ngừng (đã chốt 15/11/2026). Vì vậy mỗi dòng đơn chỉ lưu đơn giá gốc theo size (`order_detail_unit_price`) và khuyến mãi theo sản phẩm đã áp (`order_detail_product_promotion_id`); đơn giá sau giảm = đơn giá gốc × (100% − phần trăm của khuyến mãi đó), làm tròn `ROUND_HALF_UP`, luôn ổn định sau khi đặt (theo data model v1).
-- Giai đoạn 1 chỉ tính mức giảm cho Khách hàng ở ngăn giỏ và checkout. Công cụ tính thử cho Nhân viên làm ở giai đoạn 2 (đã chốt 05/12/2026)
+- Không làm công cụ tính thử ưu đãi riêng cho Nhân viên; popup tạo ưu đãi ghi số tiền giảm (UC-29, UC-30) (đã chốt 25/12/2026).
 - Mẫu câu thông báo ưu đãi ở ngăn giỏ và checkout theo mục **Mẫu câu thông báo ưu đãi** (đã chốt 11/12/2026, issue #73).
 
 **Mẫu câu thông báo ưu đãi**
@@ -164,3 +171,4 @@ And: nguồn mức giảm không phải X
 - v8 (2026-12-05): chốt phạm vi tính mức giảm giai đoạn 1 và chuyển công cụ tính thử cho Nhân viên sang giai đoạn 2.
 - v9 (2026-12-11): chốt mẫu câu thông báo ưu đãi ở ngăn giỏ và checkout (issue #73).
 - v10 (2026-12-19): kiểm tra, trừ và hoàn hạn mức ngân sách VND của Chiến dịch (`campaign_used_amount` / `campaign_budget_amount`) cho tổng tiền giảm sản phẩm + hóa đơn/voucher trên mỗi đơn.
+- v11 (2026-12-25): bỏ công cụ tính thử riêng, phân biệt mã chưa có hiệu lực và mã hết hạn, thêm ca nhập mã từ UC-43.

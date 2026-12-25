@@ -25,7 +25,7 @@
    - Khách hàng: chỉ hỏi xác nhận.
    - Nhân viên: bắt buộc nhập lý do hủy, tối đa 500 ký tự `[GD]`.
 3. Người thao tác bấm xác nhận.
-4. Trong cùng một transaction, hệ thống: khóa và kiểm tra lại trạng thái đơn còn được phép hủy theo vai trò, chuyển đơn sang "Đã hủy", cộng lại tồn kho các dòng hàng, hoàn lượt của voucher hoặc khuyến mãi theo hóa đơn đã áp cho đơn, và lưu lịch sử trạng thái đơn (kèm lý do nếu Nhân viên hủy). Nếu đơn đang ở trạng thái "Chờ lấy hàng", hệ thống gửi HTTP thông báo hủy vận đơn sang hệ thống vận chuyển GHTK (nếu cấu hình GHTK và mất kết nối thì rollback transaction). Sau khi commit thành công, gửi `DEL catalog:products` nếu biến thể chuyển tồn từ 0 lên dương. [GD] Gửi `DEL catalog:home_vouchers` nếu hoàn lượt làm voucher từ hết lượt thành còn lượt. Nếu Redis lỗi, ghi log cảnh báo và giữ kết quả đã lưu.
+4. Trong cùng một transaction, hệ thống: khóa và kiểm tra lại trạng thái đơn còn được phép hủy theo vai trò, chuyển đơn sang "Đã hủy", cộng lại tồn kho các dòng hàng, hoàn lượt của voucher hoặc khuyến mãi theo hóa đơn đã áp cho đơn, hoàn số tiền giảm đã trừ vào ngân sách từng chiến dịch (UC-31, luồng 7a), và lưu lịch sử trạng thái đơn (kèm lý do nếu Nhân viên hủy). Nếu đơn đang ở trạng thái "Chờ lấy hàng", hệ thống gửi HTTP thông báo hủy vận đơn sang hệ thống vận chuyển GHTK (nếu cấu hình GHTK và mất kết nối thì rollback transaction). Sau khi commit thành công, gửi `DEL catalog:products` nếu biến thể chuyển tồn từ 0 lên dương. [GD] Gửi `DEL catalog:home_vouchers` nếu hoàn lượt làm voucher từ hết lượt thành còn lượt. Khi hoàn ngân sách chiến dịch, gửi cả `DEL catalog:products` và `DEL catalog:home_vouchers` như UC-24. Nếu Redis lỗi, ghi log cảnh báo và giữ kết quả đã lưu.
 5. Hệ thống báo hủy thành công. Nếu đơn đang "Chờ lấy hàng", vận đơn bị gỡ khỏi kho của Trang giả lập vận chuyển (GHTK).
 
 ## Alternative Flows
@@ -37,11 +37,11 @@
 - **E2. Nhân viên hủy đơn đã được đơn vị vận chuyển nhận hàng hoặc đã kết thúc:** đơn ở "Đang giao", "Giao thành công", "Giao không thành công" hoặc "Đã hủy" → hệ thống từ chối, không hiển thị nút "Hủy đơn" cho các trạng thái này.
 - **E3. Lý do hủy không hợp lệ:** Nhân viên để trống hoặc nhập quá 500 ký tự `[GD]` → hệ thống báo lỗi ở ô lý do, không hủy.
 - **E4. Đơn không thuộc khách:** hệ thống từ chối.
-- **E5. Lỗi hoàn tồn kho, hoàn lượt hoặc lưu lịch sử:** rollback toàn bộ transaction; trạng thái đơn và dữ liệu liên quan giữ nguyên, thông báo hủy không thành công.
-- **E6. Yêu cầu hủy lặp:** đơn đã "Đã hủy" không được xử lý lại; không hoàn tồn kho hoặc lượt khuyến mãi lần thứ hai.
+- **E5. Lỗi hoàn tồn kho, hoàn lượt, hoàn ngân sách hoặc lưu lịch sử:** rollback toàn bộ transaction; trạng thái đơn và dữ liệu liên quan giữ nguyên, thông báo hủy không thành công.
+- **E6. Yêu cầu hủy lặp:** đơn đã "Đã hủy" không được xử lý lại; không hoàn tồn kho, lượt khuyến mãi hoặc ngân sách chiến dịch lần thứ hai.
 
 ## Postconditions
-- Đơn ở trạng thái "Đã hủy"; tồn kho và lượt của khuyến mãi đã áp (voucher hoặc khuyến mãi theo hóa đơn) đã được hoàn.
+- Đơn ở trạng thái "Đã hủy"; tồn kho, lượt của khuyến mãi đã áp (voucher hoặc khuyến mãi theo hóa đơn) và ngân sách từng chiến dịch đã được hoàn.
 - Lịch sử trạng thái đơn có thêm 1 dòng: trạng thái cũ → "Đã hủy", nguồn (Khách hàng hoặc Nhân viên), người hủy, thời điểm; với Nhân viên có thêm lý do hủy.
 - Lý do hủy chỉ Nhân viên xem được; khách chỉ thấy đơn "Đã hủy".
 
@@ -122,6 +122,12 @@ Given: đơn đã "Đã hủy" và đã hoàn tồn kho, lượt khuyến mãi
 When: người thao tác gửi lại yêu cầu hủy
 Then: hệ thống từ chối và không hoàn tồn kho hoặc lượt khuyến mãi thêm lần nữa
 
+### AC-15: Hoàn ngân sách từng chiến dịch
+Given: đơn "Chưa xử lý" đã giảm sản phẩm 20.000đ từ chiến dịch A và giảm voucher 30.000đ từ chiến dịch B, A còn 80.000đ và B còn 120.000đ
+When: khách hủy đơn
+Then: A còn 100.000đ và B còn 150.000đ
+And: nếu hủy thất bại, ngân sách của A và B giữ nguyên
+
 ## Dependencies
 - **Upstream UC:** UC-19 Đặt hàng thanh toán COD, UC-20 Đặt hàng thanh toán chuyển khoản QR (giai đoạn 2), UC-21 Theo dõi đơn hàng, UC-23 Xác nhận đơn hàng, UC-40 Bàn giao đơn cho vận chuyển
 - **Downstream UC:** UC-37 Xem dashboard (số đơn theo trạng thái), UC-39 Xem tồn kho
@@ -155,3 +161,4 @@ Then: hệ thống từ chối và không hoàn tồn kho hoặc lượt khuyế
 - v10 (2026-12-03): đặc tả DEL sau commit khi hủy đơn làm sản phẩm có hàng hoặc voucher có lượt trở lại.
 - v11 (2026-12-09): đưa nhánh hủy đơn QR đã thanh toán sang giai đoạn 2.
 - v12 (2026-12-13): đồng bộ hủy vận đơn sang hệ thống GHTK (`shipping_mock`) qua HTTP khi hủy đơn "Chờ lấy hàng" (Issue #110).
+- v13 (2026-12-25): ghi rõ hoàn ngân sách chiến dịch khi hủy đơn, theo BR-004 (chốt 19/12/2026) và UC-31; thêm AC-15.
