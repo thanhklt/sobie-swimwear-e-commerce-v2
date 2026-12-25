@@ -356,6 +356,7 @@ Mã nối tiếp dải `GD-xx` của BR-GIAIDOAN2. Các số không có trong b�
 | GD-133 | UC-43 | Hiện hết ưu đãi trong mỗi chiến dịch, không phân trang; thứ tự từng loại ghi trong UC. |
 | GD-134 | UC-29, UC-43 | Trang ưu đãi đọc DB mỗi lần tải, không thêm cache. |
 | GD-135 | UC-43 | Tải ưu đãi lỗi thì giữ header, footer và báo thử lại. |
+| GD-140 | UC giai đoạn 2 | Thứ tự làm và các UC phải xong trước ghi trong [docs/TASKS.md](../../docs/TASKS.md). |
 
 ## Câu hỏi mở (từ BR-GIAIDOAN1)
 
