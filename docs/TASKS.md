@@ -164,7 +164,7 @@ Hai UC cùng lượt vẫn có thể sửa chung file. Cần thống nhất trư
 |---|---|---|---|---|---|
 | [ ] | [UC-17](../specs/use-cases/catalog/UC-17-manage-taxonomy.md) Quản lý danh mục và bộ sưu tập | Bỏ giới hạn 5 bộ sưu tập, đổi tên phải thay ảnh | Không | UC-09 | GD-128, TT-04 |
 | [ ] | [UC-13](../specs/use-cases/catalog/UC-13-view-info-pages.md) Xem trang giới thiệu, chính sách, FAQ | Đổi trả 7 ngày, câu FAQ mới, phần liên hệ | Không | UC-09 | TT-02, TT-07 |
-| [ ] | [UC-09](../specs/use-cases/catalog/UC-09-view-home-page.md) Xem trang chủ | Trang chủ 10 khối, header, footer, thanh ưu đãi, bộ màu | UC-10, UC-11, UC-13, UC-17, UC-19, UC-29, UC-30, UC-43, UC-44, UC-46, UC-47 | UC-14 | TT-02 đến TT-05, TT-07 |
+| [ ] | [UC-09](../specs/use-cases/catalog/UC-09-view-home-page.md) Xem trang chủ | Trang chủ 10 khối, header, footer, thanh ưu đãi, bộ màu | UC-10, UC-11, UC-13, UC-17, UC-19, UC-29, UC-30, UC-43, UC-44, UC-46, UC-47 | UC-14 | TT-02 đến TT-04, TT-07 |
 | [ ] | [UC-14](../specs/use-cases/catalog/UC-14-manage-products.md) Quản lý sản phẩm | Nghiệm thu lại: sản phẩm ngừng bán rời các khối trang chủ mới, điểm sao | UC-09, UC-46 | Không | Không |
 
 ## 4. Điều kiện cần chuẩn bị
@@ -176,7 +176,7 @@ Hai UC cùng lượt vẫn có thể sửa chung file. Cần thống nhất trư
 | Thêm sản phẩm demo giá 2.000đ vào dữ liệu mẫu | UC-20, UC-25 | Dùng khi demo QR |
 | TT-06: tài khoản ngân hàng liên kết SePay | UC-20, UC-25 | API key điền thẳng vào `.env` |
 | TT-02, TT-07: điều kiện đổi trả, bảo hành, câu trả lời FAQ | UC-13, UC-09 | Developer cung cấp |
-| TT-03, TT-04, TT-05: mạng xã hội, ảnh, mã màu | UC-09, UC-17, UC-44, UC-45 | Developer cung cấp |
+| TT-03, TT-04: mạng xã hội, ảnh | UC-09, UC-17, UC-44, UC-45 | Developer cung cấp |
 | Thống nhất trạng thái "Sắp diễn ra" của khuyến mãi theo sản phẩm | UC-43 | UC-28 đang mâu thuẫn, xem *Câu hỏi mở* của danh mục UC |
 
 Mở QR (UC-19) phải xong trước hoặc cùng lúc với trang chủ mới (UC-09), vì trang chủ ghi "Nhiều hình thức" thanh toán.

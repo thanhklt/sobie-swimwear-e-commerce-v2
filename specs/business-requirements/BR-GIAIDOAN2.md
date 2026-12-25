@@ -242,6 +242,17 @@ Khối lấy dữ liệu động mà không có dữ liệu thì ẩn cả khố
 
 - Logo và favicon lấy từ `sobie-metadata/logo.png` và `sobie-metadata/favicon.svg` trên R2.
 - Logo hiện có chữ màu navy nên cần thêm bản trắng cho footer nền navy.
+- Giao diện các màn hình theo [báo cáo giao diện giai đoạn 2](../../docs/design/giai-doan-2/README.md) (đã duyệt 25/12/2026). Khi ảnh khác BR hoặc UC thì theo BR và UC.
+- Bảng màu storefront (đã chốt 25/12/2026):
+
+| Màu | Mã | Dùng cho |
+|---|---|---|
+| Navy | `#001F44` | Chữ, nút chính, thanh trên cùng, footer |
+| Xanh ngọc | `#00BDCD` | Nét sóng, mục đang chọn, điểm nhấn |
+| Xanh ngọc nhạt | `#B2F6FA` | Nền thẻ voucher |
+| Vàng | `#F8C027` | Sao đánh giá |
+| Xám nhạt | `#EEEFF3` | Nền ảnh sản phẩm |
+
 - Bộ màu mới áp dụng cho toàn bộ storefront vì header và footer dùng chung mọi trang. Portal quản trị giữ nguyên (đã chốt 25/12/2026).
 
 **Thanh ưu đãi chạy**
@@ -331,7 +342,8 @@ Khối lấy dữ liệu động mà không có dữ liệu thì ẩn cả khố
 - [ ]  (TT-02) Điều kiện đổi trả và nội dung chính sách bảo hành là gì?
 - [ ]  (TT-03) Địa chỉ Facebook và Instagram là gì?
 - [ ]  (TT-04) Developer gửi các ảnh còn thiếu trong bảng *Tài nguyên cần chuẩn bị* khi nào?
-- [ ]  (TT-05) Mã màu cụ thể của bộ nhận diện mới là gì? Tài liệu mới chỉ ghi "navy và xanh ngọc".
+- [X]  (TT-05, GD-141) Mã màu cụ thể của bộ nhận diện mới là gì? → Theo bảng màu ở mục *Nhận diện*, đo từ ảnh thiết kế và favicon (đã chốt 25/12/2026).
+- [X]  (GD-142) Ba màn hình portal mới (Giao dịch, Đánh giá, Góc SOBIE) đặt ở đâu trong menu? → Nhóm "Bán hàng" (đã chốt 25/12/2026).
 - [ ]  (TT-07) Câu trả lời cho câu hỏi "bơi luyện tập thường xuyên" ở FAQ và trang chủ là gì?
 - [X]  (GD-02) Có giữ khối "Khám phá thêm" không? → Bỏ khỏi trang chủ (đã chốt 25/12/2026).
 - [X]  (GD-03) "Giảm giá đơn" trong ghi chú là loại khuyến mãi nào? → Voucher có mã (CODE) (đã chốt 25/12/2026).
@@ -562,3 +574,4 @@ Khách xem được mọi ưu đãi công khai của cửa hàng ở một trang
 - v4 (2026-12-25): developer duyệt lần lượt toàn bộ giả định còn lại, thêm GD-75 đến GD-78. Bỏ tag `[GD]` và viết các BR theo quyết định. "Lưu mã" chỉ sao chép mã và không cần đăng nhập, thay cách hiểu GD-04 ở v3. Bỏ công cụ tính thử ưu đãi; BR-012 đổi thành Trang ưu đãi; thêm BR-004 bổ sung. Khối đánh giá trang chủ lấy đánh giá thật. Chuyển đăng ký nhận ưu đãi qua email sang BR-GIAIDOAN3.
 - v5 (2026-12-25): sửa format theo BR-GIAIDOAN1, không đổi yêu cầu. Chuyển bảng quyết định và thông tin cần cung cấp vào Open Questions của từng BR, chuyển "Quan hệ với giai đoạn 1" vào Constraints chung, xếp BR theo số.
 - v6 (2026-12-25): thay "UC mới" bằng mã UC-42 đến UC-48, bổ sung UC bị ảnh hưởng (UC-14, UC-21, UC-38) vào bảng *Quan hệ với giai đoạn 1*. Thêm TT-07 và câu hỏi về các giả định GD-79 trở đi. Không đổi yêu cầu.
+- v7 (2026-12-25): developer duyệt giao diện giai đoạn 2. Thêm bảng màu storefront (TT-05), vị trí ba mục mới trong menu portal và liên kết báo cáo giao diện.

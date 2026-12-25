@@ -36,7 +36,7 @@ Người dùng truy cập địa chỉ gốc của website (`/`).
 
 **Nhận diện và điều hướng chung**
 
-- Toàn storefront dùng navy và xanh ngọc (mã màu chờ TT-05). Logo màu ở header và favicon lấy từ R2 tại `sobie-metadata/logo.png` và `sobie-metadata/favicon.svg`. Footer nền navy dùng logo trắng. Logo màu cần cắt viền và nén. Logo trắng, ảnh banner, ô giới tính và ảnh bài viết còn thiếu chờ TT-04.
+- Toàn storefront dùng navy và xanh ngọc (mã màu theo bảng màu ở BR-008). Logo màu ở header và favicon lấy từ R2 tại `sobie-metadata/logo.png` và `sobie-metadata/favicon.svg`. Footer nền navy dùng logo trắng. Logo màu cần cắt viền và nén. Logo trắng, ảnh banner, ô giới tính và ảnh bài viết còn thiếu chờ TT-04.
 - **Thanh ưu đãi [GD-122]:** chữ chạy từ trái qua phải, tạm dừng khi rê chuột hoặc focus vào thanh, đứng yên khi bật giảm chuyển động. Hiện đúng các voucher của khối thẻ kèm mã và toàn bộ khuyến mãi theo hóa đơn (ORDER) đang bật, đang hiệu lực, còn lượt, chiến dịch đang hoạt động và còn ngân sách. ORDER ghi "tự động áp dụng". Mỗi ưu đãi ghi phần trăm giảm và đơn tối thiểu. Không có ưu đãi đủ điều kiện thì ẩn thanh. "Xem chi tiết" mở trang ưu đãi (UC-43, module `promotion` [GD-80]).
 - **Header:** sau logo là đúng 5 mục Đồ bơi nữ, Đồ bơi nam, Trẻ em, Bộ sưu tập, Góc SOBIE. Ba mục đầu lọc theo giới tính như khối 3. Bộ sưu tập mở menu danh sách như hiện nay, chọn bộ để lọc theo tên. Góc SOBIE mở danh sách bài viết (UC-44). Khách lọc danh mục tại trang sản phẩm (UC-10). Bỏ hotline, Zalo và các mục Trang chủ, Sản phẩm, Danh mục, Bảng size, Giới thiệu khỏi header.
 - Bên phải có tìm kiếm, tài khoản (tên Khách hàng hoặc Đăng nhập, Đăng ký cho Khách vãng lai), yêu thích và giỏ hàng. Bấm biểu tượng tìm kiếm để mở ô nhập, gửi được cả từ khóa trống (UC-11). Yêu thích đếm mọi sản phẩm đã lưu (UC-38). Giỏ hàng tính tổng số lượng các dòng còn bán từ tài khoản hoặc `localStorage` của Khách vãng lai (UC-18).
@@ -465,7 +465,7 @@ When: gửi ô nhận ưu đãi
 Then: chỉ báo "Tính năng sắp ra mắt", không lưu email và không báo đăng ký thành công
 
 ### AC-71: Nhận diện storefront
-Given: đã có tài nguyên TT-04 và bộ màu TT-05
+Given: đã có tài nguyên TT-04 và bảng màu ở BR-008
 When: kiểm tra từng trang storefront
 Then: header dùng logo màu từ sobie-metadata/logo.png, favicon từ sobie-metadata/favicon.svg trên R2, footer navy có logo trắng và toàn trang dùng bộ màu mới
 
@@ -635,6 +635,7 @@ Các câu hỏi mở chờ developer xác nhận:
 - v15 (2026-12-06): tồn kho đọc từ `catalog.variant.variant_quantity` ngay trong module catalog, bỏ `inventory.stock` và lời gọi service inventory (Main Flow nhãn Hết hàng, AC liên quan, Dependencies, Notes).
 - v16 (2026-12-10): Ba ô Đồ bơi lọc theo giới tính. Ô Danh mục mở trang tìm kiếm không lọc. Quyết định này thay thế quy tắc 06/12/2026 về sản phẩm thuộc 0..N danh mục.
 - v17 (2026-12-25): Cập nhật bố cục, nhận diện, điều hướng, ưu đãi, sản phẩm, đánh giá, bài viết và FAQ theo BR-GIAIDOAN2. Bỏ AC-15, AC-20 và thêm AC-30–87.
+- v18 (2026-12-25): Bộ màu theo bảng màu đã chốt ở BR-008, thay cho TT-05. Không đổi luồng.
 
 ### AC-BUDGET — Tag khuyến mãi theo size và ngân sách
 
