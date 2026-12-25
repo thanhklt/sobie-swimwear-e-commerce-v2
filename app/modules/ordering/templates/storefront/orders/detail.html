@@ -53,7 +53,7 @@
       <div class="profile-content orders-page" style="padding:0;max-width:none">
         <div class="order-detail-head">
           <div>
-            <h1 class="order-detail-head__title">Chi tiết đơn hàng</h1>
+            <h1 class="order-detail-head__title store-heading">Chi tiết đơn hàng</h1>
             <p class="order-detail-head__meta muted">
               Mã đơn hàng:
               <strong id="order-code">#{{ order.order_code }}</strong>
@@ -113,8 +113,6 @@
             <article class="order-line">
               {% if line.image_url %}
               <img src="{{ line.image_url }}" alt="" loading="lazy">
-              {% else %}
-              <div class="order-line__ph" aria-hidden="true"></div>
               {% endif %}
               <div>
                 <p class="order-line__name">{{ line.name }}</p>
@@ -160,12 +158,12 @@
         </div>
 
         <div class="order-actions">
-          <a class="order-card__btn" href="{{ orders_url }}">‹ Quay lại danh sách đơn hàng</a>
+          <a class="order-card__btn store-button store-button--outline" href="{{ orders_url }}">‹ Quay lại danh sách đơn hàng</a>
           {% if invoice_id %}
-          <a class="co-btn co-btn--primary" href="{{ request.url_for('customer_order_invoice', order_code=order.order_code).path }}">Xem hóa đơn</a>
+          <a class="co-btn co-btn--primary store-button" href="{{ request.url_for('customer_order_invoice', order_code=order.order_code).path }}">Xem hóa đơn</a>
           {% endif %}
           {% if order.order_status == "PENDING" %}
-          <button class="co-btn co-btn--danger" type="button" data-open-order-cancel>Hủy đơn</button>
+          <button class="co-btn co-btn--danger store-button" type="button" data-open-order-cancel>Hủy đơn</button>
           {% endif %}
         </div>
 
@@ -179,10 +177,10 @@
             {% endif %}
             <div class="order-actions">
               <form method="dialog">
-                <button class="co-btn co-btn--ghost" type="submit" autofocus>Giữ đơn hàng</button>
+                <button class="co-btn co-btn--ghost store-button store-button--outline" type="submit" autofocus>Giữ đơn hàng</button>
               </form>
               <form method="post" action="{{ request.url_for('customer_cancel_order', order_code=order.order_code).path }}">
-                <button class="co-btn co-btn--danger" type="submit">Xác nhận hủy</button>
+                <button class="co-btn co-btn--danger store-button" type="submit">Xác nhận hủy</button>
               </form>
             </div>
           </div>

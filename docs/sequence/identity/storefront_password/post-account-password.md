@@ -13,6 +13,7 @@ sequenceDiagram
     participant SeR as identity.repository.sessions
     participant DB as PostgreSQL
     B->>R: customer_password_save() — POST /account/password
+    Note over R: catalog.facade.load_promo_bar(request, session_factory) — xem docs/sequence/catalog/_shared/load-promo-bar.md
     Note over B,R: SessionMiddleware đã xác thực cookie storefront_session, require_roles(CUSTOMER) chặn 401/403
     R->>RA: _save_password(request, body, actor, session_factory)
     RA->>SA: change_password(session_factory, actor, STOREFRONT, current, password, confirmation)

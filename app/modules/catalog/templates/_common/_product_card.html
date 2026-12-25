@@ -35,12 +35,10 @@
       {% endif %}
     </p>
     <div class="home-card__bottom">
-      <div class="home-card__colors" aria-hidden="true">
-        {% for color in product.colors %}
-          <span style="--swatch: {{ color }}"></span>
-        {% endfor %}
-      </div>
-      <a href="{{ product.detail_url }}" aria-label="Xem chi tiết {{ product.name }}">Xem chi tiết {{ icon("arrow") }}</a>
+      {% if product.product_total_score_review and 'review_score' is filter %}
+        <span class="home-card__rating"><span aria-hidden="true">★</span> {{ product.product_total_score_review | review_score }}</span>
+      {% endif %}
+      <a href="{{ product.detail_url }}" aria-label="Xem chi tiết {{ product.name }}"></a>
     </div>
   </div>
 </article>

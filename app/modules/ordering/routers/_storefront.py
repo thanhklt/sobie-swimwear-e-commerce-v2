@@ -6,12 +6,13 @@ from fastapi import Depends, Request
 from fastapi.responses import RedirectResponse
 
 from app.error.exceptions import SessionAccessError
+from app.modules.catalog import facade as catalog_facade
 from app.modules.identity import facade as identity_facade
 from app.modules.shopping import facade as shopping_facade
 
 _NO_STORE = {"Cache-Control": "no-store"}
 # Trang storefront đầy đủ cần số trên header (giỏ, yêu thích) và tóm tắt tài khoản.
-_PAGE_DEPENDENCIES = [Depends(shopping_facade.load_header_counts), Depends(identity_facade.load_account_summary)]
+_PAGE_DEPENDENCIES = [Depends(catalog_facade.load_promo_bar), Depends(shopping_facade.load_header_counts), Depends(identity_facade.load_account_summary)]
 
 
 def _require_customer(request: Request):

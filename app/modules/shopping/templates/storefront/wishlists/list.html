@@ -23,7 +23,7 @@
         </ol>
       </nav>
       <div class="profile-heading">
-        <h1 id="wishlist-title">Sản phẩm yêu thích</h1>
+        <h1 class="store-heading" id="wishlist-title">Sản phẩm yêu thích</h1>
       </div>
 
       <div class="profile-layout">
@@ -51,8 +51,8 @@
                           <span class="home-card__badge">{{ "Hết hàng" if item.availability == "OUT_OF_STOCK" else "Ngừng bán" }}</span>
                         </div>
                       {% endif %}
-                      {{ quick_add(item) }}
                     </div>
+                    {% if item.availability == 'AVAILABLE' %}{{ quick_add(item) }}{% endif %}
                     {% if item.detail_url %}<a class="wishlist-card__link" href="{{ item.detail_url }}">{% endif %}
                     <div class="home-card__body">
                       <h2>{{ item.name }}</h2>
@@ -60,12 +60,15 @@
                         <p class="home-card__price">
                           {% if item.has_price_range %}Từ {% endif %}
                           {% if item.sale_min_price is not none %}
-                            <del>{{ item.min_price | vnd }}</del>
                             <strong class="home-card__sale-price">{{ item.sale_min_price | vnd }}</strong>
+                            <del>{{ item.min_price | vnd }}</del>
                           {% else %}
                             <strong>{{ item.min_price | vnd }}</strong>
                           {% endif %}
                         </p>
+                      {% endif %}
+                      {% if item.product_total_score_review and 'review_score' is filter %}
+                        <span class="home-card__rating"><span aria-hidden="true">★</span> {{ item.product_total_score_review | review_score }}</span>
                       {% endif %}
                     </div>
                     {% if item.detail_url %}</a>{% endif %}

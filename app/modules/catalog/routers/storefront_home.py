@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, Response
 
 from app.database.dependencies import SessionFactoryDep
+from app.modules.catalog import facade as catalog_facade
 from app.modules.catalog import schemas
 from app.modules.catalog.errors import CatalogError
 from app.modules.catalog.home_sample import HOME_CATEGORY_TILES
@@ -18,7 +19,7 @@ router = APIRouter(tags=["catalog:storefront"])
 async def storefront_home(request: Request, session_factory: SessionFactoryDep) -> Response:
     home_error = None
     try:
-        home = await home_service.get_home_page(session_factory)
+        home = await home_service.get_home_page(session_factory, coupons=getattr(request.state, "promo_bar", None))
     except CatalogError as exc:
         home = schemas.HomePage(categories=HOME_CATEGORY_TILES)
         home_error = exc.message
@@ -36,7 +37,7 @@ async def storefront_home(request: Request, session_factory: SessionFactoryDep) 
 
 @router.get(
     "/", name="root",
-    dependencies=[Depends(shopping_facade.load_header_counts), Depends(identity_facade.load_account_summary)],
+    dependencies=[Depends(catalog_facade.load_promo_bar), Depends(shopping_facade.load_header_counts), Depends(identity_facade.load_account_summary)],
 )
 async def root(request: Request, session_factory: SessionFactoryDep):
     if "text/html" in request.headers.get("accept", ""):

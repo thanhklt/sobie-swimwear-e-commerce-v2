@@ -11,6 +11,7 @@ sequenceDiagram
     participant AR as identity.repository.accounts
     participant DB as PostgreSQL
     B->>R: customer_password_form() — GET /account/password
+    Note over R: catalog.facade.load_promo_bar(request, session_factory) — xem docs/sequence/catalog/_shared/load-promo-bar.md
     Note over B,R: SessionMiddleware đã xác thực cookie storefront_session, require_roles(CUSTOMER) chặn 401/403
     R->>RA: _password_form(request, actor, session_factory)
     RA->>RA: _get_account(session_factory, actor.account_key)

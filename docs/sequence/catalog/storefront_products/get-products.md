@@ -4,7 +4,7 @@ Trả HTML với `Cache-Control: private, no-cache`. `q` là tùy chọn. Sau kh
 
 Danh mục và Bộ sưu tập nhận nhiều tên, kết hợp OR trong từng tiêu chí và AND giữa các tiêu chí. Danh mục so khớp `product_category_key` của mỗi sản phẩm. Các tham số URL không hỗ trợ như `group` và `exclude_accessories` bị bỏ qua. Xóa bộ lọc giữ từ khóa.
 
-`best_sellers=week` giới hạn tập kết quả vào 10 sản phẩm hợp lệ đầu tiên theo hạng trong top 15. Các bộ lọc kết hợp theo AND trong tập đó. Khi thiếu `sort`, kết quả giữ hạng tuần trong mỗi nhóm tồn kho. Chip bán chạy có liên kết bỏ riêng bộ lọc này.
+`best_sellers=week` giới hạn tập kết quả vào tối đa 15 sản phẩm hợp lệ trong top 15, không bù từ hạng 16. Mỗi trang có tối đa 12 sản phẩm. Các bộ lọc kết hợp theo AND trong tập đó. Khi thiếu `sort`, kết quả giữ hạng tuần trong mỗi nhóm tồn kho. Chip bán chạy có liên kết bỏ riêng bộ lọc này.
 
 Sản phẩm còn hàng được xếp trước sản phẩm hết hàng theo mọi tiêu chí, trước khi phân trang. Giá trên thẻ, sắp xếp "Giá tăng/giảm dần", lọc khoảng giá và miền thanh giá đều dùng giá thấp nhất sau khuyến mãi theo sản phẩm (`ROUND_HALF_UP`), khóa phụ `product_id ASC` (dev chốt D-Q9 03/12/2026). Thẻ hiện giá gốc gạch ngang, nhãn `-x%` và nhãn "Hết hàng" như trang chủ.
 
@@ -39,6 +39,7 @@ sequenceDiagram
     participant DB as PostgreSQL
 
     Browser->>Router: storefront_search() — GET /products
+    Note over Router: catalog.facade.load_promo_bar(request, session_factory) — xem docs/sequence/catalog/_shared/load-promo-bar.md
     Note over Router: CatalogStorefrontRoute.handle_page bọc handler
     alt SearchQuery sai (RequestValidationError)
         Router->>Router: _field_errors(exc) + _storefront_error(request, "Truy vấn không hợp lệ", 400)
@@ -107,7 +108,7 @@ sequenceDiagram
                 CatLookups-->>RepTop: product_ids
             end
             RepTop-->>Browse: list[TopSeller] tối đa 15
-            Browse->>StoreRepo: read_products_for_home(db, 10, product_ids)
+            Browse->>StoreRepo: read_products_for_home(db, 15, product_ids)
             StoreRepo->>DB: read_products_for_home() — SELECT product ACTIVE có giá, theo hạng
             DB-->>StoreRepo: rows
             StoreRepo-->>Browse: eligible

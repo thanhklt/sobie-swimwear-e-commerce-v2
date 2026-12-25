@@ -1,10 +1,10 @@
 # GET /
 
-Trang chủ UC-09 ưu tiên còn hàng trước khi lấy tối đa 4 sản phẩm hợp lệ trong top 15 bán chạy và tối đa 8 sản phẩm mới. Nhân viên chọn tối đa 5 banner bộ sưu tập trong [tab Bộ sưu tập](../portal_taxonomy/post-taxonomy-collections-home-order.md). Trang chủ cũng hiển thị voucher được chọn. Bốn ô điều hướng cố định lấy từ `catalog/home_sample.py`.
+Trang chủ UC-09 ưu tiên còn hàng trước khi lấy tối đa 10 sản phẩm hợp lệ trong top 15 bán chạy. Hiển thị lần lượt tất cả banner bộ sưu tập trong [tab Bộ sưu tập](../portal_taxonomy/post-taxonomy-collections-home-order.md). Trang chủ dùng lại voucher từ [thanh ưu đãi](../_shared/load-promo-bar.md). Ba ô điều hướng cố định lấy từ `catalog/home_sample.py`.
 
-Thẻ sản phẩm mở [trang chi tiết](../storefront_products/get-products-product-id.md). Ba ô Đồ bơi mở [trang tìm kiếm](../storefront_products/get-products.md) chỉ với `gender`. Ô Danh mục và khối Khám phá thêm mở tìm kiếm không lọc. Khối Bán chạy dùng `?best_sellers=week`. Banner mở tìm kiếm theo tên bộ sưu tập.
+Thẻ sản phẩm mở [trang chi tiết](../storefront_products/get-products-product-id.md). Ba ô Đồ bơi mở [trang tìm kiếm](../storefront_products/get-products.md) chỉ với `gender`. [GD] Khám phá ngay mở tìm kiếm không lọc trong lúc chờ UC-43. Khối Bán chạy dùng `?best_sellers=week`. Nút trên banner có sản phẩm mở tìm kiếm theo tên bộ sưu tập.
 
-Khi mở menu Sản phẩm hoặc Bộ sưu tập, trình duyệt gọi [API điều hướng Catalog](../api_storefront_navigation/get-navigation.md).
+Khi mở menu Bộ sưu tập, trình duyệt gọi [API điều hướng Catalog](../api_storefront_navigation/get-navigation.md).
 
 ```mermaid
 sequenceDiagram
@@ -22,7 +22,6 @@ sequenceDiagram
     participant RepTop as reporting.services.top_sellers
     participant OrdStats as ordering.services.sales_stats
     participant OrdStatsRepo as ordering.repository.stats
-    participant PromoHome as promotion.services.home_vouchers
     participant PromoDiscounts as promotion.services.discounts
     participant PromoRepo as promotion.repository.promotions
     participant CatLookups as catalog.services.lookups
@@ -78,7 +77,14 @@ sequenceDiagram
         Router-->>Browser: 200 JSON WelcomeResponse, Vary Accept
     else Accept text/html
         Router->>Router: storefront_home(request, session_factory)
-        Router->>Home: get_home_page(session_factory)
+        opt Không phải HX-Request
+            Router->>Home: catalog.facade.load_promo_bar → get_home_coupons(session_factory)
+            Home-->>Router: request.state.promo_bar (tối đa 3 mã, lỗi trả tuple rỗng)
+        end
+        Router->>Home: get_home_page(session_factory, coupons) dùng lại cả kết quả rỗng
+        opt Không có dữ liệu từ dependency (HX-Request)
+            Home->>Home: get_home_coupons(session_factory)
+        end
         rect rgb(235, 245, 255)
             Note over Home,DB: _common._read_session(session_factory): một session chỉ đọc, lỗi SQLAlchemy/OSError → CatalogError 503
             Home->>RepTop: get_top_sellers(db)
@@ -157,7 +163,7 @@ sequenceDiagram
             CatStock-->>Common: stock
             Common-->>Home: dict[product_key, (percent, còn hàng)]
             Home->>Common: _quick_add_by_id(products, product_ids) và _home_card(...)
-            Home->>Common: _sort_products(products, "newest") lấy 8 SP mới
+            Home->>Common: _sort_products(products, "newest") theo tồn kho, ngày tạo giảm, mã tăng
             Home->>Common: _storefront_taxa(db)
             Common->>Cache: read(TAXA, TAXONOMIES)
             Cache->>Redis: read() — GET catalog:taxa
@@ -185,24 +191,10 @@ sequenceDiagram
                 Cache->>Redis: write() — SET catalog:taxa EX 3600
             end
             Common-->>Home: cache.Taxa
-            Home->>Cache: read(HOME_VOUCHERS, VOUCHERS)
-            Cache->>Redis: read() — GET catalog:home_vouchers
-            Redis-->>Cache: payload | None
-            Cache-->>Home: tuple[HomeCoupon] | None
-            opt Cache miss
-                Home->>PromoHome: home_vouchers(db, now)
-                PromoHome->>PromoRepo: read_code_promotions_for_home(db, now)
-                PromoRepo->>DB: read_code_promotions_for_home() — SELECT code_promotion JOIN promotion
-                DB-->>PromoRepo: rows
-                PromoRepo-->>PromoHome: rows
-                PromoHome-->>Home: vouchers, boundary
-                Home->>Cache: voucher_ttl(boundary - now)
-                Home->>Cache: write(HOME_VOUCHERS, VOUCHERS, vouchers, ttl)
-                Cache->>Redis: write() — SET catalog:home_vouchers EX ttl
-            end
         end
         alt Thành công
-            Home-->>Router: HomePage(best_sellers ≤ 4, new_arrivals ≤ 8, collections, coupons)
+            Home->>Home: Nhóm sản phẩm đã tải theo khóa bộ đã chọn, tối đa 4 thẻ mỗi bộ, bộ rỗng chỉ có ảnh
+            Home-->>Router: HomePage(best_sellers ≤ 10, collections, coupons)
         else CatalogError
             Home-->>Router: CatalogError 503
             Router->>Router: HomePage(categories=HOME_CATEGORY_TILES), home_error = exc.message

@@ -10,6 +10,7 @@ sequenceDiagram
     participant DB as PostgreSQL
 
     Browser->>Router: customer_order_invoice() — GET /account/orders/{order_code}/invoice
+    Note over Router: catalog.facade.load_promo_bar(request, session_factory) — xem docs/sequence/catalog/_shared/load-promo-bar.md
     Note over Router: require_roles(Role.CUSTOMER): thiếu phiên chuyển tới /login, sai vai trò 403. _PAGE_DEPENDENCIES chạy trước. OrderCodeParams sai trả trang 404
     Router->>InvService: get_customer_invoice(session_factory, account_key, order_code)
     Note over InvService,DB: session_factory() — chỉ đọc, không mở transaction

@@ -3,6 +3,7 @@
 Tiền là số nguyên VND. Mỗi kiểu hiển thị đang dùng ở một nơi riêng, giữ đúng như giao diện hiện có.
 """
 
+from decimal import Decimal, ROUND_HALF_UP
 from datetime import datetime, timedelta, timezone
 
 VN_TZ = timezone(timedelta(hours=7), "Asia/Ho_Chi_Minh")
@@ -12,6 +13,10 @@ VN_WEEKDAYS = ("Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu",
 def group_thousands(amount) -> str:
     """1000000 -> "1.000.000"."""
     return f"{int(amount):,}".replace(",", ".")
+
+
+def review_score(score: Decimal) -> str:
+    return str(score.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)).replace(".", ",")
 
 
 def vnd_storefront(amount) -> str:

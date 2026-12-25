@@ -4,6 +4,27 @@
 
   const form = document.getElementById('catalog-filter-form');
   if (form) {
+    const toggle = document.getElementById('filter-toggle');
+    const mobile = window.matchMedia('(max-width: 767px)');
+    function expandFilters(expanded) {
+      form.hidden = !expanded;
+      toggle.setAttribute('aria-expanded', String(expanded));
+    }
+    function syncLayout() {
+      toggle.hidden = !mobile.matches;
+      expandFilters(!mobile.matches);
+    }
+    toggle.addEventListener('click', () => expandFilters(form.hidden));
+    mobile.addEventListener('change', syncLayout);
+    syncLayout();
+
+    let selected = form.querySelector('input[name="gender"]:checked');
+    form.addEventListener('click', event => {
+      if (!event.target.matches('input[name="gender"]')) return;
+      if (selected === event.target) selected.checked = false;
+      selected = event.target.checked ? event.target : null;
+    });
+
     form.addEventListener('change', event => {
       if (event.target.matches('input[type="checkbox"][name="category"], input[type="checkbox"][name="collection"]')) {
         form.requestSubmit();

@@ -2,6 +2,23 @@
 
 {% block title %}{{ title | default('Không tìm thấy trang') }} | Sobie{% endblock %}
 
+{% block head %}
+  {{ super() }}
+  <style>
+    .info-page .info-page__intro {
+      background: white;
+      color: var(--store-navy);
+      border: 1px solid var(--store-line);
+      border-radius: 16px;
+    }
+    .info-page #info-page-title {
+      font: italic 800 clamp(2rem, 5vw, 4rem)/1.2 var(--store-display);
+      letter-spacing: -.03em;
+      overflow-wrap: anywhere;
+    }
+  </style>
+{% endblock %}
+
 {% block storefront_content %}
   {% include "components/not_found_fragment.html" %}
 {% endblock %}

@@ -72,13 +72,13 @@ def test_uc13_ac1_footer_about_htmx(live_server, open_chrome):
 # UC-13 AC-2: Xem trang Chính sách qua liên kết Footer (HTMX)
 def test_uc13_ac2_footer_policy_htmx(live_server, open_chrome):
     with open_chrome() as page:
-        _check_footer_navigation(page, live_server, POLICY, "Thanh toán", "Chính sách")
+        _check_footer_navigation(page, live_server, POLICY, "Chính sách", "Chính sách")
 
 
 # UC-13 AC-3: Xem trang FAQ qua liên kết Footer (HTMX)
 def test_uc13_ac3_footer_faq_htmx(live_server, open_chrome):
     with open_chrome() as page:
-        _check_footer_navigation(page, live_server, FAQ, "Câu hỏi thường gặp", "Câu hỏi thường gặp")
+        _check_footer_navigation(page, live_server, FAQ, "Hỏi đáp (FAQ)", "Câu hỏi thường gặp")
 
 
 # UC-13 AC-6: Đường dẫn trang không tồn tại qua request HTMX (HTTP 404)
@@ -136,7 +136,7 @@ def test_uc13_ac9_back_after_logout_does_not_restore_checkout(live_server, pr25,
         expect(page.get_by_role("textbox", name="Số nhà, tên đường", exact=True)).to_have_value(address)
         expect(page.locator(".co-line__name")).to_have_text(product.name)
 
-        _click_footer_link(page, faq_url, "Câu hỏi thường gặp", "Câu hỏi thường gặp")
+        _click_footer_link(page, faq_url, "Hỏi đáp (FAQ)", "Câu hỏi thường gặp")
         history = page.evaluate("localStorage.getItem('htmx-history-cache')") or ""
         assert all(value not in history for value in private_values), history
 
@@ -160,7 +160,18 @@ def test_uc13_ac9_back_after_logout_does_not_restore_checkout(live_server, pr25,
         assert restored.request.header_value("HX-Request") is None
         assert restored.status == 303
         expect(page).to_have_url(re.compile(re.escape(live_server + LOGIN) + r"\?return_url="))
-        expect(page.get_by_role("heading", name="ĐĂNG NHẬP", exact=True)).to_be_visible()
+        expect(page.get_by_role("heading", name="Đăng nhập", exact=True)).to_be_visible()
         expect(page.locator(".co-page")).to_have_count(0)
         html = page.content()
         assert all(value not in html for value in private_values)
+
+
+def test_uc13_ac15_contact_anchor(live_server, open_chrome):
+    with open_chrome() as page:
+        _open_storefront(page, live_server + FAQ)
+        page.get_by_role("contentinfo").get_by_role("link", name="Liên hệ với chúng tôi").click()
+        expect(page).to_have_url(live_server + ABOUT + "#lien-he")
+        section = page.locator("section#lien-he")
+        expect(section.get_by_role("heading", name="Liên hệ Sobie")).to_be_in_viewport()
+        expect(section.locator('a[href^="tel:"]')).to_be_visible()
+        expect(section.get_by_role("link", name="Tư vấn qua Zalo")).to_be_visible()

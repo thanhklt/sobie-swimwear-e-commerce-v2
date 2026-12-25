@@ -149,3 +149,28 @@ Thêm dòng số tiền được giảm. UC-29 dùng cùng kiểu popup.
 - Nút "Thêm vào giỏ" ở ảnh 07 giữ các quy tắc hiện có của UC-12.
 - Ảnh sản phẩm, giá và tên trong ảnh là dữ liệu giả.
 - Chữ và khoảng cách giữa các ảnh lệch nhau nhẹ. Khi làm giữ font và lưới hiện có của dự án.
+
+## Kết quả sửa giao diện (26/12/2026)
+
+Đã sửa trên nhánh `feature/giaidoan2-giao-dien`: ảnh 01, 02, 03, 04, 06, 07, 08, 09, 10, trừ các phần dưới đây.
+
+| Chưa làm | Lý do |
+|---|---|
+| Ảnh 05, 11, 12, 13, 14, 15, 16 | Chưa có trang và dữ liệu của UC-42, UC-43, UC-44, UC-45, UC-47, UC-48 |
+| Đánh giá ở ảnh 02, 07 và 10 | Chưa có dữ liệu của UC-46 |
+| Bài viết Góc SOBIE trên trang chủ | Chờ UC-44 |
+| Ảnh 17 | Chưa làm trong lượt này |
+| Tên ngân hàng và tự cập nhật ở ảnh 09 | Backend chưa cung cấp |
+
+### Câu hỏi mở
+
+| Mã | Đang làm tạm | Cần developer quyết định |
+|---|---|---|
+| [GD] | "Khám phá ngay" mở `/products`, "Xem chi tiết" mở khối voucher trang chủ | Đổi sang trang ưu đãi khi có UC-43 |
+| [GD] | Góc SOBIE, Facebook, Instagram báo "sắp ra mắt" | Chờ UC-44 và link mạng xã hội (TT-03) |
+| [GD] | Ô nhận ưu đãi chỉ hiện thông báo, không lưu email | Có làm chức năng này không |
+| [GD] | Thanh ưu đãi chỉ chạy voucher trang chủ, chưa có khuyến mãi đơn hàng | Bổ sung theo UC-09 |
+| [GD] | Bảo hành và câu hỏi bơi luyện tập ghi "đang được cập nhật" | Nội dung chính thức (TT-02) |
+| [GD] | Logo trắng ở footer tô lại từ logo gốc | Có file chính thức không (TT-04) |
+| [GD] | 5 banner bộ sưu tập ghép từ ảnh có sẵn, kèm bản điện thoại `-m.jpg` | Dùng luôn hay thay ảnh chụp riêng |
+| [GD] | DB vẫn giới hạn 5 bộ sưu tập trên trang chủ | UC-09 AC-16 bỏ giới hạn, sửa khi làm UC-17 |

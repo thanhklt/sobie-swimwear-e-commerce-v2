@@ -6,9 +6,10 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Literal
 from uuid import UUID
 
+from fastapi import Request
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.database.dependencies import default_session
+from app.database.dependencies import SessionFactoryDep, default_session
 from app.redis.engine import get_redis
 
 from . import cache, schemas
@@ -19,7 +20,7 @@ if TYPE_CHECKING:
     from .services.lookups import WishlistProduct
 
 __all__ = (
-    "search_staff_products",
+    "load_promo_bar", "search_staff_products",
     "get_cart_variants", "get_product_key", "get_products_by_keys", "get_product_variant_prices",
     "get_wishlist_products", "active_products_for_promotion", "active_product_key",
     "product_ids_for_variants", "quick_add_options", "invalidate_product_list", "invalidate_home_vouchers",
@@ -28,6 +29,17 @@ __all__ = (
     "get_stock", "lock_stock", "deduct_stock", "restore_stock", "get_cost_price", "set_stock",
     "invoice_variant_details",
 )
+
+
+async def load_promo_bar(request: Request, session_factory: SessionFactoryDep) -> None:
+    if (request.headers.get("HX-Request") == "true"
+            or "text/html" not in request.headers.get("accept", "").lower()
+            or hasattr(request.state, "promo_bar")):
+        return
+    from .services import home
+
+    # [GD] UC-09 bổ sung khuyến mãi ORDER sau.
+    request.state.promo_bar = await home.get_home_coupons(session_factory)
 
 
 async def get_cart_variants(db: AsyncSession, variant_keys: Iterable[UUID]):

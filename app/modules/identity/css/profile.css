@@ -1,17 +1,12 @@
-.store-icon-link--active,
-.store-icon-link--active:hover {
-  background: color-mix(in srgb, var(--store-lime) 32%, white);
-}
-
 .profile-page {
-  --profile-border: #dce1dd;
+  --profile-border: var(--store-line);
   --profile-label: #374857;
-  --profile-selected: color-mix(in srgb, var(--store-lime) 30%, white);
-  --profile-radius: 8px;
+  --profile-selected: var(--store-aqua-soft);
+  --profile-radius: 14px;
   padding: 24px 0 44px;
-  border-top: 1px solid #bec8c8;
+  border-top: 1px solid var(--store-line);
   color: var(--store-navy);
-  background: color-mix(in srgb, var(--store-paper) 65%, var(--store-cream));
+  background: #fff;
 }
 
 .profile-breadcrumb {
@@ -57,9 +52,9 @@
   border-bottom: 1px solid var(--profile-border);
 }
 
-.profile-heading h1 {
-  font: 800 clamp(2.5rem, 5vw, 4rem)/1 var(--store-display);
-  text-transform: uppercase;
+.profile-heading h1:not(.store-heading) {
+  font: italic 800 clamp(1.9rem, 4vw, 3.5rem)/1.2 var(--store-display);
+  letter-spacing: -.03em;
 }
 
 .profile-button {
@@ -67,20 +62,20 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: 48px;
   padding: 8px 16px;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: 10px;
   font-size: .875rem;
   font-weight: 700;
   text-align: center;
   cursor: pointer;
 }
 
-.profile-button--primary { background: var(--store-lime); }
-.profile-button--primary:hover { background: color-mix(in srgb, var(--store-lime) 75%, white); }
-.profile-button--secondary { border-color: #cdd7d3; background: #fff; }
-.profile-button--secondary:hover { background: var(--store-paper); }
+.profile-button--primary { background: var(--store-navy); color: white; }
+.profile-button--primary:hover { box-shadow: inset 0 0 0 2px var(--store-aqua); }
+.profile-button--secondary { border-color: var(--store-navy); background: #fff; }
+.profile-button--secondary:hover { background: var(--store-mist); }
 .profile-button .store-icon { width: 16px; height: 16px; }
 
 .profile-layout {
@@ -99,14 +94,15 @@
 .profile-card h2 {
   padding: 20px 25px 17px;
   border-bottom: 1px solid var(--profile-border);
-  font-size: 1.5rem;
+  font: italic 800 1.5rem var(--store-display);
+  letter-spacing: -.03em;
   line-height: 1.35;
 }
 
 .profile-status,
 .profile-form-error {
   padding: 10px 14px;
-  border-radius: 4px;
+  border-radius: 10px;
   font-size: .875rem;
 }
 
@@ -156,10 +152,10 @@
   display: block;
   width: 100%;
   min-width: 0;
-  min-height: 44px;
+  min-height: 48px;
   padding: 8px 12px;
-  border: 1px solid #cdd7d3;
-  border-radius: 4px;
+  border: 1px solid #9aa3b5;
+  border-radius: 10px;
   background: #fff;
   font-size: .875rem;
 }
@@ -179,7 +175,7 @@
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 10px;
   color: var(--profile-label);
   background: transparent;
   cursor: pointer;
@@ -187,7 +183,7 @@
 }
 
 .profile-date-button[hidden] { display: none; }
-.profile-date-button:hover { background: #f1f3f1; }
+.profile-date-button:hover { background: var(--store-mist); }
 .profile-date-button .store-icon { width: 18px; height: 18px; }
 
 .profile-row .profile-date-picker {
@@ -208,11 +204,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: 48px;
   padding-inline: 12px;
   border: 1px solid var(--profile-border);
-  border-radius: 4px;
-  background: #f1f3f1;
+  border-radius: 10px;
+  background: var(--store-mist);
 }
 
 .profile-email input {

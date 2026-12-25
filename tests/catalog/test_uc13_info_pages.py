@@ -91,7 +91,7 @@ def _assert_htmx_page(client, page, hrefs):
             link.get("href") == href
             and link.get("hx-get") == path
             and link.get("hx-target") == "#main-content"
-            and link.get("hx-push-url") == (href if href.endswith("#doi-tra") else "true")
+            and link.get("hx-push-url") == (href if "#" in href else "true")
             for link in links
         ), f"Thiếu liên kết HTMX {href} ở footer"
 
@@ -116,13 +116,13 @@ def _business_snapshot(db):
 
 # UC-13 AC-1: Xem trang Giới thiệu qua liên kết Footer (HTMX)
 def test_uc13_ac1_about_fragment_via_htmx(client):
-    _assert_htmx_page(client, INFO_PAGES[0], (ABOUT,))
+    _assert_htmx_page(client, INFO_PAGES[0], (ABOUT, f"{ABOUT}#lien-he"))
 
 
 # UC-13 AC-2: Xem trang Chính sách qua liên kết Footer (HTMX)
 def test_uc13_ac2_policy_fragment_via_htmx(client):
     _assert_htmx_page(client, INFO_PAGES[1], (
-        f"{POLICY}#thanh-toan", f"{POLICY}#giao-hang", f"{POLICY}#doi-tra",
+        POLICY, f"{POLICY}#mua-hang", f"{POLICY}#doi-tra", f"{POLICY}#bao-hanh", f"{POLICY}#bao-mat",
     ))
 
 
@@ -248,3 +248,32 @@ def test_uc13_ac11_size_guide_page(client):
         assert "Nón" not in size_guide[0]
     _assert_full_page(full_page.text)
     _assert_fragment(fragment.text)
+
+
+def test_uc13_ac12_policy_contact_and_deadline(client):
+    html = client.get(POLICY).text
+    returns = html.split('id="doi-tra"')[1].split("</section>")[0]
+    assert all(term in returns for term in ("7 ngày", "hotline", "Zalo", "mã đơn"))
+    assert 'id="bao-hanh"' in html
+
+
+def test_uc13_ac13_ac14_uc09_ac66_shared_questions(client):
+    home = client.get("/", headers={"Accept": "text/html"}).text
+    faq = client.get(FAQ).text
+    block = home.split('id="home-faq"')[1].split("</section>")[0]
+    questions = re.findall(r"<details>.*?</details>", block, re.S)
+    assert len(questions) == 3
+    for question, term in zip(questions, ("chọn đúng size", "luyện tập thường xuyên", "Chính sách đổi trả")):
+        assert term in question and faq.count(question) == 1
+    assert "7 ngày" in questions[2] and "Trong 7 ngày" in home and "7 ngày" in client.get(POLICY).text
+
+
+def test_uc13_ac16_ac17_footer_groups(client):
+    for path in (ABOUT, SIZE_GUIDE):
+        html = client.get(path).text
+        assert SIZE_GUIDE not in html.split("<header")[1].split("</header>")[0]
+        footer = html.split("<footer")[1].split("</footer>")[0]
+        brand, support, policies = footer.split("<nav", 2)
+        assert f'href="{ABOUT}"' in brand
+        assert "Hỗ trợ khách hàng" in support and f'href="{SIZE_GUIDE}"' in support and f'href="{FAQ}"' in support
+        assert "Chính sách" in policies and f'href="{POLICY}#mua-hang"' in policies

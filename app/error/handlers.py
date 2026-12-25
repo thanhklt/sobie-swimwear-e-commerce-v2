@@ -15,6 +15,7 @@ from starlette.responses import RedirectResponse, Response
 from starlette.routing import NoMatchFound
 
 from app.error.exceptions import SessionAccessError
+from app.modules.catalog import facade as catalog_facade
 from app.modules.identity.facade import SessionPortal, authenticate_session
 from app.modules.identity import facade as identity_facade
 from app.modules.shopping import facade as shopping_facade
@@ -93,6 +94,7 @@ def register_validation_page(route_name: str, title: str, message: str) -> None:
 async def render_not_found_page(request: Request, title: str, message: str) -> Response:
     is_htmx = request.headers.get("HX-Request") == "true"
     headers = _NO_STORE | {"Referrer-Policy": "strict-origin", "Vary": "HX-Request"}
+    await catalog_facade.load_promo_bar(request, request.app.state.session_factory)
     await shopping_facade.load_header_counts(request, request.app.state.session_factory)
     if not is_htmx and not hasattr(request.state, "account_summary"):
         await identity_facade.load_account_summary(request, request.app.state.session_factory)
@@ -127,6 +129,7 @@ async def unmatched_page_not_found(request: Request, exc: HTTPException) -> Resp
             request.state.auth_session = (
                 await authenticate_session(request, token, SessionPortal.STOREFRONT) if token else None
             )
+        await catalog_facade.load_promo_bar(request, request.app.state.session_factory)
         await shopping_facade.load_header_counts(request, request.app.state.session_factory)
         await identity_facade.load_account_summary(request, request.app.state.session_factory)
 

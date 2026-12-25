@@ -45,7 +45,7 @@
     </nav>
 
     <div class="profile-heading">
-      <h1>Đơn hàng của tôi</h1>
+      <h1 class="store-heading">Đơn hàng của tôi</h1>
     </div>
     <p class="page-lead muted" style="margin:-.35rem 0 1.25rem;color:var(--store-muted)">Quản lý và theo dõi tất cả đơn hàng của bạn.</p>
 
@@ -89,7 +89,7 @@
               {% endfor %}
             </select>
           </label>
-          <button type="submit" class="co-btn co-btn--primary">Áp dụng</button>
+          <button type="submit" class="co-btn co-btn--primary store-button">Áp dụng</button>
         </form>
 
         {% if orders %}
@@ -103,8 +103,6 @@
             <div class="order-card__thumbs" aria-hidden="true">
               {% for thumb in order.thumbs %}
               <img src="{{ thumb }}" alt="" loading="lazy">
-              {% else %}
-              <span class="order-card__thumb-ph"></span>
               {% endfor %}
               {% if order.extra_thumbs > 0 %}
               <span class="order-card__more">+{{ order.extra_thumbs }}</span>
@@ -126,19 +124,23 @@
             </div>
             <div class="order-card__total">{{ order.total_label }}</div>
             <div class="order-card__action">
-              <a class="order-card__btn" href="{{ request.url_for('customer_order_detail', order_code=order.order_code).path }}">Xem chi tiết ›</a>
+              <a class="order-card__btn store-button store-button--outline" href="{{ request.url_for('customer_order_detail', order_code=order.order_code).path }}">Xem chi tiết ›</a>
             </div>
           </article>
           {% endfor %}
         </div>
-        {{ pagination(orders_url, order_filters + status_params, page, pages) }}
+        {% if pages > 1 %}
+        <div class="catalog-listing">
+          {{ pagination(orders_url, order_filters + status_params, page, pages) }}
+        </div>
+        {% endif %}
         {% else %}
         <div class="co-empty co-card">
           {% if order_filters %}
           <p>Không tìm thấy đơn hàng phù hợp.</p>
           {% elif status_filter == 'all' %}
           <p>Bạn chưa có đơn hàng nào</p>
-          <a class="co-btn co-btn--primary" href="{{ request.url_for('root').path }}">Mua sắm ngay</a>
+          <a class="co-btn co-btn--primary store-button" href="{{ request.url_for('root').path }}">Mua sắm ngay</a>
           {% else %}
           <p>Không có đơn hàng ở trạng thái này.</p>
           {% endif %}

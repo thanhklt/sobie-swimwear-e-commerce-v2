@@ -69,6 +69,14 @@
     card.querySelector("[data-quick-add-toggle]").setAttribute("aria-expanded", String(open));
   }
 
+  document.addEventListener("keydown", event => {
+    const card = event.target.closest("[data-quick-add][data-open]");
+    if (card && event.key === "Escape") {
+      setOpen(card, false);
+      card.querySelector("[data-quick-add-toggle]").focus();
+    }
+  });
+
   document.addEventListener("click", event => {
     const card = event.target.closest("[data-quick-add]");
     for (const openCard of document.querySelectorAll("[data-quick-add][data-open]")) {

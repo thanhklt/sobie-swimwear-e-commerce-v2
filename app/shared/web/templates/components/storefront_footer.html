@@ -4,44 +4,48 @@
 {% set faq_path = request.url_for('storefront_faq').path %}
 {% set size_guide_path = request.url_for('storefront_size_guide').path %}
 
+{% macro page_link(path, label, anchor='') %}
+  <a href="{{ path ~ anchor }}" hx-get="{{ path }}" hx-target="#main-content"
+     hx-push-url="{{ (path ~ anchor) if anchor else 'true' }}"
+     hx-swap="innerHTML show:{{ anchor or 'window' }}:top">{{ label }}</a>
+{% endmacro %}
+
 <footer class="store-footer" role="contentinfo">
   <div class="store-wrap store-footer__layout">
     <div class="store-footer__brand">
-      <a class="store-logo" href="{{ request.url_for('root').path }}" aria-label="Sobie – Trang chủ">SOBIE</a>
-      <p>Đồ bơi và phụ kiện cho những ngày đầy nắng.</p>
-      <a href="{{ about_path }}" hx-get="{{ about_path }}" hx-target="#main-content" hx-push-url="true" hx-swap="innerHTML show:window:top">Giới thiệu</a>
-      <a href="tel:{{ store.hotline }}">Hotline {{ store.hotline }}</a>
-      <a href="{{ store.zalo_url }}">Tư vấn Zalo</a>
-    </div>
-    <nav class="store-footer__nav" aria-label="Liên kết cuối trang">
-      <div>
-        <h2>Danh mục</h2>
-        {% for tile in home_category_tiles %}
-        <a href="{{ tile.url }}" hx-get="{{ tile.url }}" hx-target="#main-content"
-           hx-select="#main-content > *" hx-push-url="true"
-           hx-swap="innerHTML show:window:top">{{ tile.name }}</a>
+      <a href="{{ request.url_for('root').path }}" aria-label="Sobie – Trang chủ"><img src="/static/images/brand/logo-white.png" alt="SOBIE" width="190"></a>
+      <p>Thương hiệu đồ bơi thể thao Việt Nam.</p>
+      {{ page_link(about_path, "Giới thiệu") }}
+      <div class="store-social">
+        {% for name, url in [('Facebook', store.facebook_url), ('Instagram', store.instagram_url)] %}
+          {% if url %}
+            <a href="{{ url }}" aria-label="{{ name }}">{{ icon(name | lower) }}</a>
+          {% else %}
+            <button type="button" aria-label="{{ name }}" data-store-toast="Trang {{ name }} của SOBIE sắp ra mắt">{{ icon(name | lower) }}</button>
+          {% endif %}
         {% endfor %}
       </div>
-      <div>
-        <h2>Chính sách</h2>
-        <a href="{{ policy_path }}#thanh-toan" hx-get="{{ policy_path }}" hx-target="#main-content" hx-push-url="true" hx-swap="innerHTML show:window:top">Thanh toán</a>
-        <a href="{{ policy_path }}#giao-hang" hx-get="{{ policy_path }}" hx-target="#main-content" hx-push-url="true" hx-swap="innerHTML show:window:top">Giao hàng</a>
-        <a href="{{ policy_path }}#doi-tra" hx-get="{{ policy_path }}" hx-target="#main-content" hx-push-url="{{ policy_path }}#doi-tra" hx-swap="innerHTML show:#doi-tra:top">Đổi trả</a>
-      </div>
-      <div>
-        <h2>FAQ</h2>
-        <a href="{{ faq_path }}" hx-get="{{ faq_path }}" hx-target="#main-content" hx-push-url="true" hx-swap="innerHTML show:window:top">Câu hỏi thường gặp</a>
-      </div>
-      <div>
-        <h2>Bảng size</h2>
-        <a href="{{ size_guide_path }}" hx-get="{{ size_guide_path }}" hx-target="#main-content" hx-push-url="true" hx-swap="innerHTML show:window:top">Hướng dẫn chọn size</a>
-      </div>
+    </div>
+    <nav aria-label="Liên kết cuối trang">
+      <h2>Hỗ trợ khách hàng</h2>
+      {{ page_link(about_path, "Liên hệ với chúng tôi", "#lien-he") }}
+      {{ page_link(size_guide_path, "Bảng size") }}
+      {{ page_link(faq_path, "Hỏi đáp (FAQ)") }}
+      <a href="{{ request.url_for('customer_orders').path }}">Tra cứu đơn hàng</a>
     </nav>
-    <div class="store-footer__payments" aria-label="Phương thức thanh toán">
-      <div>{{ icon("box") }} <span><strong>COD</strong> Thanh toán khi nhận hàng</span></div>
-      {% if qr_payment_enabled %}
-      <div>{{ icon("qr") }} <span><strong>QR</strong> Thanh toán qua mã QR</span></div>
-      {% endif %}
+    <nav aria-label="Chính sách">
+      <h2>{{ page_link(policy_path, "Chính sách") }}</h2>
+      {% for key, label in [('mua-hang', 'mua hàng'), ('doi-tra', 'đổi trả'), ('bao-hanh', 'bảo hành'), ('bao-mat', 'bảo mật')] %}
+        {{ page_link(policy_path, 'Chính sách ' ~ label, '#' ~ key) }}
+      {% endfor %}
+    </nav>
+    <div>
+      <h2>Nhận ưu đãi từ SOBIE</h2>
+      <form class="store-newsletter">
+        <input type="email" aria-label="Email nhận ưu đãi" placeholder="Nhập email của bạn" required>
+        <button type="submit" aria-label="Nhận ưu đãi">{{ icon("chevron") }}</button>
+      </form>
     </div>
   </div>
 </footer>
+<div class="store-toast" role="status" hidden></div>

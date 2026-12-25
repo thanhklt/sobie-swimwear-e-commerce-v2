@@ -21,6 +21,7 @@ sequenceDiagram
     participant DB as PostgreSQL
 
     Browser->>Router: storefront_about() — GET /pages/about
+    Note over Router: catalog.facade.load_promo_bar(request, session_factory) — xem docs/sequence/catalog/_shared/load-promo-bar.md
     Note over Router: SessionMiddleware đã gắn request.state.auth_session
     opt Khách hàng, Accept text/html, không HX-Request (dependency load_header_counts)
         Router->>ShopHeader: get_header_counts(session_factory, account_key)

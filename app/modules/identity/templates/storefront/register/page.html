@@ -7,12 +7,12 @@
 {% block auth_content %}
   {% set step = {"email": 1, "otp": 2, "password": 3}[result.stage] %}
   <header class="identity-intro">
-    <h1 id="identity-title">{{ ["TẠO TÀI KHOẢN", "XÁC MINH EMAIL", "TẠO MẬT KHẨU"][step - 1] }}</h1>
+    <h1 id="identity-title" class="store-heading">Đăng ký</h1>
     <ol class="identity-steps" aria-label="Các bước đăng ký">
       {% for label in ["Email", "Xác minh", "Mật khẩu"] %}
         <li{% if loop.index == step %} aria-current="step"{% endif %}>
           <span class="identity-steps__marker{% if loop.index < step %} identity-steps__marker--done{% endif %}"
-                aria-hidden="true">{{ "✓" if loop.index < step else loop.index }}</span>
+                aria-hidden="true">{{ loop.index }}</span>
           {{ label }}
         </li>
       {% endfor %}
@@ -41,10 +41,10 @@
           <p class="identity-field-error" id="email-error" role="alert">{{ result.message }}</p>
         {% endif %}
       </div>
-      <button class="identity-button" type="submit">Gửi mã xác minh {{ icon("arrow") }}</button>
+      <button class="identity-button store-button" type="submit">Gửi mã xác minh {{ icon("arrow") }}</button>
     </form>
     <div class="identity-divider">hoặc</div>
-    <a class="identity-button identity-button--secondary"
+    <a class="identity-button identity-button--secondary store-button store-button--outline"
      href="{{ request.url_for('start_google_registration').path }}{{ return_query }}">{{ google() }} Đăng nhập với Google</a>
     <p class="identity-alternative">Đã có tài khoản?
       <a href="{{ request.url_for('storefront_login').path }}{{ return_query }}">Đăng nhập</a>
@@ -54,20 +54,23 @@
       <form class="identity-form" action="{{ request.url_for('verify_registration_otp').path }}{{ return_query }}" method="post">
         <div class="identity-field">
           <label for="otp">Mã OTP</label>
-          <input id="otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code"
-                 placeholder="Nhập mã OTP" pattern="[0-9]{6}" maxlength="6" required>
+          <div class="identity-code">
+            {% for digit in range(6) %}<span aria-hidden="true"></span>{% endfor %}
+            <input id="otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code"
+                   placeholder="Nhập mã OTP" pattern="[0-9]{6}" maxlength="6" required>
+          </div>
           <p class="identity-field-hint">Mã có hiệu lực trong 5 phút.</p>
         </div>
-        <button class="identity-button" type="submit">Xác minh {{ icon("arrow") }}</button>
+        <button class="identity-button store-button" type="submit">Xác minh {{ icon("arrow") }}</button>
       </form>
     {% endif %}
     <form class="identity-form" action="{{ request.url_for('resend_registration_otp').path }}{{ return_query }}" method="post" data-otp-request>
       {% if result.resend_after > 0 %}
         <div role="timer" data-resend-after="{{ result.resend_after }}">
-          <button class="identity-button identity-button--secondary" type="submit" disabled>Gửi lại mã sau <span>{{ "%02d:%02d" | format(result.resend_after // 60, result.resend_after % 60) }}</span></button>
+          <button class="identity-button identity-button--secondary store-button store-button--outline" type="submit" disabled>Gửi lại mã sau <span>{{ "%02d:%02d" | format(result.resend_after // 60, result.resend_after % 60) }}</span></button>
         </div>
       {% else %}
-        <button class="identity-button identity-button--secondary" type="submit">Gửi lại mã</button>
+        <button class="identity-button identity-button--secondary store-button store-button--outline" type="submit">Gửi lại mã</button>
       {% endif %}
     </form>
     <p class="identity-alternative">Đã có tài khoản?
@@ -102,7 +105,7 @@
       {% if result.field == "password" %}
         <p class="identity-field-error" id="password-error" role="alert">{{ result.message }}</p>
       {% endif %}
-      <button class="identity-button" type="submit">Hoàn tất đăng ký {{ icon("arrow") }}</button>
+      <button class="identity-button store-button" type="submit">Hoàn tất đăng ký {{ icon("arrow") }}</button>
     </form>
     <p class="identity-alternative">Sau khi hoàn tất, vui lòng đăng nhập.</p>
     {{ password_toggles() }}

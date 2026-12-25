@@ -1,4 +1,7 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+
+from app.modules.catalog import facade as catalog_facade
+
 
 from . import (
     portal_account,
@@ -37,4 +40,5 @@ for sub in (
     portal_customers,
     portal_employees,
 ):
-    router.include_router(sub.router)
+    storefront_page = sub in (storefront_profile, storefront_password, storefront_login, storefront_register, storefront_google)
+    router.include_router(sub.router, dependencies=[Depends(catalog_facade.load_promo_bar)] if storefront_page else [])

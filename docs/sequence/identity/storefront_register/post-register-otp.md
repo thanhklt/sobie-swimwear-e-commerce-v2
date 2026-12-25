@@ -11,6 +11,7 @@ sequenceDiagram
     participant CR as identity.repository.challenges
     participant Redis as Redis
     B->>R: verify_registration_otp() — POST /register/otp
+    Note over R: catalog.facade.load_promo_bar(request, session_factory) — xem docs/sequence/catalog/_shared/load-promo-bar.md
     R->>RRg: _run_registration(request, options, browser, action)
     opt Origin không hợp lệ
         RRg-->>B: 403 origin_rejected()

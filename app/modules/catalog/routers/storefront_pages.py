@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, Response
 
+from app.modules.catalog import facade as catalog_facade
 from app.modules.catalog import schemas
 from app.modules.catalog.services import info_pages as info_pages_service
 from app.modules.identity import facade as identity_facade
@@ -27,25 +28,25 @@ async def _render_info_page(
     )
 
 
-@router.get("/about", response_class=HTMLResponse, dependencies=[Depends(shopping_facade.load_header_counts), Depends(identity_facade.load_account_summary)])
+@router.get("/about", response_class=HTMLResponse, dependencies=[Depends(catalog_facade.load_promo_bar), Depends(shopping_facade.load_header_counts), Depends(identity_facade.load_account_summary)])
 # UC-13 Xem trang giới thiệu, chính sách, FAQ — Main 1–6; 1a; 6a (specs/use-cases/catalog/UC-13-view-info-pages.md)
 async def storefront_about(request: Request) -> Response:
     return await _render_info_page(request, "about")
 
 
-@router.get("/policy", response_class=HTMLResponse, dependencies=[Depends(shopping_facade.load_header_counts), Depends(identity_facade.load_account_summary)])
+@router.get("/policy", response_class=HTMLResponse, dependencies=[Depends(catalog_facade.load_promo_bar), Depends(shopping_facade.load_header_counts), Depends(identity_facade.load_account_summary)])
 # UC-13 Xem trang giới thiệu, chính sách, FAQ — Main 1–6; 1a; 6a (specs/use-cases/catalog/UC-13-view-info-pages.md)
 async def storefront_policy(request: Request) -> Response:
     return await _render_info_page(request, "policy")
 
 
-@router.get("/faq", response_class=HTMLResponse, dependencies=[Depends(shopping_facade.load_header_counts), Depends(identity_facade.load_account_summary)])
+@router.get("/faq", response_class=HTMLResponse, dependencies=[Depends(catalog_facade.load_promo_bar), Depends(shopping_facade.load_header_counts), Depends(identity_facade.load_account_summary)])
 # UC-13 Xem trang giới thiệu, chính sách, FAQ — Main 1–6; 1a; 6a (specs/use-cases/catalog/UC-13-view-info-pages.md)
 async def storefront_faq(request: Request) -> Response:
     return await _render_info_page(request, "faq")
 
 
-@router.get("/size-guide", response_class=HTMLResponse, dependencies=[Depends(shopping_facade.load_header_counts), Depends(identity_facade.load_account_summary)])
+@router.get("/size-guide", response_class=HTMLResponse, dependencies=[Depends(catalog_facade.load_promo_bar), Depends(shopping_facade.load_header_counts), Depends(identity_facade.load_account_summary)])
 # UC-13 Xem trang giới thiệu, chính sách, FAQ, bảng size — trang Bảng size (specs/use-cases/catalog/UC-13-view-info-pages.md)
 async def storefront_size_guide(request: Request) -> Response:
     return await _render_info_page(request, "size-guide")

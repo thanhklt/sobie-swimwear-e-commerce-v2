@@ -17,6 +17,7 @@ sequenceDiagram
     participant DB as PostgreSQL
     participant Redis as Redis
     B->>R: create_registration_password() — POST /register/password
+    Note over R: catalog.facade.load_promo_bar(request, session_factory) — xem docs/sequence/catalog/_shared/load-promo-bar.md
     R->>RRg: _run_registration(request, options, browser, action)
     opt Origin không hợp lệ
         RRg-->>B: 403 origin_rejected()

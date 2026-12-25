@@ -3178,15 +3178,15 @@ WHERE o.order_status = 'DELIVERED';
 INSERT INTO catalog.collection
   (collection_name, collection_banner_image_url, collection_banner_description, collection_home_order_no)
 VALUES
-  ('Seaside Holidays', '/static/images/collections/seaside-holidays.webp',
+  ('Seaside Holidays', '/static/images/collections/home-seaside-holidays.jpg',
     'Đồ bơi kín đáo, chống nắng cho những ngày nghỉ dưỡng bên biển.', 1),
-  ('So Hot', '/static/images/collections/so-hot.jpg',
+  ('So Hot', '/static/images/collections/home-so-hot.jpg',
     'Bikini và monokini họa tiết caro rực rỡ cho mùa hè sôi động.', 2),
-  ('LANE', '/static/images/collections/lane.jpg',
+  ('LANE', '/static/images/collections/home-lane.jpg',
     'Đồ bơi tập luyện chuyên nghiệp, ôm gọn và bền màu trong hồ bơi.', 3),
-  ('Ocean', '/static/images/collections/ocean.jpg',
+  ('Ocean', '/static/images/collections/home-ocean.jpg',
     'Wetsuit giữ nhiệt cho lặn biển và chèo SUP ngày gió lạnh.', 4),
-  ('Sibling', '/static/images/collections/sibling.png',
+  ('Sibling', '/static/images/collections/home-sibling.jpg',
     'Đồ bơi cho bé và cả nhà cùng vui đùa dưới nước.', 5),
   ('Chubby', '/static/images/collections/chubby.png',
     'Thiết kế tôn dáng, thoải mái cho mọi vóc người.', NULL),
