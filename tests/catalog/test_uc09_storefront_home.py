@@ -30,7 +30,7 @@ HOME_HEADERS = {"Accept": "text/html"}
 SEARCH = "/products"
 SOLD_OUT_VARIANT = (("M", 300_000, 0),)
 STOCKED_VARIANT = (("M", 300_000, 5),)
-BANNER_IMAGE = "/static/images/collections/he-2026.jpg"
+BANNER_IMAGE = "https://images.sobie.test/sobie-collections/he-2026/trang-chu__pc.webp"
 
 
 @pytest.fixture
@@ -397,11 +397,13 @@ def test_uc09_ac26_only_selected_collections_have_banners(pr25, home_db, catalog
     key = pr25.sql("""
         INSERT INTO catalog.collection (collection_name, collection_banner_image_url, collection_home_order_no)
         VALUES ($1, $2, 1) RETURNING collection_key
-    """, banner, BANNER_IMAGE)[0][0]
+    """, banner, "https://images.sobie.test/sobie-collections/he-2026/he-2026.webp")[0][0]
     try:
         response = home_db.home()
         only, = response.context["home"].collections
         assert only.name == banner
+        visual = response.text.split('class="home-collection__visual"')[1].split("</picture>")[0]
+        assert '<source' not in visual and 'src="https://images.sobie.test/sobie-collections/he-2026/he-2026.webp"' in visual
         assert parse_qs(urlsplit(only.url).query) == {"collection": [banner]}
         assert not only.products and unselected not in response.text
         assert response.text.count('class="home-collection"') == 1
@@ -442,6 +444,8 @@ def test_uc09_ac37_zero_threshold_on_ticket_and_bar(home_db, monkeypatch):
 def test_uc09_ac45_gender_only(home_db):
     html = home_db.home().text
     tiles = html.split('id="danh-muc"')[1].split("</nav>")[0]
+    for slug in ("nu", "nam", "tre-em"):
+        assert f'/sobie-hinh-danh-muc/trang-chu-{slug}.webp"' in tiles
     for links in (re.findall(r'href="([^"]+)"', tiles), re.findall(r'href="([^"]+)" data-gender=', html)):
         assert [(urlsplit(url).path, parse_qs(unescape(urlsplit(url).query))) for url in links] == [
             (SEARCH, {"gender": [gender]}) for gender in ("Nữ", "Nam", "Trẻ em")
@@ -478,6 +482,9 @@ def test_uc09_ac56_banner_alt_only(home_db, selected_collection):
     selected_collection.add()
     block = home_db.home().text.split('class="home-collection__visual"')[1].split("</div>")[0]
     assert f'alt="{selected_collection.name}"' in block
+    assert f'src="{BANNER_IMAGE}"' in block
+    mobile = BANNER_IMAGE.replace("__pc.webp", "__mobile.webp")
+    assert f'<source media="(max-width: 760px)" srcset="{mobile}"' in block
     assert selected_collection.name not in re.sub("<[^>]+>", "", block) and "Mẫu hè" not in block
 
 

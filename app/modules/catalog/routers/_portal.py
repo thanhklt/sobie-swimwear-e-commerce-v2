@@ -2,6 +2,7 @@
 
 import logging
 from collections.abc import Awaitable, Callable
+from contextlib import aclosing
 from typing import Any, TypeVar
 from uuid import UUID
 
@@ -13,6 +14,7 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.datastructures import FormData
 from starlette.exceptions import HTTPException
+from starlette.formparsers import MultiPartException, MultiPartParser, parse_options_header
 
 from app.error.exceptions import SessionAccessError
 from app.error.handlers import request_validation_error
@@ -56,6 +58,21 @@ def _redirect(request: Request, destination: str) -> Response:
     return RedirectResponse(destination, status_code=303, headers=_STAFF_HEADERS)
 
 
+class _ImageFormParser(MultiPartParser):
+    # Giữ thêm một byte để service nhận ra tệp quá lớn và báo đúng tên tệp.
+    spool_max_size = schemas.MAX_IMAGE_BYTES + 1
+
+    def on_part_begin(self) -> None:
+        super().on_part_begin()
+        self._remaining = self.spool_max_size
+
+    def on_part_data(self, data: bytes, start: int, end: int) -> None:
+        if self._current_part.file is not None:
+            end = min(end, start + self._remaining)
+            self._remaining -= end - start
+        super().on_part_data(data, start, end)
+
+
 class _StaffRequest(Request):
     """Giữ lỗi phân tích form để trả đúng trang sau khi kiểm tra quyền, path và query."""
 
@@ -63,7 +80,14 @@ class _StaffRequest(Request):
 
     async def _get_form(self, **limits) -> FormData:
         try:
+            media_type, _ = parse_options_header(self.headers.get("content-type"))
+            if self._form is None and media_type == b"multipart/form-data":
+                async with aclosing(self.stream()) as stream:
+                    self._form = await _ImageFormParser(self.headers, stream, **limits).parse()
             return await super()._get_form(**limits)
+        except MultiPartException as exc:
+            self.form_error = HTTPException(400, exc.message)
+            return FormData()
         except HTTPException as exc:
             if exc.status_code != 400:
                 raise

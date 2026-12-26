@@ -13,7 +13,7 @@
 
 {% block storefront_content %}
   <section class="home-hero" aria-labelledby="home-title">
-    <img src="/static/images/home/hero-ocean.jpg" width="2000" height="820" alt="" fetchpriority="high">
+    <img src="{{ asset_url('sobie-metadata/trang-chu-hero.webp') }}" width="2000" height="820" alt="" fetchpriority="high">
     <div class="home-hero__content">
       <h1 id="home-title">Đồ bơi<br>thể thao<br>SOBIE</h1>
       {# [GD] Tạm mở danh sách sản phẩm trong khi chờ trang ưu đãi UC-43. #}
@@ -76,10 +76,10 @@
             <div class="home-collection__visual">
               <picture>
                 {% set image = banner.image_url %}
-                {% if image and image.startswith('/static/images/collections/home-') and image.endswith('.jpg') and '/' not in image.rsplit('home-', 1)[-1] %}
-                  <source media="(max-width: 760px)" srcset="{{ image[:-4] }}-m.jpg" width="1200" height="620">
+                {% if image and image.endswith('/trang-chu__pc.webp') %}
+                  <source media="(max-width: 760px)" srcset="{{ image.removesuffix('__pc.webp') }}__mobile.webp" width="1200" height="620">
                 {% endif %}
-                <img src="{{ image }}" alt="{{ banner.name }}" width="2000" height="540" loading="lazy">
+                <img src="{{ image }}" alt="{{ banner.name }}" width="2000" height="490" loading="lazy">
               </picture>
               {% if banner.products %}
                 <a class="store-button store-button--pill" href="{{ banner.url }}">Xem bộ sưu tập {{ icon("arrow") }}</a>

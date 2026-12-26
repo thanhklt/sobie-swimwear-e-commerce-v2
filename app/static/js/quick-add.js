@@ -67,14 +67,18 @@
   function setOpen(card, open) {
     card.toggleAttribute("data-open", open);
     card.querySelector("[data-quick-add-toggle]").setAttribute("aria-expanded", String(open));
+    if (open) card.querySelector("[data-quick-add-close]").focus({ preventScroll: true });
+  }
+
+  function closePanel(card) {
+    setOpen(card, false);
+    card.querySelector("[data-quick-add-toggle]").focus({ preventScroll: true });
   }
 
   document.addEventListener("keydown", event => {
-    const card = event.target.closest("[data-quick-add][data-open]");
-    if (card && event.key === "Escape") {
-      setOpen(card, false);
-      card.querySelector("[data-quick-add-toggle]").focus();
-    }
+    if (event.key !== "Escape") return;
+    const card = document.querySelector("[data-quick-add][data-open]");
+    if (card) closePanel(card);
   });
 
   document.addEventListener("click", event => {
@@ -83,6 +87,10 @@
       if (openCard !== card) setOpen(openCard, false);
     }
     if (!card) return;
+    if (event.target.closest("[data-quick-add-close]")) {
+      closePanel(card);
+      return;
+    }
     if (event.target.closest("[data-quick-add-toggle]")) {
       setOpen(card, !card.hasAttribute("data-open"));
       return;

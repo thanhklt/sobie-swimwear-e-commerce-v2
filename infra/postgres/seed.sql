@@ -121,8 +121,8 @@ INSERT INTO catalog.category (category_name, category_size_type) VALUES
   ('Khăn & áo choàng', 'FREE'),
   ('Mút ngực', 'FREE');
 INSERT INTO catalog.collection (collection_name, collection_banner_image_url, collection_banner_description) VALUES
-  ('Hè 2026', '/static/images/collections/he-2026.jpg', 'Đồ bơi cho kỳ nghỉ hè và những ngày bên làn nước.'),
-  ('Demo', '/static/images/collections/demo.jpg', 'Khám phá các thiết kế đồ bơi Sobie.');
+  ('Hè 2026', 'https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-collections/he-2026/he-2026.webp', 'Đồ bơi cho kỳ nghỉ hè và những ngày bên làn nước.'),
+  ('Demo', 'https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-collections/demo/demo.webp', 'Khám phá các thiết kế đồ bơi Sobie.');
 
 -- ---------------------------------------------------------------------
 -- inventory: nhà cung cấp
@@ -3178,19 +3178,19 @@ WHERE o.order_status = 'DELIVERED';
 INSERT INTO catalog.collection
   (collection_name, collection_banner_image_url, collection_banner_description, collection_home_order_no)
 VALUES
-  ('Seaside Holidays', '/static/images/collections/home-seaside-holidays.jpg',
+  ('Seaside Holidays', 'https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-collections/seaside-holidays/trang-chu__pc.webp',
     'Đồ bơi kín đáo, chống nắng cho những ngày nghỉ dưỡng bên biển.', 1),
-  ('So Hot', '/static/images/collections/home-so-hot.jpg',
+  ('So Hot', 'https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-collections/so-hot/trang-chu__pc.webp',
     'Bikini và monokini họa tiết caro rực rỡ cho mùa hè sôi động.', 2),
-  ('LANE', '/static/images/collections/home-lane.jpg',
+  ('LANE', 'https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-collections/lane/trang-chu__pc.webp',
     'Đồ bơi tập luyện chuyên nghiệp, ôm gọn và bền màu trong hồ bơi.', 3),
-  ('Ocean', '/static/images/collections/home-ocean.jpg',
+  ('Ocean', 'https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-collections/ocean/trang-chu__pc.webp',
     'Wetsuit giữ nhiệt cho lặn biển và chèo SUP ngày gió lạnh.', 4),
-  ('Sibling', '/static/images/collections/home-sibling.jpg',
+  ('Sibling', 'https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-collections/sibling/trang-chu__pc.webp',
     'Đồ bơi cho bé và cả nhà cùng vui đùa dưới nước.', 5),
-  ('Chubby', '/static/images/collections/chubby.png',
+  ('Chubby', 'https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-collections/chubby/chubby.webp',
     'Thiết kế tôn dáng, thoải mái cho mọi vóc người.', NULL),
-  ('Phụ kiện đi biển', '/static/images/collections/phu-kien-di-bien.png',
+  ('Phụ kiện đi biển', 'https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-collections/phu-kien-di-bien/phu-kien-di-bien.webp',
     'Kính bơi, nón bơi và phụ kiện cần có cho mỗi chuyến đi biển.', NULL);
 
 INSERT INTO catalog.product_collection (product_collection_product_key, product_collection_collection_key)

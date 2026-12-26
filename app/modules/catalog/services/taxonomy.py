@@ -1,15 +1,11 @@
-import asyncio
-import re
 from collections.abc import Callable
 from contextlib import asynccontextmanager
-from pathlib import Path
-from uuid import UUID, uuid4
+from uuid import UUID
 
-from fastapi import UploadFile
 from sqlalchemy.exc import IntegrityError
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.modules.catalog import cache, schemas
+from app.modules.catalog import cache, gallery_storage, schemas
 from app.modules.catalog._hard_code_value import SIZE_TYPE_LABELS, SIZE_TYPES
 from app.modules.catalog.errors import CatalogError
 from app.modules.catalog.repository import products as product_repository
@@ -18,10 +14,6 @@ from app.modules.catalog.repository import variants as variant_repository
 from app.modules.catalog.services import _common
 
 
-_BANNER_DIR = Path(__file__).resolve().parents[3] / "static" / "images" / "collections"
-_BANNER_PREFIX = "/static/images/collections/"
-_MAX_BANNER_BYTES = 5 * 1024 * 1024
-_BANNER_FILENAME = re.compile(r"[a-zA-Z0-9_-]+\.(?:jpe?g|png|webp)")
 _COLLECTION_PAGE_SIZE = 7
 
 
@@ -244,28 +236,35 @@ async def _taxonomy_write(
 ):
     _validate_taxonomy_name(body.name)
     image_url = None
-    if kind == "collections" and isinstance(body, schemas.CollectionForm) and body.banner_image:
-        image_url = await _store_banner(body.banner_image)
+    attempted: dict[str, str] = {}
     try:
+        if kind == "collections" and isinstance(body, schemas.CollectionForm) and body.banner_image:
+            images = await gallery_storage.validate_images([body.banner_image], banner=True)
+            image_url, = await gallery_storage.upload_images(
+                gallery_storage.slug(body.name), images, attempted, banner=True,
+            )
         async with _common._write_transaction(session_factory) as db:
             await taxonomy_repository.create_a_catalog_lock(db, f"catalog.name.{_common._TAXONOMY_TABLES[kind]}")
             yield db, image_url
     except BaseException:
-        await _unlink_banner(image_url)
+        for url, write_id in attempted.items():
+            await _remove_unused_banner(session_factory, url, write_id)
         raise
 
 
-async def _remove_unused_banner(session_factory: Callable[[], AsyncSession], image_url: str | None) -> None:
-    if not image_url or not image_url.startswith(_BANNER_PREFIX):
+async def _remove_unused_banner(
+    session_factory: Callable[[], AsyncSession], image_url: str | None, write_id: str | None = None,
+) -> None:
+    if not image_url or not gallery_storage.is_managed_url(image_url):
         return
     try:
         async with _common._read_session(session_factory) as db:
-            if await taxonomy_repository.read_a_collection_banner_exists(db, image_url):
+            if await product_repository.read_galleries_referenced_urls(db, [image_url]):
                 return
     except CatalogError:
         _common._logger.warning("Could not check references before removing a collection banner")
         return
-    await _unlink_banner(image_url)
+    await gallery_storage.delete_owned_image(image_url, write_id)
 
 
 # UC-17 Quản lý danh mục và bộ sưu tập — Bước 3–5, tạo danh mục rỗng hoặc tạo bộ sưu tập (specs/use-cases/catalog/UC-17-manage-taxonomy.md)
@@ -369,63 +368,6 @@ async def _move_category_products(
     names = await variant_repository.read_sizes_for_variants(db, product_keys=keys)
     _common._check_size_type(size_type, names, field="product_key")
     return await taxonomy_repository.update_products_category(db, category_key, keys)
-
-
-def _banner_extension(data: bytes) -> str:
-    if len(data) > _MAX_BANNER_BYTES:
-        raise CatalogError("Ảnh banner tối đa 5 MB")
-    if data.startswith(b"\xff\xd8\xff"):
-        return "jpg"
-    if data.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "png"
-    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
-        return "webp"
-    raise CatalogError("Ảnh banner phải là JPEG, PNG hoặc WebP")
-
-
-def _write_banner(path: Path, data: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    target = path.open("xb")
-    try:
-        with target:
-            target.write(data)
-    except OSError:
-        path.unlink(missing_ok=True)
-        raise
-
-
-async def _store_banner(upload: UploadFile) -> str:
-    data = await upload.read(_MAX_BANNER_BYTES + 1)
-    extension = _banner_extension(data)
-    filename = f"{uuid4()}.{extension}"
-    image_url = _BANNER_PREFIX + filename
-    write = asyncio.create_task(asyncio.to_thread(_write_banner, _BANNER_DIR / filename, data))
-    try:
-        await asyncio.shield(write)
-    except asyncio.CancelledError:
-        try:
-            await write
-        except OSError:
-            _common._logger.exception("Could not write collection banner")
-        else:
-            await _unlink_banner(image_url)
-        raise
-    except OSError:
-        _common._logger.exception("Could not write collection banner")
-        raise CatalogError("Không thể lưu ảnh banner, vui lòng thử lại", 503) from None
-    return image_url
-
-
-async def _unlink_banner(image_url: str | None) -> None:
-    if not image_url or not image_url.startswith(_BANNER_PREFIX):
-        return
-    filename = image_url.removeprefix(_BANNER_PREFIX)
-    if not _BANNER_FILENAME.fullmatch(filename):
-        return
-    try:
-        await asyncio.to_thread((_BANNER_DIR / filename).unlink, missing_ok=True)
-    except OSError:
-        _common._logger.exception("Could not remove collection banner %s", filename)
 
 
 def _validate_taxonomy_name(name: str) -> None:

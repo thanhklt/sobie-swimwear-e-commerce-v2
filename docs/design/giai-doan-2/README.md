@@ -144,7 +144,7 @@ Thêm dòng số tiền được giảm. UC-29 dùng cùng kiểu popup.
 
 ## Lưu ý khi làm code
 
-- Logo trong ảnh do AI vẽ lại. Khi làm dùng file logo trên R2. Bản trắng cho footer chưa có (TT-04).
+- Logo trong ảnh do AI vẽ lại. Khi làm dùng file logo trên R2. Footer dùng `sobie-metadata/logo-trang.webp`. Banner trang chủ trên R2 dùng cặp `trang-chu__pc.webp` và `trang-chu__mobile.webp`.
 - Footer trong ảnh 05, 09 đến 13 vẽ rút gọn hoặc khác chữ. Footer đúng là ảnh 03.
 - Nút "Thêm vào giỏ" ở ảnh 07 giữ các quy tắc hiện có của UC-12.
 - Ảnh sản phẩm, giá và tên trong ảnh là dữ liệu giả.
@@ -171,6 +171,6 @@ Thêm dòng số tiền được giảm. UC-29 dùng cùng kiểu popup.
 | [GD] | Ô nhận ưu đãi chỉ hiện thông báo, không lưu email | Có làm chức năng này không |
 | [GD] | Thanh ưu đãi chỉ chạy voucher trang chủ, chưa có khuyến mãi đơn hàng | Bổ sung theo UC-09 |
 | [GD] | Bảo hành và câu hỏi bơi luyện tập ghi "đang được cập nhật" | Nội dung chính thức (TT-02) |
-| [GD] | Logo trắng ở footer tô lại từ logo gốc | Có file chính thức không (TT-04) |
-| [GD] | 5 banner bộ sưu tập ghép từ ảnh có sẵn, kèm bản điện thoại `-m.jpg` | Dùng luôn hay thay ảnh chụp riêng |
+| [GD] | Bộ sưu tập không có mã, dùng slug tên bộ làm thư mục R2 | Xác nhận quy ước thư mục khi tải banner mới |
+| [GD] | Service và test AC-30 hiện cho đổi tên mà giữ ảnh cũ | Có bắt buộc thay ảnh khi đổi tên như UC-17 v28 không? |
 | [GD] | DB vẫn giới hạn 5 bộ sưu tập trên trang chủ | UC-09 AC-16 bỏ giới hạn, sửa khi làm UC-17 |

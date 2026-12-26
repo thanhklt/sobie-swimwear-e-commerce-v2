@@ -145,6 +145,7 @@
 .profile-email .store-icon { width: 13px; height: 13px; color: var(--profile-label); }
 .profile-empty { color: var(--store-muted); }
 
+.profile-form { max-width: 52rem; }
 .profile-form .profile-rows { padding-bottom: 16px; }
 .profile-form .profile-row { padding-block: 11px; }
 

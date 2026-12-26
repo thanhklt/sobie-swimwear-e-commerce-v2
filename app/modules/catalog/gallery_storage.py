@@ -1,11 +1,13 @@
-"""Kiểm tra ảnh sản phẩm và quản lý các object Gallery trên Cloudflare R2."""
+"""Kiểm tra ảnh sản phẩm, banner và quản lý object trên Cloudflare R2."""
 
 import asyncio
 import logging
 import re
+import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import lru_cache
+from io import BytesIO
 from os import SEEK_END
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -14,46 +16,55 @@ import boto3
 from botocore.config import Config as S3Config
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import UploadFile
-from PIL import Image
+from PIL import Image, ImageOps
 
 from app.config.settings import Config
 
 from .errors import CatalogError
+from .schemas import MAX_IMAGE_BYTES
 
 _logger = logging.getLogger(__name__)
-_MAX_IMAGE_BYTES = 5 * 1024 * 1024
-_FORMATS = {"JPEG": ("jpg", "image/jpeg"), "PNG": ("png", "image/png"), "WEBP": ("webp", "image/webp")}
-_OBJECT_KEY = re.compile(r"product-image/SP-[0-9]{4}/[0-9a-f]{32}\.(jpg|png|webp)")
+_FORMATS = ("JPEG", "PNG", "WEBP")
+_OBJECT_KEY = re.compile(
+    r"product-image/SP-[0-9]{4}/[0-9a-f]{32}\.(?:jpg|png|webp)"
+    r"|(?:sobie-products/SP-[0-9]{4}|sobie-collections/[a-z0-9-]{1,80})/[a-z0-9-]{1,87}\.webp"
+)
 _OWNER = "sobie-product-gallery"
 
 
 @dataclass(frozen=True)
 class GalleryImage:
-    upload: UploadFile
-    size: int
-    extension: str
-    content_type: str
+    filename: str
+    data: bytes
 
 
-def _inspect_image(upload: UploadFile) -> GalleryImage:
-    label = f"Ảnh {upload.filename}"
+def slug(value: str) -> str:
+    value = unicodedata.normalize("NFD", value.lower().replace("đ", "d"))
+    value = "".join(c for c in value if not unicodedata.combining(c))
+    return re.sub("[^a-z0-9]+", "-", value).strip("-")[:80].rstrip("-") or "anh"
+
+
+def _inspect_image(upload: UploadFile, banner: bool) -> GalleryImage:
+    label = "Ảnh banner" if banner else f"Ảnh {upload.filename}"
     file = upload.file
     size = file.seek(0, SEEK_END)
     file.seek(0)
-    if size > _MAX_IMAGE_BYTES:
-        raise CatalogError(f"{label} vượt quá 5 MB.")
+    if size > MAX_IMAGE_BYTES:
+        raise CatalogError("Ảnh banner tối đa 5 MB" if banner else f"{label} vượt quá 5 MB.")
     try:
-        with Image.open(file, formats=list(_FORMATS)) as image:
-            extension, content_type = _FORMATS[image.format]
-            image.load()
+        output = BytesIO()
+        with Image.open(file, formats=_FORMATS) as image:
+            oriented = ImageOps.exif_transpose(image)
+            oriented.convert("RGBA").save(output, format="WEBP", quality=86)
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        if banner:
+            raise CatalogError("Ảnh banner phải là JPEG, PNG hoặc WebP") from None
         raise CatalogError(f"{label} không phải ảnh JPEG, PNG hoặc WebP hợp lệ.") from None
-    file.seek(0)
-    return GalleryImage(upload, size, extension, content_type)
+    return GalleryImage(upload.filename or "", output.getvalue())
 
 
-async def validate_images(uploads: Iterable[UploadFile]) -> list[GalleryImage]:
-    return [await asyncio.to_thread(_inspect_image, upload) for upload in uploads]
+async def validate_images(uploads: Iterable[UploadFile], *, banner: bool = False) -> list[GalleryImage]:
+    return [await asyncio.to_thread(_inspect_image, upload, banner) for upload in uploads]
 
 
 @lru_cache(maxsize=1)
@@ -74,16 +85,17 @@ def _put_object(image: GalleryImage, key: str, write_id: str) -> None:
     _r2_client().put_object(
         Bucket=Config.R2_BUCKET,
         Key=key,
-        Body=image.upload.file,
-        ContentLength=image.size,
-        ContentType=image.content_type,
+        Body=BytesIO(image.data),
+        ContentLength=len(image.data),
+        ContentType="image/webp",
         IfNoneMatch="*",
         Metadata={"owner": _OWNER, "write-id": write_id},
     )
 
 
 async def upload_images(
-    product_id: str, images: list[GalleryImage], attempted: dict[str, str],
+    folder: str, images: list[GalleryImage], attempted: dict[str, str],
+    *, banner: bool = False,
 ) -> list[str]:
     if not images:
         return []
@@ -95,28 +107,44 @@ async def upload_images(
     if base.scheme != "https" or not base.hostname or base.username is not None or base.query or base.fragment:
         raise CatalogError("Chưa cấu hình URL công khai hợp lệ cho kho ảnh Cloudflare R2.", 503)
 
+    prefix = "sobie-collections" if banner else "sobie-products"
     urls = []
     for image in images:
-        key = f"product-image/{product_id}/{uuid4().hex}.{image.extension}"
-        url = f"{base_url}/{key}"
-        if len(url) > 500:
-            raise CatalogError("URL kho ảnh Cloudflare R2 vượt giới hạn lưu trữ.", 503)
-        write_id = uuid4().hex
-        attempted[url] = write_id
-        upload = asyncio.create_task(asyncio.to_thread(_put_object, image, key, write_id))
-        try:
-            await asyncio.shield(upload)
-        except asyncio.CancelledError:
-            # Giữ tệp mở đến khi SDK dừng đọc trước khi FormData đóng.
+        filename = re.split(r"[/\\]", image.filename)[-1]
+        stem = slug(filename.rsplit(".", 1)[0])
+        for attempt in range(6):
+            suffix = f"-{uuid4().hex[:6]}" if attempt else ""
+            key = f"{prefix}/{folder}/{stem}{suffix}.webp"
+            url = f"{base_url}/{key}"
+            if len(url) > 500:
+                raise CatalogError("URL kho ảnh Cloudflare R2 vượt giới hạn lưu trữ.", 503)
+            if url in attempted:
+                continue
+            write_id = uuid4().hex
+            attempted[url] = write_id
+            upload = asyncio.create_task(asyncio.to_thread(_put_object, image, key, write_id))
             try:
-                await upload
-            except (BotoCoreError, ClientError, CatalogError):
-                _logger.warning("Tải ảnh R2 bị gián đoạn tại %s", key)
-            raise
-        except (BotoCoreError, ClientError):
-            _logger.warning("Không thể tải ảnh Gallery lên R2 tại %s", key)
-            raise CatalogError(f"Không thể tải ảnh {image.upload.filename} lên R2, vui lòng thử lại.", 503) from None
-        urls.append(url)
+                await asyncio.shield(upload)
+            except asyncio.CancelledError:
+                # Chờ SDK hoàn tất trước khi service kiểm tra và dọn object.
+                try:
+                    await upload
+                except (BotoCoreError, ClientError, CatalogError):
+                    _logger.warning("Tải ảnh R2 bị gián đoạn tại %s", key)
+                raise
+            except (BotoCoreError, ClientError) as exc:
+                if isinstance(exc, ClientError) and (
+                    exc.response.get("Error", {}).get("Code") in {"412", "PreconditionFailed"}
+                    or exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode") == 412
+                ):
+                    del attempted[url]
+                    continue
+                _logger.warning("Không thể tải ảnh lên R2 tại %s", key)
+                raise CatalogError(f"Không thể tải ảnh {image.filename} lên R2, vui lòng thử lại.", 503) from None
+            urls.append(url)
+            break
+        else:
+            raise CatalogError("Không thể tạo tên ảnh duy nhất trên R2, vui lòng thử lại.", 503)
     return urls
 
 
@@ -144,4 +172,4 @@ async def delete_owned_image(url: str, write_id: str | None) -> None:
     try:
         await asyncio.to_thread(_delete_owned, url, write_id)
     except (BotoCoreError, ClientError, CatalogError):
-        _logger.warning("Không thể dọn ảnh Gallery trên R2 tại %s", url)
+        _logger.warning("Không thể dọn ảnh trên R2 tại %s", url)

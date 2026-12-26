@@ -70,7 +70,7 @@ Nguồn: plan [`docs/plans/storefront-customer-fixes.md`](plans/storefront-custo
 | C-Q5 | Khối bán chạy tối đa 4 sản phẩm để không vỡ bố cục; sửa BR dòng 26 (đang ghi 5). |
 | C-Q7 | Ảnh banner tải lên bằng ô chọn file của form HTML. |
 | C-Q6 | Bộ sưu tập chỉ là nhóm sản phẩm: sửa thông tin bộ sưu tập (kể cả đổi tên) không có ràng buộc; UC-17 E5 chỉ còn áp cho danh mục, giới tính, size. |
-| C-Q8 | Ảnh banner lưu local ở `app/static/images/collections/` và được commit; cột banner thêm thẳng vào `init.sql`, `seed.sql`. |
+| C-Q8 | **Đã thay thế ngày 26/12/2026 về nơi lưu ảnh.** Ảnh banner lưu local ở `app/static/images/collections/` và được commit; cột banner thêm thẳng vào `init.sql`, `seed.sql`. |
 | — | Không dùng migration: khi cần đổi DB thì sửa trực tiếp `infra/postgres/init.sql` và `seed.sql`. |
 | — | "Xóa bộ lọc" trên trang tìm kiếm về `/api/v1/catalog/search` không tham số (toàn bộ sản phẩm). |
 
@@ -225,7 +225,7 @@ Giả định chờ dev duyệt:
 | Bảo toàn sản phẩm | Nhân viên giữ lại sản phẩm và biến thể đã tạo. Portal sử dụng Ngừng bán để dừng bán và bảo toàn bản ghi, SKU, tồn kho, liên kết giao dịch. |
 | Giá bán theo size | Giá bán độc lập với giá nhập và giá vốn. Nhân viên có thể đặt hoặc sửa giá ở cả hai trạng thái sản phẩm, kể cả sau xác nhận nhập. Đơn đã đặt giữ đơn giá tại thời điểm đặt. |
 
-## 09/12/2026 — Tải ảnh sản phẩm lên Cloudflare R2 (UC-14)
+## 09/12/2026 — Tải ảnh sản phẩm lên Cloudflare R2 (UC-14) — quy tắc đặt tên và định dạng đã được thay thế ngày 26/12/2026
 
 | Quyết định | Nội dung |
 |---|---|
@@ -237,3 +237,13 @@ Giả định chờ dev duyệt:
 | Cấu hình | Backend dùng `R2_BUCKET`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID` và `R2_SECRET_ACCESS_KEY` để ghi ảnh. Storefront dùng URL tạo từ `R2_PUBLIC_BASE_URL`. |
 
 Hai endpoint `POST /api/v1/catalog/staff/products/new` và `POST /api/v1/catalog/staff/products/{product_key}/gallery` nhận tệp qua `multipart/form-data`. Quy tắc khóa Gallery sau xác nhận nhập và bảo vệ ảnh cuối của sản phẩm đang bán tiếp tục áp dụng.
+
+## 26/12/2026 — Ảnh storefront và ảnh tải lên Cloudflare R2
+
+Thay phần lưu banner của C-Q8 và quy tắc đường dẫn ngày 09/12/2026. Không ghi tệp ảnh tải lên vào thư mục ứng dụng.
+
+- UC-14 dùng `sobie-products/{product_id}/{ten-tep}.webp`. Giữ URL cũ và hỗ trợ dọn ảnh `product-image/SP-dddd/<32hex>.(jpg|png|webp)`.
+- UC-17 dùng `sobie-collections/{slug-ten-bo}/{ten-tep}.webp`. [GD] Bộ sưu tập không có mã nên dùng slug của tên bộ làm thư mục.
+- Slug lấy từ tên tệp bỏ đuôi, viết thường ASCII, bỏ dấu kể cả đ, thay nhóm ký tự ngoài a–z và 0–9 bằng dấu gạch nối, bỏ gạch nối hai đầu, tối đa 80 ký tự, rỗng dùng `anh`. Nếu trùng trong lần gửi hoặc R2 trả 412, thêm `-<6 hex>` ngẫu nhiên và thử lại tối đa 5 lần. Luôn ghi có điều kiện `IfNoneMatch="*"`.
+- Giải mã JPEG, PNG hoặc WebP tối đa 5 MB, xoay EXIF và chuyển WebP chất lượng 86 giữ alpha trong thread. Ghi `image/webp` kèm owner và write-id. Chỉ dọn object của ứng dụng khi xác minh hết tham chiếu, kiểm tra thêm write-id khi lưu thất bại.
+- Ảnh giao diện dùng `R2_PUBLIC_BASE_URL`. Banner `trang-chu__pc.webp` có bản `trang-chu__mobile.webp` cho màn hình đến 760px. Tên tải lên không sinh dấu gạch dưới kép. Giữ placeholder SVG local.

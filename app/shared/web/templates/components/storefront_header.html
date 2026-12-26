@@ -8,7 +8,7 @@
 {% set search_path = request.url_for('storefront_search').path %}
 {% macro logo() %}
   <a class="store-logo" href="{{ request.url_for('root').path }}" aria-label="Sobie – Trang chủ">
-    <img src="/static/images/brand/logo.png" alt="SOBIE" width="560" height="94">
+    <img src="{{ asset_url('sobie-metadata/logo.webp') }}" alt="SOBIE" width="560" height="94">
   </a>
 {% endmacro %}
 

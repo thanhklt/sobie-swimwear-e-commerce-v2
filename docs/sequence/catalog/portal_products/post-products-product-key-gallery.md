@@ -22,10 +22,11 @@ sequenceDiagram
     Note over Router: _employee() → require_roles(Role.EMPLOYEE). _CatalogStaffRoute: thiếu phiên 401, sai vai trò 403, khóa sai 400
     Router->>Router: _submit_editor(..., GalleryForm, partial(replace_gallery, ...), "gallery", repeated=gallery_key, order_no, upload_order_no)
     Router->>Helper: _submit(submission, request, GalleryForm, save, destination, page="portal/products/list", load=_workspace(...))
+    Note over Browser,Service: Multipart giữ tối đa 5 MB + 1 byte mỗi tệp trong RAM để phát hiện quá cỡ
     Helper->>Helper: submission.form_data(), chỉ nhận tệp gallery_image, từ chối image_url, GalleryForm.model_validate(values)
     Helper->>Service: replace_gallery(session_factory, product_key, body)
     Service->>Storage: validate_images(body.gallery_image)
-    Storage->>Storage: _inspect_image(upload) — tối đa 5 MB, JPEG/PNG/WebP
+    Storage->>Storage: _inspect_image(upload, False) — JPEG/PNG/WebP ≤ 5 MB, EXIF → WebP 86, giữ alpha
     Storage-->>Service: list[GalleryImage]
     rect rgb(235, 245, 255)
         Note over Service,DB: _gallery_transaction → _common._write_transaction(session_factory): session + transaction
@@ -56,7 +57,8 @@ sequenceDiagram
         end
         opt Có tệp mới
             Service->>Storage: upload_images(product_id, uploads, attempted)
-            Storage->>R2: _put_object(image, key, write_id) — PUT product-image/SP-xxxx/uuid.ext
+            Storage->>R2: _put_object(image, key, write_id) — PUT sobie-products/SP-xxxx/slug.webp, IfNoneMatch=*, owner và write-id
+            Note over Storage,R2: Trùng tên hoặc 412 → thêm 6 hex và thử lại tối đa 5 lần
             R2-->>Storage: OK hoặc lỗi (CatalogError 503)
             Storage-->>Service: list[url]
         end
@@ -71,7 +73,7 @@ sequenceDiagram
         Service->>Service: _remove_unused_gallery_images(session_factory, ảnh cũ bị bỏ)
         opt Có URL do kho quản lý bị bỏ
             Service->>ProductsRepo: read_galleries_referenced_urls(db, urls)
-            ProductsRepo->>DB: read_galleries_referenced_urls() — SELECT gallery_url
+            ProductsRepo->>DB: read_galleries_referenced_urls() — SELECT gallery_url và collection_banner_image_url
             DB-->>ProductsRepo: rows
             ProductsRepo-->>Service: set[str]
             loop URL không còn được tham chiếu

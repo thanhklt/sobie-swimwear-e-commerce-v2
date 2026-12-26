@@ -8,7 +8,12 @@
         {{ icon("plus") }}
       </button>
       <div class="quick-add__panel">
-        <p class="quick-add__title">Thêm nhanh vào giỏ hàng {{ icon("plus") }}</p>
+        <div class="quick-add__title">
+          <div>Thêm nhanh<span> vào giỏ hàng</span></div>
+          <button type="button" class="quick-add__close" data-quick-add-close aria-label="Đóng khung thêm nhanh">
+            {{ icon("close") }}
+          </button>
+        </div>
         <div class="quick-add__options">
           {% for option in product.quick_add %}
             <button type="button" class="quick-add__option{% if option.label is none %} quick-add__option--single{% endif %}"

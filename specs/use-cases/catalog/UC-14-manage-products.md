@@ -46,7 +46,7 @@ Nhân viên mở mục Sản phẩm trong portal quản trị.
    - Với mỗi size đã chọn, tạo một bản ghi `catalog.variant`: SKU `variant_id` sinh theo quy tắc `<mã SP>-<SIZE>` của UC-15, `variant_sell_price` là giá đã nhập cho size đó. Biến thể mới có tồn kho `variant_quantity = 0` và giá vốn `variant_cost_price = 0` theo DEFAULT cột, không tạo dòng tồn kho riêng (developer chốt 06/12/2026). SKU trùng hoặc vượt 60 ký tự thì rollback toàn bộ, không tạo sản phẩm, báo lỗi như UC-15 E4 [GD].
    - Lỗi kỹ thuật khi tạo biến thể: rollback toàn bộ, không lưu sản phẩm hay biến thể nào (AC-32).
    - Ghi `product_category_key` bắt buộc và kiểm tra size thuộc loại của danh mục trong cùng transaction với tạo sản phẩm và biến thể. Sản phẩm mới chưa thuộc bộ sưu tập.
-   - Sau khi có mã sản phẩm, tải các ảnh hợp lệ lên Cloudflare R2. Lưu URL công khai vào `catalog.gallery.gallery_url` với `gallery_order_no` đánh số liên tục từ 1 theo thứ tự gửi tệp.
+   - Xoay theo EXIF, chuyển ảnh hợp lệ thành WebP (quality 86, giữ alpha). Sau khi có mã sản phẩm, tải lên Cloudflare R2 tại `sobie-products/{product_id}/{ten-tep}.webp`. Slug lấy từ tên tệp bỏ đuôi, viết thường ASCII, bỏ dấu kể cả đ, thay nhóm ký tự ngoài a–z và 0–9 bằng dấu gạch nối, bỏ gạch nối hai đầu, tối đa 80 ký tự, rỗng dùng `anh`. Nếu trùng trong lần gửi hoặc R2 trả 412, thêm `-<6 hex>` ngẫu nhiên và thử lại tối đa 5 lần. Luôn ghi có điều kiện `IfNoneMatch="*"`. Lưu URL công khai vào `catalog.gallery.gallery_url` với `gallery_order_no` đánh số liên tục từ 1 theo thứ tự gửi tệp.
 6. Hệ thống commit Database Transaction thành công, hiển thị thông báo "Thêm sản phẩm thành công" và chuyển đến màn hình chi tiết sản phẩm vừa tạo.
 7. Nhân viên tiếp tục cấu hình sản phẩm:
    - Bổ sung ảnh gallery nếu chưa có (Alternative Flow 2d).
@@ -345,7 +345,7 @@ And: hệ thống báo lỗi và yêu cầu thử lại
 ### AC-33: Tải nhiều ảnh khi tạo sản phẩm
 Given: Nhân viên tạo sản phẩm với tệp JPEG, PNG hoặc WebP hợp lệ
 When: Nhân viên sắp xếp bộ ảnh trong danh sách xem trước rồi gửi biểu mẫu tạo sản phẩm
-Then: URL ảnh có mẫu `/product-image/{product_id}/{uuid.uuid4().hex}.{định_dạng}` trên R2. Ảnh được lưu đúng thứ tự trong danh sách xem trước. Ảnh đầu là ảnh đại diện và có thể đọc từ storefront. Tạo sản phẩm với bộ ảnh trống cũng thành công.
+Then: URL ảnh có mẫu `/sobie-products/{product_id}/{ten-tep}.webp` trên R2. Các ảnh trùng tên có URL riêng, không ghi đè ảnh có sẵn. Ảnh được lưu đúng thứ tự trong danh sách xem trước. Ảnh đầu là ảnh đại diện và có thể đọc từ storefront. Tạo sản phẩm với bộ ảnh trống cũng thành công.
 
 ### AC-34: Thêm ảnh vào bộ ảnh đã có
 Given: sản phẩm có ảnh cũ kèm URL đã lưu
@@ -469,3 +469,4 @@ Then: sau commit, SP-0001 có mô tả mới và `product_total_score_review` v�
 - v24 (2026-12-10): Bắt buộc giá ban đầu theo size và cho sắp xếp bộ ảnh trước khi lưu. Cập nhật AC-1, AC-3, AC-21, AC-33, AC-34, AC-37 và thêm AC-38.
 - v25 (2026-12-10): Bỏ E8 và AC-24 vì UC-15 yêu cầu giá cho biến thể mới. Sửa giá theo size trong khung biến thể.
 - v26 (2026-12-25): Theo BR-008 và BR-011, cập nhật tác động của Ngừng bán lên trang chủ và quy định cập nhật điểm trung bình. Sửa AC-10, AC-26 và thêm AC-39.
+- v27 (2026-12-26): Chuẩn hóa ảnh mới thành WebP, dùng slug tên tệp theo mã sản phẩm và cập nhật AC-33. Giữ URL ảnh cũ.

@@ -1,6 +1,6 @@
 /* Thanh toán */
 .co-page {
-  width: min(1200px, calc(100% - 2 * var(--store-gutter)));
+  width: min(var(--store-max), calc(100% - 2 * var(--store-gutter)));
   margin: 32px auto 56px;
 }
 .co-page, .orders-page { overflow-wrap: anywhere; }

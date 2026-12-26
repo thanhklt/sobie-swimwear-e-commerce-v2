@@ -2,8 +2,8 @@
   position: relative;
   display: flex;
   align-items: center;
-  height: min(41vw, 620px);
-  padding-left: 6%;
+  height: min(40vw, 720px);
+  padding-left: max(6.4%, (100% - var(--store-max)) / 2 + 4.3%);
   color: white;
 }
 .home-hero img, .home-category img {
@@ -25,7 +25,7 @@
 .home-hero__content {
   z-index: 1;
   position: relative;
-  font-size: min(7vw, 106px);
+  font-size: min(6.4vw, 108px);
 }
 .home-hero h1 {
   font: italic 800 1em/.99 var(--store-display);
@@ -42,18 +42,24 @@
 .home-sections, #bo-suu-tap {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: clamp(20px, 3vw, 40px);
+  gap: var(--section-gap);
 }
-.home-sections { padding-block: clamp(20px, 3vw, 40px) 5vw; }
+.home-sections {
+  --section-gap: clamp(18px, 2.1vw, 30px);
+  --tile-gap: clamp(10px, 1.53vw, 22px);
+  padding-block: var(--section-gap);
+}
+.home-sections .store-heading { font-size: clamp(1.5rem, 3.2vw, 2.875rem); }
 .home-categories, .home-coupons {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(10px, 1.25vw, 16px);
+  gap: var(--tile-gap);
 }
 .home-coupon {
-  padding: 12px 20px;
-  gap: 10px;
-  font-size: clamp(.75rem, 1.55vw, 1.15rem);
+  min-height: clamp(90px, 8.7vw, 125px);
+  padding: 8px clamp(20px, 2vw, 30px);
+  gap: clamp(8px, 1.4vw, 20px);
+  font-size: clamp(.75rem, 1.5vw, 1.375rem);
 }
 .home-coupon > div {
   display: flex;
@@ -61,17 +67,24 @@
   justify-content: center;
   min-width: 0;
   padding-right: 6px;
-  font-style: italic;
-  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
-.home-coupon strong { font-weight: 800; font-size: 1.8em; user-select: text; overflow-wrap: anywhere; }
-.home-coupon p { font-size: 1.55em; }
+.home-coupon strong { font-size: max(.75rem, .75em); user-select: text; }
+.home-coupon p { font-size: 1.94em; font-style: italic; font-weight: 800; }
 .home-coupon small { font-size: 1em; font-weight: 600; }
-.home-coupon button { align-self: center; padding: .6em; min-height: 42px; }
+.home-coupon button {
+  flex: none;
+  align-self: center;
+  padding: .55em .85em;
+  font-size: max(.75rem, .9em);
+  min-height: 40px;
+  border-radius: 10px;
+}
 .home-coupon button:focus-visible { outline-color: var(--store-navy); }
 .home-category {
   position: relative;
-  aspect-ratio: 1.2;
+  aspect-ratio: 1.41;
   overflow: hidden;
   border-radius: 14px;
 }
@@ -84,9 +97,10 @@
   padding: 15% 5% 5%;
   background: linear-gradient(transparent, #001328bf);
   color: white;
-  font: italic 800 min(2.8vw, 2.2rem)/1.2 var(--store-display);
+  font: 700 min(2.1vw, 1.875rem)/1.2 var(--store-display);
   letter-spacing: -.03em;
 }
+.home-category .store-icon { width: 1em; height: 1em; }
 .home-products__heading, .home-products__heading a {
   display: flex;
   justify-content: space-between;
@@ -98,11 +112,10 @@
 .home-products__heading a:hover, .home-questions a { text-decoration: underline; }
 .home-products__rail { position: relative; }
 .home-products__track {
-  --gap: clamp(8px, 1vw, 14px);
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: calc((100% - 4 * var(--gap)) / 5);
-  gap: var(--gap);
+  grid-auto-columns: calc((100% - 4 * var(--tile-gap)) / 5);
+  gap: var(--tile-gap);
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
@@ -131,28 +144,73 @@
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 2000 / 540;
+  aspect-ratio: 2000 / 490;
   object-fit: cover;
   object-position: left;
   border-radius: 14px;
 }
 .home-collection__visual a {
   position: absolute;
-  left: 4%;
-  bottom: 8%;
+  left: 4.9%;
+  bottom: 12%;
   font-size: min(1.85vw, 1.35rem);
 }
 .home-collection__grid {
-  margin-top: 14px;
+  margin-top: clamp(10px, 1.4vw, 20px);
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
+}
+.home-products__track .home-card { --card-ratio: calc(1 / 1.05); }
+.home-collection__grid .home-card { --card-ratio: 1.55; }
+.home-sections .home-card .home-card__media img {
+  width: auto;
+  margin-inline: auto;
+  object-fit: contain;
+  mask-image: linear-gradient(to right, transparent, black 8% 92%, transparent);
+}
+.home-sections .home-card__body {
+  background: #fafafb;
+  border-radius: 0 0 11px 11px;
+  padding: 9px 12px;
+  font-size: clamp(.85rem, 1.25vw, 1.125rem);
+}
+.home-sections .home-card h3 { font-weight: 600; }
+.home-sections .home-card__price {
+  margin: 4px 0 0;
+  min-height: 36px;
+  line-height: 1.25;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 .25em;
+}
+.home-sections .home-card:has(.quick-add) .home-card__price { padding-right: 42px; }
+.home-sections .home-card__bottom { min-height: 0; }
+.home-sections .home-card__rating {
+  position: absolute;
+  top: calc(100cqw / var(--card-ratio) - 34px);
+  left: 6px;
+  background: #ffffffe6;
+  padding: 0 6px;
+  font-size: .875rem;
+  border-radius: 8px;
+}
+@container (max-width: 210px) {
+  .home-sections .home-card__body { padding: 7px; }
+  .home-sections .home-card__price { min-height: 0; }
+  .home-sections .home-card:has(.quick-add) .home-card__price { padding-right: 0; }
+  .home-sections .quick-add[data-open] .quick-add__toggle { visibility: hidden; }
+  .home-sections .quick-add .quick-add__toggle {
+    top: calc(100cqw / var(--card-ratio) - 42px);
+    right: 6px;
+  }
 }
 .home-benefits {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   list-style: none;
   margin: 0;
-  padding: 0 0 2em;
+  padding: 0 0 1em;
   border-bottom: 1px solid var(--store-line);
   font-size: min(1.48vw, 1.1rem);
 }
@@ -165,22 +223,20 @@
 .home-benefits li + li { border-left: 1px solid var(--store-line); }
 .home-benefits strong { display: block; }
 .home-benefits .store-icon { color: #005d88; width: 2.4em; height: 2.4em; }
-.home-questions { width: 100%; max-width: none; }
-.home-questions summary { padding: 1.15em .6em; font-size: clamp(1rem, 2vw, 1.4rem); }
+.home-questions { width: 100%; max-width: none; padding-top: 0; }
+.home-questions summary { padding: .5em .6em; font-size: clamp(1rem, 1.45vw, 1.3rem); }
 .home-questions details:first-of-type { border-top: none; }
 
 @media (max-width: 760px) {
-  .home-hero { height: 73vw; }
+  .home-hero { height: 73vw; padding-left: 6%; }
   .home-hero img { object-position: 68% center; }
   .home-hero__content { font-size: 10vw; }
   .home-hero a { font-size: 3.7vw; }
   .home-categories, .home-coupons { grid-template-columns: minmax(0, 1fr); }
   .home-category { aspect-ratio: 1.9; }
   .home-category span { font-size: 6vw; }
-  .home-coupon { font-size: 1rem; gap: 16px; }
-  .home-coupon button { padding-inline: 1em; }
-  .home-products__heading h2 { font-size: 6.2vw; }
-  .home-products__track { grid-auto-columns: calc((100% - 2 * var(--gap)) / 2.5); }
+  .home-coupon { font-size: clamp(.875rem, 4vw, 1rem); gap: 12px; }
+  .home-products__track { grid-auto-columns: calc((100% - var(--tile-gap)) / 2); }
   .home-collection__grid, .home-benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-collection__visual img { aspect-ratio: 1200 / 620; }
   .home-collection__visual a { bottom: 5%; font-size: 3.3vw; padding: .35em .75em; }

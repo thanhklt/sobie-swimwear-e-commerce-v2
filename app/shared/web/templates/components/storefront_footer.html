@@ -13,8 +13,8 @@
 <footer class="store-footer" role="contentinfo">
   <div class="store-wrap store-footer__layout">
     <div class="store-footer__brand">
-      <a href="{{ request.url_for('root').path }}" aria-label="Sobie – Trang chủ"><img src="/static/images/brand/logo-white.png" alt="SOBIE" width="190"></a>
-      <p>Thương hiệu đồ bơi thể thao Việt Nam.</p>
+      <a href="{{ request.url_for('root').path }}" aria-label="Sobie – Trang chủ"><img src="{{ asset_url('sobie-metadata/logo-trang.webp') }}" alt="SOBIE" width="190"></a>
+      <p>Thương hiệu đồ bơi thể thao Việt Nam, đồng hành cùng bạn chinh phục làn nước với sự thoải mái, bền bỉ và phong cách hiện đại.</p>
       {{ page_link(about_path, "Giới thiệu") }}
       <div class="store-social">
         {% for name, url in [('Facebook', store.facebook_url), ('Instagram', store.instagram_url)] %}
@@ -41,6 +41,7 @@
     </nav>
     <div>
       <h2>Nhận ưu đãi từ SOBIE</h2>
+      <p>Đăng ký để nhận thông tin bộ sưu tập mới, ưu đãi độc quyền và bí quyết bơi lội.</p>
       <form class="store-newsletter">
         <input type="email" aria-label="Email nhận ưu đãi" placeholder="Nhập email của bạn" required>
         <button type="submit" aria-label="Nhận ưu đãi">{{ icon("chevron") }}</button>

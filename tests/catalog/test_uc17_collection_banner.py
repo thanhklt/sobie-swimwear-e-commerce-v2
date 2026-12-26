@@ -1,11 +1,13 @@
 import re
-from pathlib import Path
+from io import BytesIO
+from tempfile import SpooledTemporaryFile
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from urllib.parse import parse_qs, urlencode, urlsplit
 from uuid import uuid4
 
 import pytest
+from PIL import Image
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import select
 
@@ -15,15 +17,31 @@ from app.modules.catalog.services import taxonomy as service
 
 COLLECTIONS = "/portal/catalog/taxonomy/collections"
 HOME_ORDER = f"{COLLECTIONS}/home-order"
-PNG = b"\x89PNG\r\n\x1a\n" + b"test banner"
-JPEG = b"\xff\xd8\xff" + b"replacement banner"
+
+
+def _image(fmt, color):
+    data = BytesIO()
+    Image.new("RGB", (4, 3), color).save(data, format=fmt)
+    return data.getvalue()
+
+
+PNG = _image("PNG", "white")
+JPEG = _image("JPEG", "black")
+
+
+def _pixels(r2, key):
+    with Image.open(BytesIO(r2.objects[key][0])) as image:
+        assert image.format == "WEBP" and image.size == (4, 3)
+        return image.convert("RGB").tobytes()
 
 
 # UC-17 AC-3: Chuẩn hóa khoảng trắng đầu/cuối và gom khoảng trắng nội bộ
 # UC-17 AC-5: Thêm bộ sưu tập thành công
 # UC-17 AC-29: Tạo, thay và giữ ảnh banner bộ sưu tập
-def test_uc17_ac3_ac5_ac29_collection_banner_create_edit(pr25, monkeypatch, tmp_path):
-    monkeypatch.setattr(service, "_BANNER_DIR", tmp_path)
+@pytest.mark.parametrize("format_name", ["JPEG", "WEBP"])
+def test_uc17_ac3_ac5_ac29_collection_banner_create_edit(pr25, monkeypatch, r2, format_name):
+    replacement = JPEG if format_name == "JPEG" else _image("WEBP", "black").ljust(5 * 1024 * 1024, b"x")
+    monkeypatch.setattr(SpooledTemporaryFile, "rollover", lambda self: pytest.fail("Banner ghi xuống đĩa"))
     suffix = uuid4().hex
     name = f"Banner {suffix}"
     client = pr25.staff_client()
@@ -38,8 +56,9 @@ def test_uc17_ac3_ac5_ac29_collection_banner_create_edit(pr25, monkeypatch, tmp_
         FROM catalog.collection WHERE collection_name = $1
     """, name)[0]
     try:
-        first = tmp_path / Path(image_url).name
-        assert first.suffix == ".png" and first.read_bytes() == PNG
+        first = f"sobie-collections/banner-{suffix}/banner.webp"
+        assert image_url == f"{r2.base}/{first}"
+        assert _pixels(r2, first) == bytes([255]) * 36
         assert description == "Mô tả mùa hè"
         destination = urlsplit(response.headers["location"])
         assert destination.path == COLLECTIONS
@@ -57,16 +76,17 @@ def test_uc17_ac3_ac5_ac29_collection_banner_create_edit(pr25, monkeypatch, tmp_
             rejected = client.post(edit_url, headers=pr25.origin, data={"name": name},
                                    files={"banner_image": ("test.jpg", invalid, "image/jpeg")})
             assert rejected.status_code == 400
-            assert first.is_file()
+            assert first in r2.objects
 
         assert client.post(
             edit_url, headers=pr25.origin, data={"name": name},
-            files={"banner_image": ("replacement", JPEG, "application/octet-stream")},
+            files={"banner_image": ("replacement", replacement, "application/octet-stream")},
         ).status_code == 303
         second_url = pr25.sql("SELECT collection_banner_image_url FROM catalog.collection WHERE collection_key = $1",
                               key)[0][0]
-        second = tmp_path / Path(second_url).name
-        assert not first.exists() and second.read_bytes() == JPEG
+        second = f"sobie-collections/banner-{suffix}/replacement.webp"
+        assert second_url == f"{r2.base}/{second}"
+        assert first not in r2.objects and _pixels(r2, second) == bytes(36)
 
         assert client.post(
             edit_url, headers=pr25.origin, data={"name": name, "banner_description": "Mô tả mới\nDòng thứ hai"},
@@ -78,7 +98,7 @@ def test_uc17_ac3_ac5_ac29_collection_banner_create_edit(pr25, monkeypatch, tmp_
         assert tuple(saved) == (second_url, "Mô tả mới\nDòng thứ hai")
         edited = client.get(COLLECTIONS, params={"collection_key": key})
         assert '>Mô tả mới\nDòng thứ hai</textarea>' in edited.text
-        assert second.read_bytes() == JPEG
+        assert _pixels(r2, second) == bytes(36)
         assert 'name="remove_banner"' not in page.text
     finally:
         pr25.sql("DELETE FROM catalog.collection WHERE collection_key = $1", key)
@@ -87,12 +107,12 @@ def test_uc17_ac3_ac5_ac29_collection_banner_create_edit(pr25, monkeypatch, tmp_
 # UC-17 AC-17: Xóa mục chưa được sử dụng
 # UC-17 AC-29: Tạo, thay và giữ ảnh banner bộ sưu tập
 def test_uc17_ac17_ac29_deletes_empty_collection_and_keeps_shared_banner_until_last_reference(
-    pr25, monkeypatch, tmp_path,
+    pr25, monkeypatch, r2,
 ):
-    monkeypatch.setattr(service, "_BANNER_DIR", tmp_path)
-    banner = tmp_path / f"{uuid4()}.png"
-    banner.write_bytes(PNG)
-    image = f"/static/images/collections/{banner.name}"
+    banner = "sobie-collections/thu/banner.webp"
+    data = _image("WEBP", "white")
+    r2.objects[banner] = (data, "image/webp", {"owner": "sobie-product-gallery"})
+    image = f"{r2.base}/{banner}"
     suffix = uuid4().hex
     names = [f"{label} {suffix}" for label in ("Thu", "Đông")]
     keys = [pr25.sql("""
@@ -112,9 +132,9 @@ def test_uc17_ac17_ac29_deletes_empty_collection_and_keeps_shared_banner_until_l
             assert names[index] not in updated.text
             if index == 0:
                 assert names[1] in updated.text
-                assert banner.read_bytes() == PNG
+                assert r2.objects[banner][0] == data
             else:
-                assert not banner.exists()
+                assert banner not in r2.objects
     finally:
         pr25.sql("DELETE FROM catalog.collection WHERE collection_key = ANY($1::uuid[])", keys)
 
@@ -170,8 +190,7 @@ def test_uc17_ac54_collection_creation_popup(pr25):
 
 # UC-17 AC-55: Tạo bộ sưu tập cùng sản phẩm, hoặc bộ rỗng
 @pytest.mark.parametrize("with_products", [False, True])
-def test_uc17_ac55_creates_collection_with_products(pr25, monkeypatch, tmp_path, with_products):
-    monkeypatch.setattr(service, "_BANNER_DIR", tmp_path)
+def test_uc17_ac55_creates_collection_with_products(pr25, monkeypatch, r2, with_products):
     first, second = pr25.product(), pr25.product(status="INACTIVE")
     name = f"Popup collection {uuid4().hex}"
     delete = AsyncMock()
@@ -189,7 +208,7 @@ def test_uc17_ac55_creates_collection_with_products(pr25, monkeypatch, tmp_path,
         assert destination.path == COLLECTIONS and parse_qs(destination.query)["collection_key"] == [str(key)]
         members = {row[0] for row in pr25.sql("SELECT product_collection_product_key FROM catalog.product_collection WHERE product_collection_collection_key = $1", key)}
         assert members == ({first.key, second.key} if with_products else set())
-        assert (tmp_path / Path(image).name).read_bytes() == PNG
+        assert _pixels(r2, image.removeprefix(r2.base + "/")) == bytes([255]) * 36
         assert description == "Bộ sưu tập mới" and home_order is None
         current = pr25.sql("SELECT product_key, product_category_key FROM catalog.product WHERE product_key = ANY($1::uuid[]) ORDER BY product_key", [first.key, second.key])
         assert current == previous
@@ -201,10 +220,9 @@ def test_uc17_ac55_creates_collection_with_products(pr25, monkeypatch, tmp_path,
 
 # UC-17 AC-56: Lỗi liên kết rollback bộ sưu tập và dọn banner mới
 @pytest.mark.parametrize("missing_product", [False, True])
-def test_uc17_ac56_rolls_back_collection_and_banner(pr25, monkeypatch, tmp_path, missing_product):
+def test_uc17_ac56_rolls_back_collection_and_banner(pr25, monkeypatch, r2, missing_product):
     from app.modules.catalog.repository import taxonomy as catalog_repository
 
-    monkeypatch.setattr(service, "_BANNER_DIR", tmp_path)
     product = pr25.product()
     name = f"Rollback collection {uuid4().hex}"
     delete = AsyncMock()
@@ -224,7 +242,7 @@ def test_uc17_ac56_rolls_back_collection_and_banner(pr25, monkeypatch, tmp_path,
     )
     assert response.status_code == (404 if missing_product else 503)
     assert not pr25.sql("SELECT collection_key FROM catalog.collection WHERE collection_name = $1", name)
-    assert not list(tmp_path.iterdir())
+    assert not r2.objects
     assert 'data-reopen="true"' in response.text
     assert '>Mô tả giữ lại</textarea>' in response.text
     assert f'value="{product.key}" aria-label="Chọn {product.id}" checked' in response.text
@@ -233,13 +251,12 @@ def test_uc17_ac56_rolls_back_collection_and_banner(pr25, monkeypatch, tmp_path,
 
 # UC-17 AC-56: Lỗi tên/ảnh giữ dữ liệu popup, không lưu tệp mới
 @pytest.mark.parametrize("invalid", ["missing_banner", "invalid_banner", "duplicate_name"])
-def test_uc17_ac56_collection_errors_keep_selection(pr25, monkeypatch, tmp_path, invalid):
-    monkeypatch.setattr(service, "_BANNER_DIR", tmp_path)
+def test_uc17_ac56_collection_errors_keep_selection(pr25, monkeypatch, r2, invalid):
     product = pr25.product()
     name = f"Collection error {uuid4().hex}"
     existing = None
     if invalid == "duplicate_name":
-        existing = pr25.sql("INSERT INTO catalog.collection (collection_name, collection_banner_image_url) VALUES ($1, '/static/images/collections/demo.jpg') RETURNING collection_key", name)[0][0]
+        existing = pr25.sql("INSERT INTO catalog.collection (collection_name, collection_banner_image_url) VALUES ($1, 'https://images.sobie.test/sobie-collections/demo/demo.webp') RETURNING collection_key", name)[0][0]
     try:
         files = {} if invalid == "missing_banner" else {"banner_image": ("banner.png", b"invalid image" if invalid == "invalid_banner" else PNG, "image/png")}
         response = pr25.staff_client().post(COLLECTIONS, headers=pr25.origin, data={"name": name, "banner_description": "Giữ mô tả", "product_key": [str(product.key)]}, files=files)
@@ -247,7 +264,7 @@ def test_uc17_ac56_collection_errors_keep_selection(pr25, monkeypatch, tmp_path,
         assert 'data-reopen="true"' in response.text
         assert f'value="{name}"' in response.text and '>Giữ mô tả</textarea>' in response.text
         assert f'value="{product.key}" aria-label="Chọn {product.id}" checked' in response.text
-        assert not list(tmp_path.iterdir())
+        assert not r2.objects
         assert pr25.sql("SELECT count(*) FROM catalog.collection WHERE collection_name = $1", name)[0][0] == (1 if existing else 0)
     finally:
         if existing:
@@ -263,7 +280,7 @@ def collection_keys(pr25, empty_home_collection_slots):
                 INSERT INTO catalog.collection (
                     collection_name, collection_banner_image_url, collection_home_order_no
                 ) VALUES ($1, $2, $3) RETURNING collection_key
-            """, f"Bộ sưu tập {uuid4().hex}", "/static/images/collections/he-2026.jpg",
+            """, f"Bộ sưu tập {uuid4().hex}", "https://images.sobie.test/sobie-collections/he-2026/he-2026.webp",
                 index + 1 if index < 5 else None)[0][0]
             keys.append(key)
         yield keys
@@ -348,15 +365,14 @@ def test_uc17_ac34_saves_replacement_in_the_same_home_position(pr25, collection_
 
 # UC-17 AC-66: Giữ bộ hợp lệ và cập nhật hai khung sau khi ghi
 @pytest.mark.parametrize("conflicting", [False, True])
-def test_uc17_ac66_opens_new_collection_on_its_left_page(pr25, monkeypatch, tmp_path, conflicting):
-    monkeypatch.setattr(service, "_BANNER_DIR", tmp_path)
+def test_uc17_ac66_opens_new_collection_on_its_left_page(pr25, monkeypatch, r2, conflicting):
     suffix = uuid4().hex
     names = [f"{letter} {suffix}" for letter in "ABCDEFGH"]
     name = f"ZZ {uuid4().hex if conflicting else suffix}"
     try:
         keys = [pr25.sql("""
             INSERT INTO catalog.collection (collection_name, collection_banner_image_url)
-            VALUES ($1, '/static/images/collections/he-2026.jpg') RETURNING collection_key
+            VALUES ($1, 'https://images.sobie.test/sobie-collections/he-2026/he-2026.webp') RETURNING collection_key
         """, item)[0][0] for item in names]
         filters = {
             "q": suffix, "availability": "with_products" if conflicting else "empty",

@@ -13,7 +13,9 @@ sequenceDiagram
     participant Cache as catalog.cache
     participant DB as PostgreSQL
     participant Redis
-    participant Disk as Ổ đĩa static/images/collections
+    participant Images as catalog.repository.products
+    participant Storage as catalog.gallery_storage
+    participant R2 as Cloudflare R2
 
     Browser->>Router: staff_taxonomy_delete() — POST /portal/catalog/taxonomy/{kind}/{key}/delete
     Note over Router: _employee → require_roles(Role.EMPLOYEE). _CatalogStaffRoute: thiếu phiên 401, sai vai trò 403, kind sai 404, key sai 400
@@ -44,13 +46,14 @@ sequenceDiagram
     Service->>Cache: invalidate(TAXA, PRODUCTS)
     Cache->>Redis: invalidate() — DEL catalog:taxa catalog:products
     Service->>Service: _remove_unused_banner(session_factory, unused_image)
-    opt Ảnh banner nằm dưới /static/images/collections/
+    opt Ảnh banner thuộc đường dẫn R2 được quản lý
         Service->>Common: _read_session(session_factory)
-        Service->>Repo: read_a_collection_banner_exists(db, image_url)
-        Repo->>DB: read_a_collection_banner_exists() — SELECT collection theo banner URL
-        Repo-->>Service: bool
+        Service->>Images: read_galleries_referenced_urls(db, [image_url]) trong session mới
+        Images->>DB: SELECT gallery_url và collection_banner_image_url
+        Images-->>Service: set[str]
         opt Không còn tham chiếu
-            Service->>Disk: _unlink_banner(image_url) — unlink tệp
+            Service->>Storage: delete_owned_image(image_url, None)
+            Storage->>R2: HEAD rồi DELETE nếu đúng owner
         end
     end
     Service-->>RouterCommon: None

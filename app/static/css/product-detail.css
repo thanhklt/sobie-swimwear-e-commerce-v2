@@ -64,6 +64,10 @@
   height: 100%;
   object-fit: contain;
 }
+.photo img {
+  filter: brightness(1.055);
+  mix-blend-mode: multiply;
+}
 .photo-nav, .photo-count {
   position: absolute;
   background: var(--store-paper);

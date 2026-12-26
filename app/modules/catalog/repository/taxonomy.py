@@ -107,12 +107,6 @@ async def update_collections_home_order(
         item.collection_home_order_no = position
 
 
-async def read_a_collection_banner_exists(db: AsyncSession, image_url: str) -> bool:
-    collection = models.Collection
-    query = select(collection.collection_key).where(collection.collection_banner_image_url == image_url)
-    return (await db.exec(query.limit(1))).first() is not None
-
-
 async def read_taxonomies_by_names(db: AsyncSession, kind: str, names: list[str]):
     _, key_column, name_column = _TAXONOMIES[kind]
     query = (

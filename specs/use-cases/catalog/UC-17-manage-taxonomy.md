@@ -27,7 +27,7 @@ Nhân viên mở mục Danh mục hoặc Bộ sưu tập (nằm ngay dưới m�
    - Tên không được để trống (xem E1).
    - Độ dài tên tối đa 255 ký tự (xem E1).
    - Nếu thiếu ảnh khi tạo bộ sưu tập, báo "Vui lòng chọn ảnh banner" tại ô ảnh và giữ tên đã nhập.
-   - Ảnh banner tối đa 5 MB, được nhận diện JPEG, PNG hoặc WebP bằng chữ ký tệp. Ảnh hợp lệ được lưu với tên UUID do hệ thống sinh.
+   - Ảnh banner tối đa 5 MB, phải giải mã được dưới dạng JPEG, PNG hoặc WebP. Xoay theo EXIF, chuyển thành WebP giữ alpha rồi tải lên Cloudflare R2 tại `sobie-collections/{slug-ten-bo}/{ten-tep}.webp` trước transaction. Dùng quy tắc slug và tránh trùng của UC-14 cho tên tệp. [GD] Thư mục dùng cùng quy tắc slug trên toàn bộ tên bộ vì bộ sưu tập không có mã. PostgreSQL lưu URL công khai. Lỗi R2 trả 503.
    - Tên không trùng lặp (so sánh không phân biệt hoa/thường - case-insensitive) với các mục đã có trong cùng loại (xem E1).
 5. Hệ thống lưu bản ghi mới vào cơ sở dữ liệu PostgreSQL trong một transaction:
    - Với danh mục, chỉ lưu tên và loại size của danh mục mới. Với bộ sưu tập, kiểm tra mọi sản phẩm đã chọn, tạo bộ sưu tập và ghi `catalog.product_collection` trong cùng giao dịch. Khóa trùng xử lý một lần. Lỗi bất kỳ thì rollback, không xóa cache và dọn ảnh banner mới nếu có.
@@ -77,7 +77,7 @@ Nhân viên mở mục Danh mục hoặc Bộ sưu tập (nằm ngay dưới m�
 - **3a. Sửa mục:**
   1. Nhân viên mở menu ⋯ và chọn "Sửa danh mục" cho Danh mục hoặc "Sửa bộ sưu tập" cho Bộ sưu tập.
   2. Hệ thống chuẩn hóa và kiểm tra tên mới như bước 4 của Main Flow (không trống, tối đa 255 ký tự, không trùng với mục khác cùng loại).
-  3. Với Bộ sưu tập, biểu mẫu multipart cho phép đổi tên, thay ảnh JPEG, PNG hoặc WebP tối đa 5 MB và sửa mô tả tối đa 300 ký tự. Ô ảnh nhắc ảnh phải có sẵn tên bộ, hệ thống không viết chữ đè và đổi tên phải thay ảnh. Nếu tên sau chuẩn hóa khác tên đã lưu mà thiếu ảnh mới, xử lý theo E2. Chỉ sửa mô tả thì giữ ảnh cũ. Chỉ thay ảnh cũng được phép [GD-128]. Ảnh mới được ghi trước khi lưu DB và được dọn nếu lưu thất bại. Ảnh cũ trong thư mục banner chỉ được dọn sau khi DB commit nếu không còn bộ sưu tập tham chiếu.
+  3. Với Bộ sưu tập, biểu mẫu multipart cho phép đổi tên, thay ảnh JPEG, PNG hoặc WebP tối đa 5 MB và sửa mô tả tối đa 300 ký tự. Ô ảnh nhắc ảnh phải có sẵn tên bộ, hệ thống không viết chữ đè và đổi tên phải thay ảnh. Nếu tên sau chuẩn hóa khác tên đã lưu mà thiếu ảnh mới, xử lý theo E2. Chỉ sửa mô tả thì giữ ảnh cũ. Chỉ thay ảnh cũng được phép [GD-128]. Ảnh mới được ghi trước khi lưu DB và được dọn nếu lưu thất bại. Ảnh cũ trên R2 có metadata owner của ứng dụng chỉ được dọn sau khi DB commit nếu không còn bộ sưu tập tham chiếu.
   4. Đổi tên Danh mục và Bộ sưu tập không kiểm tra sản phẩm đang liên kết hay phiếu nhập: mục đang có sản phẩm, kể cả sản phẩm đã nhập kho, vẫn đổi tên được. Liên kết sản phẩm được giữ nguyên.
   5. Hệ thống khóa dòng mục `FOR UPDATE` rồi cập nhật. Kiểm tra trùng tên không phân biệt hoa/thường trên chuỗi đã chuẩn hóa được đảm bảo nguyên tử khi ghi; nếu cập nhật thất bại (kể cả do thao tác đồng thời dẫn đến trùng tên): transaction rollback, dừng xử lý, chuyển sang E1 hoặc báo lỗi hệ thống.
   6. Sau khi cơ sở dữ liệu commit thành công, hệ thống xóa `catalog:taxa` và `catalog:products` bằng `DEL` (nếu Redis lỗi, xem E4), báo sửa thành công và cập nhật lại danh sách. URL chuyển hướng giữ khóa mục vừa sửa và điều kiện lọc hai khung. Nếu tên mới không còn thỏa bộ lọc, áp dụng luồng 2c.
@@ -542,7 +542,7 @@ Then: hệ thống chỉ dọn ảnh biển.png sau khi giao dịch xóa bộ đ
 - Danh mục lưu ở `catalog.product.product_category_key` (NOT NULL, ON DELETE RESTRICT). Liên kết bộ sưu tập lưu trong `catalog.product_collection` (ON DELETE CASCADE).
 - Tạo, sửa và chuyển danh mục dùng khóa giao dịch chung với luồng tạo biến thể. Phiếu nhập không quyết định quyền thay đổi phân loại.
 - Áp dụng constraint cache danh sách (BR-GIAIDOAN1, Constraints chung): danh mục, bộ sưu tập công khai được cache ở Redis trong `catalog:taxa`, tên danh mục/bộ sưu tập đi kèm sản phẩm trong `catalog:products`. Mọi thao tác ghi thành công đều commit DB trước rồi mới gửi `DEL catalog:taxa catalog:products`.
-- `catalog:taxa` cung cấp banner và thứ tự bộ cho UC-09. Ảnh banner khổ ngang có sẵn tên bộ còn thiếu, chờ TT-04.
+- `catalog:taxa` cung cấp banner và thứ tự bộ cho UC-09. Với URL kết thúc bằng `/trang-chu__pc.webp`, UC-09 dùng bản `trang-chu__mobile.webp` ở màn hình đến 760px. Các URL khác dùng một ảnh cho cả hai kích thước.
 - Trong `catalog.collection`, bỏ ràng buộc vị trí trang chủ từ 1 đến 5. Dùng kiểu số nguyên đủ lớn để không tạo giới hạn mới. Bộ chưa chọn có vị trí NULL. Các vị trí đã gán phải dương và không trùng nhau.
 - Trình tự xử lý lỗi hạ tầng: SQL commit thành công là nguồn sự thật duy nhất. Nếu Redis lỗi sau khi DB đã commit, không rollback DB mà dựa vào TTL 1 giờ của Redis.
 - Out of Scope (BR-GIAIDOAN1): Mega menu, danh mục phân cấp nhiều tầng (chỉ dùng danh mục 1 cấp).
@@ -613,3 +613,4 @@ Then: hệ thống chỉ dọn ảnh biển.png sau khi giao dịch xóa bộ đ
 - v26 (2026-12-10): Thêm loại size, chuyển sản phẩm giữa danh mục, bỏ gỡ khỏi danh mục và chặn xóa danh mục đang có sản phẩm. Thay thế quyết định 06/12/2026 về sản phẩm thuộc 0..N danh mục.
 - v27 (2026-12-11): Issue #72 — popup thêm danh mục bỏ chọn sản phẩm. Chuyển danh mục chỉ cho sản phẩm cùng loại size theo danh mục hiện tại.
 - v28 (2026-12-25): Theo BR-008, bỏ giới hạn số bộ trên trang chủ, chèn tại vị trí thả, đổi tên bộ phải thay ảnh và tự chọn sản phẩm dưới banner.
+- v29 (2026-12-26): Lưu banner WebP trên R2 và dọn ảnh hết tham chiếu khi thay, xóa hoặc lưu thất bại.

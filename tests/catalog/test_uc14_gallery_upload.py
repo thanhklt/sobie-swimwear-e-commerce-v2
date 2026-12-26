@@ -5,50 +5,14 @@ from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
 import pytest
-from botocore.exceptions import ClientError
 from PIL import Image
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.config.settings import Config
-from app.modules.catalog import cache, gallery_storage
+from app.modules.catalog import cache
 from app.modules.catalog.repository import products as catalog_repository
 
 PRODUCTS = "/portal/catalog/products"
 R2_URL = "https://images.sobie.test"
-
-
-class R2:
-    def __init__(self):
-        self.objects = {}
-        self.attempts = []
-        self.deleted = []
-        self.fail_on = None
-
-    def put_object(self, *, Key, Body, ContentType, ContentLength, Metadata, IfNoneMatch, **_):
-        self.attempts.append(Key)
-        assert IfNoneMatch == "*" and Key not in self.objects
-        data = Body.read()
-        assert len(data) == ContentLength
-        if len(self.attempts) == self.fail_on:
-            raise ClientError({"Error": {"Code": "ServiceUnavailable"}}, "PutObject")
-        self.objects[Key] = (data, ContentType, Metadata)
-
-    def head_object(self, *, Key, **_):
-        if Key not in self.objects:
-            raise ClientError({"Error": {"Code": "404"}}, "HeadObject")
-        return {"Metadata": self.objects[Key][2]}
-
-    def delete_object(self, *, Key, **_):
-        self.deleted.append(Key)
-        del self.objects[Key]
-
-
-@pytest.fixture
-def r2(monkeypatch):
-    storage = R2()
-    monkeypatch.setattr(Config, "R2_PUBLIC_BASE_URL", R2_URL)
-    monkeypatch.setattr(gallery_storage, "_r2_client", lambda: storage)
-    return storage
 
 
 def image_bytes(fmt):
@@ -98,10 +62,12 @@ def test_uc14_ac33_uploads_product_images_on_create(pr25, r2):
         product_id = pr25.sql("SELECT product_id FROM catalog.product WHERE product_key = $1", key)[0][0]
         rows = gallery_rows(pr25, key)
         assert [row["gallery_order_no"] for row in rows] == [1, 2, 3]
-        for row, ext, content_type in zip(rows, ["jpg", "webp", "png"], ["image/jpeg", "image/webp", "image/png"], strict=True):
+        assert len(r2.objects) == 3
+        for index, row in enumerate(rows):
             object_key = row["gallery_url"].removeprefix(R2_URL + "/")
-            assert re.fullmatch(rf"product-image/{product_id}/[0-9a-f]{{32}}\.{ext}", object_key)
-            assert r2.objects[object_key][1] == content_type
+            suffix = r"-[0-9a-f]{6}" if index else ""
+            assert re.fullmatch(rf"sobie-products/{product_id}/wrong-name{suffix}\.webp", object_key)
+            assert r2.objects[object_key][1] == "image/webp"
 
         variant = pr25.sql("SELECT variant_size_key FROM catalog.variant WHERE variant_product_key = $1", key)[0][0]
         assert staff.post(
@@ -248,3 +214,27 @@ def test_uc14_ac18_cannot_remove_last_active_image(pr25, r2):
     assert response.status_code == 409
     assert len(gallery_rows(pr25, product.key)) == 1
     assert not r2.deleted
+
+
+# UC-14 AC-33: Không ghi đè ảnh trùng tên đã có trên R2.
+def test_uc14_ac33_precondition_retry(r2):
+    import asyncio
+    from fastapi import UploadFile
+    from app.modules.catalog import gallery_storage
+
+    key = "sobie-products/SP-0001/do-boi.webp"
+    existing = (b"existing", "image/webp", {})
+    r2.objects[key] = existing
+    source = io.BytesIO()
+    exif = Image.Exif()
+    exif[274] = 6
+    Image.new("RGBA", (3, 2), (10, 20, 30, 128)).save(source, format="PNG", exif=exif)
+    upload = UploadFile(source, filename="Đồ__Bơi.png")
+    images = asyncio.run(gallery_storage.validate_images([upload]))
+    attempted = {}
+    url, = asyncio.run(gallery_storage.upload_images("SP-0001", images, attempted))
+    assert re.fullmatch(r"sobie-products/SP-0001/do-boi-[0-9a-f]{6}\.webp", url.removeprefix(r2.base + "/"))
+    assert list(attempted) == [url] and r2.objects[key] == existing
+    with Image.open(io.BytesIO(r2.objects[url.removeprefix(r2.base + "/")][0])) as image:
+        assert image.size == (2, 3)
+        assert image.getchannel("A").getextrema() == (128, 128)

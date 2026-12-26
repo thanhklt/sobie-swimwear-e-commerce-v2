@@ -31,7 +31,7 @@ def taxonomy(pr25):
                 key = pr25.sql("""
                     INSERT INTO catalog.collection (
                         collection_name, collection_banner_image_url, collection_home_order_no
-                    ) VALUES ($1, '/static/images/collections/he-2026.jpg', $2) RETURNING collection_key
+                    ) VALUES ($1, 'https://images.sobie.test/sobie-collections/he-2026/he-2026.webp', $2) RETURNING collection_key
                 """, name, home_order)[0][0]
                 cleanup.callback(pr25.sql, "DELETE FROM catalog.collection WHERE collection_key = $1", key)
                 cleanup.callback(pr25.sql, """

@@ -16,7 +16,9 @@ sequenceDiagram
     participant Cache as catalog.cache
     participant DB as PostgreSQL
     participant Redis
-    participant Disk as Ổ đĩa static/images/collections
+    participant Images as catalog.repository.products
+    participant Storage as catalog.gallery_storage
+    participant R2 as Cloudflare R2
 
     Browser->>Router: staff_taxonomy_edit() — POST /portal/catalog/taxonomy/{kind}/{key}/edit
     Note over Router: _employee → require_roles(Role.EMPLOYEE). _CatalogStaffRoute: thiếu phiên 401, sai vai trò 403, kind sai 404, key sai 400
@@ -25,13 +27,17 @@ sequenceDiagram
         Service-->>Router: TaxonomyListQuery
     end
     Router->>RouterCommon: _submit(submission, request, CategoryEditForm hoặc CollectionForm, save, destination, load, section="edit", item_key=key)
+    Note over Browser,Service: Multipart giữ tối đa 5 MB + 1 byte mỗi tệp trong RAM để phát hiện quá cỡ
     RouterCommon->>RouterCommon: tách tệp banner_image (chỉ nhận một tệp), model.model_validate(values)
     RouterCommon->>Service: rename_taxonomy(session_factory, kind, key, body)
     Service->>Service: _taxonomy_write(session_factory, kind, body)
     Service->>Service: _validate_taxonomy_name(body.name)
     opt Bộ sưu tập có tệp banner mới
-        Service->>Service: _store_banner(upload) — kiểm tra JPEG/PNG/WebP tối đa 5 MB
-        Service->>Disk: _write_banner(path, data) — ghi tệp mới
+        Service->>Storage: validate_images — JPEG/PNG/WebP ≤ 5 MB, xoay EXIF và chuyển WebP
+        Service->>Storage: upload_images(slug(body.name), images, attempted, banner=True)
+        Storage->>R2: PUT sobie-collections/slug-bo/slug-tep.webp, IfNoneMatch=*, owner và write-id
+        Note over Storage,R2: Khi gặp 412 thêm 6 hex và thử lại tối đa 5 lần
+        Storage-->>Service: URL công khai hoặc CatalogError 503
     end
     Service->>Common: _write_transaction(session_factory)
     rect rgb(235, 245, 255)
@@ -64,19 +70,28 @@ sequenceDiagram
         end
     end
     alt Lỗi trong _taxonomy_write
-        Service->>Disk: _unlink_banner(image_url) — xóa tệp vừa ghi
+        loop Mỗi URL đã thử ghi, kể cả khi yêu cầu bị hủy
+            Service->>Images: read_galleries_referenced_urls(db, [url]) trong session mới
+            Images->>DB: SELECT gallery_url và collection_banner_image_url
+            Images-->>Service: set[str]
+            opt Xác nhận URL vừa tải không còn tham chiếu
+                Service->>Storage: delete_owned_image(url, write_id)
+                Storage->>R2: HEAD rồi DELETE nếu đúng owner và write-id
+            end
+        end
         Service-->>RouterCommon: CatalogError (rollback)
     end
     Service->>Cache: invalidate(TAXA, PRODUCTS)
     Cache->>Redis: invalidate() — DEL catalog:taxa catalog:products
     Service->>Service: _remove_unused_banner(session_factory, old_image)
-    opt Banner cũ bị thay và nằm dưới /static/images/collections/
+    opt Banner cũ bị thay và thuộc đường dẫn R2 được quản lý
         Service->>Common: _read_session(session_factory)
-        Service->>Repo: read_a_collection_banner_exists(db, old_image)
-        Repo->>DB: read_a_collection_banner_exists() — SELECT collection theo banner URL
-        Repo-->>Service: bool
+        Service->>Images: read_galleries_referenced_urls(db, [old_image]) trong session mới
+        Images->>DB: SELECT gallery_url và collection_banner_image_url
+        Images-->>Service: set[str]
         opt Không còn tham chiếu
-            Service->>Disk: _unlink_banner(old_image) — unlink tệp
+            Service->>Storage: delete_owned_image(old_image, None)
+            Storage->>R2: HEAD rồi DELETE nếu đúng owner
         end
     end
     Service-->>RouterCommon: None

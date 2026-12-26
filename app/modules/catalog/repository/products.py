@@ -197,8 +197,12 @@ async def update_galleries(
 
 
 async def read_galleries_referenced_urls(db: AsyncSession, urls: Iterable[str]) -> set[str]:
-    query = select(models.Gallery.gallery_url).where(models.Gallery.gallery_url.in_(list(urls)))
-    return set(await db.exec(query))
+    candidates = list(urls)
+    gallery = models.Gallery.gallery_url
+    banner = models.Collection.collection_banner_image_url
+    referenced = set(await db.exec(select(gallery).where(gallery.in_(candidates))))
+    referenced.update(await db.exec(select(banner).where(banner.in_(candidates))))
+    return referenced
 
 
 async def read_products_by_keys(db: AsyncSession, product_keys: Iterable[UUID]):

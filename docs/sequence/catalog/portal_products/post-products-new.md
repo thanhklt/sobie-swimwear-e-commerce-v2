@@ -21,6 +21,7 @@ sequenceDiagram
     Browser->>Router: staff_product_create() — POST /portal/catalog/products/new
     Note over Router: _employee() → require_roles(Role.EMPLOYEE). _CatalogStaffRoute: thiếu phiên 401 _common/unauthorized.html, sai vai trò 403
     Router->>Helper: _submit(submission, request, ProductCreate, partial(create_product, session_factory), destination, load=get_new_product_page, load_sizes=get_product_size_options)
+    Note over Browser,Service: Multipart giữ tối đa 5 MB + 1 byte mỗi tệp trong RAM để phát hiện quá cỡ
     Helper->>Helper: submission.form_data(), tách tệp gallery_image, submission.size_prices(form)
     opt Có giá nhưng không tick size
         Helper->>Service: get_product_size_options(session_factory, category_key)
@@ -31,7 +32,7 @@ sequenceDiagram
     Helper->>Helper: ProductCreate.model_validate(values)
     Helper->>Service: create_product(session_factory, body)
     Service->>Storage: validate_images(body.gallery_image)
-    Storage->>Storage: _inspect_image(upload) — tối đa 5 MB, JPEG/PNG/WebP
+    Storage->>Storage: _inspect_image(upload, False) — JPEG/PNG/WebP ≤ 5 MB, EXIF → WebP 86, giữ alpha
     Storage-->>Service: list[GalleryImage]
     rect rgb(235, 245, 255)
         Note over Service,DB: _gallery_transaction → _common._write_transaction(session_factory): session + transaction
@@ -89,7 +90,8 @@ sequenceDiagram
         VariantsRepo->>DB: create_variants() — db.add_all, INSERT variant khi flush
         opt Có ảnh tải lên
             Service->>Storage: upload_images(product_id, images, attempted)
-            Storage->>R2: _put_object(image, key, write_id) — PUT product-image/SP-xxxx/uuid.ext
+            Storage->>R2: _put_object(image, key, write_id) — PUT sobie-products/SP-xxxx/slug.webp, IfNoneMatch=*, owner và write-id
+            Note over Storage,R2: Trùng tên hoặc 412 → thêm 6 hex và thử lại tối đa 5 lần
             R2-->>Storage: OK hoặc lỗi (CatalogError 503)
             Storage-->>Service: list[url]
             Service->>ProductsRepo: update_galleries(db, product_key, rows)
@@ -109,7 +111,7 @@ sequenceDiagram
         Service->>Service: _remove_unused_gallery_images(session_factory, attempted)
         opt Đã thử tải ảnh do kho quản lý
             Service->>ProductsRepo: read_galleries_referenced_urls(db, urls)
-            ProductsRepo->>DB: read_galleries_referenced_urls() — SELECT gallery_url
+            ProductsRepo->>DB: read_galleries_referenced_urls() — SELECT gallery_url và collection_banner_image_url
             DB-->>ProductsRepo: rows
             ProductsRepo-->>Service: set[str]
             loop URL không còn được tham chiếu

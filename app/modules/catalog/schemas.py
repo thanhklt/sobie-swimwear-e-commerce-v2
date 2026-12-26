@@ -413,6 +413,9 @@ class NavigationResponse(BaseModel):
     collections: list[NavigationItem] = Field(alias="bo-suu-tap")
 
 
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+
+
 class StaffSubmission(BaseModel):
     """Giữ cả trường lặp, tệp và giá sell_price_<UUID> trước khi kiểm tra từng form."""
 

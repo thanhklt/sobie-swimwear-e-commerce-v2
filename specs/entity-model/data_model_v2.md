@@ -510,7 +510,7 @@ erDiagram
 |---|---|---|---|---|
 | `collection_key` | `uuid` | PK | DEFAULT `gen_random_uuid()` | [KEY] |
 | `collection_name` | `varchar(255)` | UK | NOT NULL |  |
-| `collection_banner_image_url` | `varchar(500)` | | NULL | Đường dẫn ảnh tải lên |
+| `collection_banner_image_url` | `varchar(500)` | | NULL | URL Cloudflare R2 `sobie-collections/{slug-ten-bo}/{ten-tep}.webp` |
 | `collection_banner_description` | `varchar(300)` | | NULL | Mô tả tùy chọn |
 
 ### `catalog.gender`
@@ -620,7 +620,7 @@ Tạo biến thể (UC-14, UC-15) không tạo dòng tồn kho riêng: tồn và
 | `gallery_key` | `uuid` | PK | DEFAULT `gen_random_uuid()` | [KEY] |
 | `gallery_product_key` | `uuid` | FK | NOT NULL | → `catalog.product.product_key` |
 | `gallery_order_no` | `int` |  | NOT NULL |  |
-| `gallery_url` | `varchar(500)` |  | NOT NULL |  |
+| `gallery_url` | `varchar(500)` |  | NOT NULL | Ảnh mới dùng URL Cloudflare R2 `sobie-products/{product_id}/{ten-tep}.webp`, giữ URL cũ |
 
 **Index / ràng buộc nhiều cột**
 

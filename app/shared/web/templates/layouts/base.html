@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="htmx-config" content='{"historyRestoreAsHxRequest": false, "refreshOnHistoryMiss": true}'>
-  <link rel="icon" href="/static/images/brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="{{ asset_url('sobie-metadata/favicon.svg') }}" type="image/svg+xml">
   <title>{% block title %}Sobie{% endblock %}</title>
   <script src="{{ static_url(request, 'js/vendor/htmx-2.0.11.min.js') }}" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
   <script defer src="{{ static_url(request, 'js/htmx-setup.js') }}"></script>

@@ -1,16 +1,18 @@
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from io import BytesIO
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 from redis.exceptions import RedisError
 from sqlmodel import select
 
 from app.main import app
 from app.modules.catalog import cache, models
-from app.modules.catalog.services import products, taxonomy as catalog_service
+from app.modules.catalog.services import products
 from app.database.dependencies import get_session_factory
 from app.modules.reporting import facade as reporting
 from app.modules.reporting.schemas import TopSeller
@@ -143,8 +145,9 @@ def test_uc14_ac26_delete_failure_preserves_committed_status(pr25, redis, monkey
 
 
 # UC-17 AC-20: Xóa cache storefront sau commit cập nhật phân loại
-def test_uc17_ac20_taxonomy_change_deletes_cache_after_commit(pr25, redis, monkeypatch, tmp_path):
-    monkeypatch.setattr(catalog_service, "_BANNER_DIR", tmp_path)
+def test_uc17_ac20_taxonomy_change_deletes_cache_after_commit(pr25, redis, monkeypatch, r2):
+    banner = BytesIO()
+    Image.new("RGB", (4, 3), "white").save(banner, format="PNG")
     redis.data.update({cache.PRODUCTS: b"[]", cache.TAXA: b"{}"})
     name = f"Bộ sưu tập {uuid4().hex}"
     original_delete = redis.delete
@@ -161,7 +164,7 @@ def test_uc17_ac20_taxonomy_change_deletes_cache_after_commit(pr25, redis, monke
     try:
         response = pr25.staff_client().post(
             f"{STAFF}/taxonomy/collections", headers=pr25.origin, data={"name": name, "size_type": "APPAREL"},
-            files={"banner_image": ("banner.png", b"\x89PNG\r\n\x1a\n", "image/png")},
+            files={"banner_image": ("banner.png", banner.getvalue(), "image/png")},
         )
         assert response.status_code == 303
         assert not redis.data

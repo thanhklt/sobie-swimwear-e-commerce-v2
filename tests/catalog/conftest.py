@@ -1,6 +1,54 @@
 from contextlib import ExitStack
+from io import BytesIO
 
 import pytest
+from botocore.exceptions import ClientError
+from PIL import Image
+
+from app.config.settings import Config
+from app.modules.catalog import gallery_storage
+
+
+class R2:
+    def __init__(self):
+        self.objects = {}
+        self.attempts = []
+        self.deleted = []
+        self.fail_on = None
+
+    def put_object(self, *, Key, Body, ContentType, ContentLength, Metadata, IfNoneMatch, **_):
+        self.attempts.append(Key)
+        assert IfNoneMatch == "*"
+        if Key in self.objects:
+            raise ClientError({"Error": {"Code": "PreconditionFailed"}}, "PutObject")
+        assert Metadata["owner"] == "sobie-product-gallery" and Metadata["write-id"]
+        data = Body.read()
+        assert len(data) == ContentLength
+        assert ContentType == "image/webp"
+        with Image.open(BytesIO(data)) as image:
+            assert image.format == "WEBP"
+            image.load()
+        if len(self.attempts) == self.fail_on:
+            raise ClientError({"Error": {"Code": "ServiceUnavailable"}}, "PutObject")
+        self.objects[Key] = (data, ContentType, Metadata)
+
+    def head_object(self, *, Key, **_):
+        if Key not in self.objects:
+            raise ClientError({"Error": {"Code": "404"}}, "HeadObject")
+        return {"Metadata": self.objects[Key][2]}
+
+    def delete_object(self, *, Key, **_):
+        self.deleted.append(Key)
+        del self.objects[Key]
+
+
+@pytest.fixture
+def r2(monkeypatch):
+    storage = R2()
+    storage.base = "https://images.sobie.test"
+    monkeypatch.setattr(Config, "R2_PUBLIC_BASE_URL", storage.base)
+    monkeypatch.setattr(gallery_storage, "_r2_client", lambda: storage)
+    return storage
 
 
 @pytest.fixture
@@ -15,7 +63,7 @@ def catalog_product(pr25):
             if table == "collection":
                 columns += ", collection_banner_image_url"
                 placeholders += ", $2"
-                values += ("/static/images/collections/he-2026.jpg",)
+                values += ("https://images.sobie.test/sobie-collections/he-2026/he-2026.webp",)
             inserted = pr25.sql(f"""
                 INSERT INTO catalog.{table} ({columns}) VALUES ({placeholders})
                 ON CONFLICT ({table}_name) DO NOTHING RETURNING {table}_key
