@@ -8,11 +8,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&amp;family=Be+Vietnam+Pro:wght@400;600;700&amp;display=swap">
-  <link rel="stylesheet" href="{{ request.url_for('static_css', path='/storefront.css').path }}">
-  <link rel="stylesheet" href="{{ request.url_for('identity_css', path='/base.css').path }}">
-  <link rel="stylesheet" href="{{ request.url_for('identity_css', path='/auth.css').path }}">
-  <link rel="stylesheet" href="{{ request.url_for('identity_css', path='/portal-login.css').path }}">
-  <script defer src="{{ request.url_for('static_js', path='/storefront-ui.js').path }}"></script>
+  <link rel="stylesheet" href="{{ static_url(request, 'css/storefront.css') }}">
+  <link rel="stylesheet" href="{{ static_url(request, 'identity/base.css') }}">
+  <link rel="stylesheet" href="{{ static_url(request, 'identity/auth.css') }}">
+  <link rel="stylesheet" href="{{ static_url(request, 'identity/portal-login.css') }}">
+  <script defer src="{{ static_url(request, 'js/storefront-ui.js') }}"></script>
 {% endblock %}
 
 {% block content %}

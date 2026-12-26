@@ -4,7 +4,7 @@
 {% block title %}Tài khoản của tôi · Sobie{% endblock %}
 {% block head %}
   {{ super() }}
-  <link rel="stylesheet" href="{{ request.url_for('identity_css', path='/portal-account.css').path }}">
+  <link rel="stylesheet" href="{{ static_url(request, 'identity/portal-account.css') }}">
 {% endblock %}
 {% block account_content %}
 <div class="account-profile">

@@ -2,14 +2,14 @@
 {% from "components/icons.html" import icon %}
 {% block title %}Tài khoản · Sobie{% endblock %}
 {% block layout_head %}
-  <link rel="stylesheet" href="{{ request.url_for('identity_css', path='/admin.css').path }}">
-  <script defer src="{{ request.url_for('static_js', path='/admin-account-create.js').path }}"></script>
+  <link rel="stylesheet" href="{{ static_url(request, 'identity/admin.css') }}">
+  <script defer src="{{ static_url(request, 'js/admin-account-create.js') }}"></script>
 {% endblock %}
 {% block layout_dialogs %}{% include "identity/portal/accounts/_create_dialog.html" %}{% endblock %}
 {% block head %}
   {{ super() }}
-  <link rel="stylesheet" href="{{ request.url_for('identity_css', path='/admin-accounts.css').path }}">
-  <script defer src="{{ request.url_for('static_js', path='/admin-accounts.js').path }}"></script>
+  <link rel="stylesheet" href="{{ static_url(request, 'identity/admin-accounts.css') }}">
+  <script defer src="{{ static_url(request, 'js/admin-accounts.js') }}"></script>
 {% endblock %}
 {% block account_content %}
 <div class="portal-accounts admin-accounts">

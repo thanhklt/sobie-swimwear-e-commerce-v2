@@ -2,7 +2,7 @@
 
 {% block head %}
   {{ super() }}
-  <link rel="stylesheet" href="{{ request.url_for('identity_css', path='/storefront-auth.css').path }}">
+  <link rel="stylesheet" href="{{ static_url(request, 'identity/storefront-auth.css') }}">
 {% endblock %}
 
 {% block storefront_content %}

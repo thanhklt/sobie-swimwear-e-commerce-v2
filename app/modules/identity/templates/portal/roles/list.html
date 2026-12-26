@@ -2,11 +2,11 @@
 {% from "components/icons.html" import icon %}
 {% block title %}Vai trò · Sobie{% endblock %}
 {% block layout_head %}
-  <link rel="stylesheet" href="{{ request.url_for('identity_css', path='/admin.css').path }}">
+  <link rel="stylesheet" href="{{ static_url(request, 'identity/admin.css') }}">
 {% endblock %}
 {% block head %}
   {{ super() }}
-  <script defer src="{{ request.url_for('static_js', path='/admin-roles.js').path }}"></script>
+  <script defer src="{{ static_url(request, 'js/admin-roles.js') }}"></script>
 {% endblock %}
 {% block account_content %}
 <div class="portal-accounts roles-page" data-role-list>

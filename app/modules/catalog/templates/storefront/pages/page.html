@@ -5,7 +5,7 @@
 {% block head %}
   {{ super() }}
   {% if page is not defined %}
-    <link rel="stylesheet" href="{{ request.url_for('static_css', path='/catalog-listing.css').path }}">
+    <link rel="stylesheet" href="{{ static_url(request, 'css/catalog-listing.css') }}">
   {% endif %}
 {% endblock %}
 

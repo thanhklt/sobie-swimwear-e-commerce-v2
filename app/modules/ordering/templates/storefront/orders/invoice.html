@@ -4,7 +4,7 @@
 
 {% block head %}
   {{ super() }}
-  <link rel="stylesheet" href="{{ request.url_for('static_css', path='/invoice.css').path }}">
+  <link rel="stylesheet" href="{{ static_url(request, 'css/invoice.css') }}">
 {% endblock %}
 
 {% block storefront_content %}

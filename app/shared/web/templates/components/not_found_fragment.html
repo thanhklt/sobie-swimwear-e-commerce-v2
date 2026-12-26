@@ -2,7 +2,7 @@
 {% if is_htmx %}
   <title>{{ not_found_title }} | Sobie</title>
 {% endif %}
-<link rel="stylesheet" href="{{ request.url_for('static_css', path='/info-pages.css').path }}">
+<link rel="stylesheet" href="{{ static_url(request, 'css/info-pages.css') }}">
 
 <section class="store-wrap info-page" aria-labelledby="info-page-title">
   <nav class="product-group__breadcrumb" aria-label="Đường dẫn">

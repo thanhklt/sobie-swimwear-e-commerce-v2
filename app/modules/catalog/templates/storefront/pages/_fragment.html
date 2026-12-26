@@ -1,5 +1,5 @@
 {% if is_htmx %}<title>{{ page.title }} · Sobie Swimwear</title>{% endif %}
-<link rel="stylesheet" href="{{ request.url_for('static_css', path='/info-pages.css').path }}">
+<link rel="stylesheet" href="{{ static_url(request, 'css/info-pages.css') }}">
 
 <article class="store-wrap info-page" aria-labelledby="info-page-title">
   <nav class="product-group__breadcrumb" aria-label="Đường dẫn">

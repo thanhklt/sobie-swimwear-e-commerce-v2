@@ -5,8 +5,8 @@
 
 {% block head %}
   {{ super() }}
-  <link rel="stylesheet" href="{{ request.url_for('identity_css', path='/profile.css').path }}">
-  <link rel="stylesheet" href="{{ request.url_for('shared_static', path='/css/_customer/sidebar.css').path }}">
+  <link rel="stylesheet" href="{{ static_url(request, 'identity/profile.css') }}">
+  <link rel="stylesheet" href="{{ static_url(request, 'shared/css/_customer/sidebar.css') }}">
 {% endblock %}
 
 {% macro view_row(label, value, field) %}

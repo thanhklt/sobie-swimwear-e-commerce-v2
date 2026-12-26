@@ -2,7 +2,7 @@
 {% set portal_heading_id = "staff-heading" %}
 {% block title %}Quản lý catalog · Sobie{% endblock %}
 {% block head %}
-<link rel="stylesheet" href="{{ request.url_for('static_css', path='catalog-staff.css').path }}">
+<link rel="stylesheet" href="{{ static_url(request, 'css/catalog-staff.css') }}">
 {{ super() }}
 {% endblock %}
 {% macro home_order_item(item, selected) %}
@@ -86,7 +86,7 @@
 {% include "catalog/portal/taxonomy/_taxonomy_create.html" %}
 {% include "catalog/portal/taxonomy/_taxonomy_workspace.html" %}
 </div>
-<script defer src="{{ request.url_for('static_js', path='/staff-taxonomy.js').path }}"></script>
+<script defer src="{{ static_url(request, 'js/staff-taxonomy.js') }}"></script>
 {% if kind == 'collections' %}
 <script>
 (() => {

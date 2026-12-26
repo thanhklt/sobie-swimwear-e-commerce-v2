@@ -4,8 +4,8 @@
 {% block title %}{{ title }}{% endblock %}
 
 {% block storefront_content %}
-  <link rel="stylesheet" href="{{ request.url_for('static_css', path='/catalog-listing.css').path }}">
-  <script src="{{ request.url_for('static_js', path='/catalog-filters.js').path }}" defer></script>
+  <link rel="stylesheet" href="{{ static_url(request, 'css/catalog-listing.css') }}">
+  <script src="{{ static_url(request, 'js/catalog-filters.js') }}" defer></script>
   <section class="store-wrap product-group catalog-listing" aria-labelledby="listing-title">
     <nav class="product-group__breadcrumb" aria-label="Đường dẫn">
       <a href="{{ request.url_for('root').path }}">Trang chủ</a> / {{ title }}

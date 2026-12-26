@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 import os
 from pathlib import Path
+import re
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from types import SimpleNamespace
@@ -437,7 +438,7 @@ def test_uc28_29_30_ac2_admin_template_has_confirmation_and_no_edit(monkeypatch)
     assert "đã tạo thì không thể sửa" in response.text
     assert "Số lượt tối đa" in response.text
     assert "Sửa chương trình" not in response.text
-    assert '<link rel="stylesheet" href="/static/css/promotion-admin.css">' in response.text
+    assert re.search(r'<link rel="stylesheet" href="/static/css/promotion-admin\.css\?v=[0-9a-f]{8}">', response.text)
     stylesheet = Path(__file__).resolve().parents[2] / "app/static/css/promotion-admin.css"
     assert "label[hidden],[hidden]{display:none!important}" in stylesheet.read_text(encoding="utf-8")
     assert "control.disabled=!show" in response.text

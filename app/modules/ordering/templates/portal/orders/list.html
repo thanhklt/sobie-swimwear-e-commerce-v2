@@ -4,7 +4,7 @@
 {% block title %}Quản lý đơn hàng · Sobie{% endblock %}
 {% block head %}
 {{ super() }}
-<link rel="stylesheet" href="{{ request.url_for('static_css', path='/ordering-staff.css').path }}">
+<link rel="stylesheet" href="{{ static_url(request, 'css/ordering-staff.css') }}">
 {% endblock %}
 {% block account_content %}
 {% set orders_url = request.url_for('employee_orders').path %}
@@ -103,8 +103,8 @@
 </dialog>
 </div>
 
-<script defer src="{{ request.url_for('static_js', path='/ordering-staff-filters.js').path }}"></script>
-<script defer src="{{ request.url_for('static_js', path='/ordering-staff-orders.js').path }}"></script>
+<script defer src="{{ static_url(request, 'js/ordering-staff-filters.js') }}"></script>
+<script defer src="{{ static_url(request, 'js/ordering-staff-orders.js') }}"></script>
 <script>
 (function () {
   var dialog = document.getElementById("list-cancel-dialog");

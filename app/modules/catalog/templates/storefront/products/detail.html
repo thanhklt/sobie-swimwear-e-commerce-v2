@@ -13,8 +13,8 @@
 
 {% block head %}
 {{ super() }}
-<link rel="stylesheet" href="{{ request.url_for('static_css', path='/product-detail.css').path }}">
-<script defer src="{{ request.url_for('static_js', path='/product-detail.js').path }}"></script>
+<link rel="stylesheet" href="{{ static_url(request, 'css/product-detail.css') }}">
+<script defer src="{{ static_url(request, 'js/product-detail.js') }}"></script>
 {% endblock %}
 
 {% block storefront_content %}

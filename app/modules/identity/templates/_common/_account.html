@@ -1,8 +1,8 @@
 {% extends "layouts/base.html" %}
 
 {% block head %}
-  <link rel="stylesheet" href="{{ request.url_for('identity_css', path='/base.css').path }}">
-  <link rel="stylesheet" href="{{ request.url_for('identity_css', path='/account.css').path }}">
+  <link rel="stylesheet" href="{{ static_url(request, 'identity/base.css') }}">
+  <link rel="stylesheet" href="{{ static_url(request, 'identity/account.css') }}">
 {% endblock %}
 
 {% block content %}

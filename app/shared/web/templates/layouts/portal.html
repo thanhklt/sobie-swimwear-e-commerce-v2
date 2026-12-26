@@ -4,10 +4,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&amp;family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="{{ request.url_for('shared_static', path='/css/_portal/portal.css').path }}">
-  <link rel="stylesheet" href="{{ request.url_for('shared_static', path='/css/_employee/sidebar.css').path }}">
-  <link rel="stylesheet" href="{{ request.url_for('shared_static', path='/css/_portal/header.css').path }}">
-  <script defer src="{{ request.url_for('static_js', path='/portal-header.js').path }}"></script>
+  <link rel="stylesheet" href="{{ static_url(request, 'shared/css/_portal/portal.css') }}">
+  <link rel="stylesheet" href="{{ static_url(request, 'shared/css/_employee/sidebar.css') }}">
+  <link rel="stylesheet" href="{{ static_url(request, 'shared/css/_portal/header.css') }}">
+  <script defer src="{{ static_url(request, 'js/portal-header.js') }}"></script>
 {% endblock %}
 {% block content %}
   <a class="skip-link" href="{{ '#main-content' if report_navigation else '#portal-content' }}">Chuyển đến nội dung</a>

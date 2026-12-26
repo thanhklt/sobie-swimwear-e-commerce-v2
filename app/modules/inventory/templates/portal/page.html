@@ -4,7 +4,7 @@
 {% block title %}Kho hàng · Sobie{% endblock %}
 {% block head %}
 {{ super() }}
-<link rel="stylesheet" href="{{ request.url_for('static_css', path='/inventory-staff.css').path }}">
-<link rel="stylesheet" href="{{ request.url_for('static_css', path='/inventory-stock.css').path }}">
+<link rel="stylesheet" href="{{ static_url(request, 'css/inventory-staff.css') }}">
+<link rel="stylesheet" href="{{ static_url(request, 'css/inventory-stock.css') }}">
 {% endblock %}
 {% block account_content %}{% include "inventory/portal/_content.html" %}{% endblock %}

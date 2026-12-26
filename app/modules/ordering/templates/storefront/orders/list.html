@@ -7,10 +7,10 @@
 
 {% block head %}
   {{ super() }}
-  <link rel="stylesheet" href="{{ request.url_for('static_css', path='/catalog-listing.css').path }}">
-  <link rel="stylesheet" href="{{ request.url_for('identity_css', path='/profile.css').path }}">
-  <link rel="stylesheet" href="{{ request.url_for('shared_static', path='/css/_customer/sidebar.css').path }}">
-  <link rel="stylesheet" href="{{ request.url_for('static_css', path='/ordering-shop.css').path }}">
+  <link rel="stylesheet" href="{{ static_url(request, 'css/catalog-listing.css') }}">
+  <link rel="stylesheet" href="{{ static_url(request, 'identity/profile.css') }}">
+  <link rel="stylesheet" href="{{ static_url(request, 'shared/css/_customer/sidebar.css') }}">
+  <link rel="stylesheet" href="{{ static_url(request, 'css/ordering-shop.css') }}">
 {% endblock %}
 
 {% macro badge_class(status) -%}

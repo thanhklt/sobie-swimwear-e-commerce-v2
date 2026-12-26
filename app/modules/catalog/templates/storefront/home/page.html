@@ -6,9 +6,9 @@
 
 {% block head %}
   {{ super() }}
-  <link rel="stylesheet" href="{{ request.url_for('static_css', path='/info-pages.css').path }}">
-  <link rel="stylesheet" href="{{ request.url_for('static_css', path='/home.css').path }}">
-  <script src="{{ request.url_for('static_js', path='/home-carousel.js').path }}" defer></script>
+  <link rel="stylesheet" href="{{ static_url(request, 'css/info-pages.css') }}">
+  <link rel="stylesheet" href="{{ static_url(request, 'css/home.css') }}">
+  <script src="{{ static_url(request, 'js/home-carousel.js') }}" defer></script>
 {% endblock %}
 
 {% block storefront_content %}

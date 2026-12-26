@@ -2,9 +2,9 @@
 {% set portal_heading_id = "staff-heading" %}
 {% block title %}Quản lý catalog · Sobie{% endblock %}
 {% block head %}
-<link rel="stylesheet" href="{{ request.url_for('static_css', path='catalog-staff.css').path }}">
+<link rel="stylesheet" href="{{ static_url(request, 'css/catalog-staff.css') }}">
 {{ super() }}
-<link rel="stylesheet" href="{{ request.url_for('static_css', path='staff-products.css').path }}">
+<link rel="stylesheet" href="{{ static_url(request, 'css/staff-products.css') }}">
 {% endblock %}
 {% from "catalog/_common/_components.html" import status_badge, field_error, field_attributes %}
 {% from "catalog/portal/products/_gallery_picker.html" import gallery_picker %}
@@ -61,6 +61,6 @@
   </div>
 </div>
 {% for script in ['staff-size-prices','staff-gallery','staff-products'] %}
-  <script defer src="{{ request.url_for('static_js', path=script ~ '.js').path }}"></script>
+  <script defer src="{{ static_url(request, 'js/' ~ script ~ '.js') }}"></script>
 {% endfor %}
 {% endblock %}

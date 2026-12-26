@@ -7,12 +7,14 @@ import asyncio
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.types import Scope
 
 from app.config.settings import Config
 from app.database.engine import engine, session_factory
 from app.error.handlers import register_error_handlers
+from app.helper import STATIC_DIR, STATIC_PREFIXES
 from app.modules.catalog.home_sample import HOME_CATEGORY_TILES
 from app.modules.catalog.routers import router as catalog_router
 from app.modules.identity.routers import router as identity_router
@@ -45,6 +47,16 @@ OPENAPI_TAGS = [
     {"name": "promotion", "description": "Nhân viên: quản lý khuyến mãi và voucher."},
     {"name": "shipping", "description": "Webhook giao nhận hai chiều với hệ thống GHTK."},
 ]
+
+
+class VersionedStaticFiles(StaticFiles):
+    """Cho phép trình duyệt lưu CSS và JS đã đánh phiên bản trong một năm."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        response = await super().get_response(path, scope)
+        if response.status_code in (200, 304) and Path(path).suffix.lower() in {".css", ".js"}:
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
 
 
 @asynccontextmanager
@@ -84,7 +96,6 @@ app.add_middleware(
     public_path_prefixes=("/static/",),
 )
 app_dir = Path(__file__).parent
-identity_dir = app_dir / "modules" / "identity"
 # Mỗi module có thư mục templates/ được đăng ký dưới tiền tố trùng tên module.
 for module_dir in sorted((app_dir / "modules").iterdir()):
     if (module_dir / "templates").is_dir():
@@ -93,11 +104,10 @@ templates.env.globals.update(
     home_category_tiles=HOME_CATEGORY_TILES,
 )
 
-app.mount("/static/css", StaticFiles(directory=app_dir / "static" / "css"), name="static_css")
-app.mount("/static/js", StaticFiles(directory=app_dir / "static" / "js"), name="static_js")
-app.mount("/static/images", StaticFiles(directory=app_dir / "static" / "images"), name="static_images")
-app.mount("/static/identity", StaticFiles(directory=identity_dir / "css"), name="identity_css")
-app.mount("/static/shared", StaticFiles(directory=app_dir / "shared" / "static"), name="shared_static")
+app.mount("/static/images", StaticFiles(directory=STATIC_DIR / "images"), name="static_images")
+app.mount("/static/identity", VersionedStaticFiles(directory=STATIC_PREFIXES["identity"]), name="identity_css")
+app.mount("/static/shared", VersionedStaticFiles(directory=STATIC_PREFIXES["shared"]), name="shared_static")
+app.mount("/static", VersionedStaticFiles(directory=STATIC_DIR), name="static")
 app.include_router(identity_router)
 app.include_router(catalog_router)
 app.include_router(inventory_router)
