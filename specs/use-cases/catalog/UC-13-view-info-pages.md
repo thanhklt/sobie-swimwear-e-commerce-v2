@@ -19,7 +19,7 @@ Người dùng chọn Giới thiệu, Chính sách, FAQ, Bảng size hoặc "Li�
 1. Storefront dùng thanh ưu đãi, header và footer theo UC-09. Người dùng chọn liên kết ở footer:
    - "Bảng size" (`/pages/size-guide`) trong cột "Hỗ trợ khách hàng", không còn trên header.
    - "Liên hệ với chúng tôi" trong cùng cột mở thẳng phần liên hệ của trang Giới thiệu sau khi nạp nội dung.
-   - [GD-127] "Giới thiệu" (`/pages/about`) ở phần giới thiệu ngắn, "FAQ" (`/pages/faq`) trong cột "Hỗ trợ khách hàng", "Chính sách" (`/pages/policy`) trong cột "Chính sách".
+   - "Giới thiệu" (`/pages/about`) ở phần giới thiệu ngắn, "FAQ" (`/pages/faq`) trong cột "Hỗ trợ khách hàng", "Chính sách" (`/pages/policy`) trong cột "Chính sách".
 2. Trình duyệt gửi request HTMX (kèm header `HX-Request: true`) đến endpoint tương ứng của hệ thống.
 3. Hệ thống tiếp nhận và render nội dung template HTML tĩnh của trang thông tin được yêu cầu.
 4. Hệ thống trả về mảnh HTML nội dung tương ứng kèm HTTP header `Cache-Control: private, no-cache` và `Vary: HX-Request` (không có header `ETag`).
@@ -59,7 +59,7 @@ Người dùng chọn Giới thiệu, Chính sách, FAQ, Bảng size hoặc "Li�
 
 ## Acceptance Criteria
 
-### AC-1: Xem trang Giới thiệu qua liên kết Footer (HTMX) [GD-127]
+### AC-1: Xem trang Giới thiệu qua liên kết Footer (HTMX)
 Given: người dùng đang ở bất kỳ trang nào của storefront  
 When: người dùng bấm liên kết "Giới thiệu" ở chân trang  
 Then: request gửi đi chứa header `HX-Request: true` đến đường dẫn `/pages/about`  
@@ -67,7 +67,7 @@ And: hệ thống trả về mảnh HTML nội dung trang giới thiệu cửa h
 And: thanh địa chỉ trình duyệt cập nhật URL thành `/pages/about`  
 And: nội dung giới thiệu thương hiệu và sứ mệnh của Soobie được hiển thị  
 
-### AC-2: Xem trang Chính sách qua liên kết Footer (HTMX) [GD-127]
+### AC-2: Xem trang Chính sách qua liên kết Footer (HTMX)
 Given: người dùng đang ở bất kỳ trang nào của storefront  
 When: người dùng bấm liên kết "Chính sách" ở chân trang  
 Then: request gửi đi chứa header `HX-Request: true` đến đường dẫn `/pages/policy`  
@@ -75,7 +75,7 @@ And: hệ thống trả về mảnh HTML nội dung trang chính sách chung
 And: thanh địa chỉ trình duyệt cập nhật URL thành `/pages/policy`  
 And: nội dung chính sách mua hàng, giao nhận, bảo mật và hướng dẫn quy định chung được hiển thị  
 
-### AC-3: Xem trang FAQ qua liên kết Footer (HTMX) [GD-127]
+### AC-3: Xem trang FAQ qua liên kết Footer (HTMX)
 Given: người dùng đang ở bất kỳ trang nào của storefront  
 When: người dùng bấm liên kết "FAQ" ở chân trang  
 Then: request gửi đi chứa header `HX-Request: true` đến đường dẫn `/pages/faq`  
@@ -162,7 +162,7 @@ Given: khách tải trang Giới thiệu trên máy tính hoặc điện thoại
 When: kiểm tra footer và header kể cả menu đã mở
 Then: cột "Hỗ trợ khách hàng" có liên kết Bảng size tới /pages/size-guide và header không có liên kết này
 
-### AC-17: Vị trí ba liên kết thông tin [GD-127]
+### AC-17: Vị trí ba liên kết thông tin
 Given: khách mở Bảng size
 When: kiểm tra footer
 Then: Giới thiệu nằm ở phần giới thiệu ngắn, FAQ trong Hỗ trợ khách hàng và Chính sách trong cột Chính sách
@@ -187,9 +187,10 @@ Then: Giới thiệu nằm ở phần giới thiệu ngắn, FAQ trong Hỗ tr�
 - Cơ chế render: hỗ trợ cả truy cập URL trực tiếp (render đầy đủ layout) và nạp mảnh nội dung qua HTMX (kèm `hx-push-url="true"`) khi bấm liên kết từ footer; HTTP response header gồm `Cache-Control: private, no-cache` và `Vary: HX-Request`, không dùng `ETag` (đã chốt 22/11/2026 theo BR-GIAIDOAN1).
 - Lưu trữ nội dung: nội dung được render từ template HTML/Jinja tĩnh phía backend. Số đo của trang Bảng size lấy từ cùng nguồn hardcode với trang chi tiết. Nội dung cố định không cần bảng database hoặc Redis.
 - Xử lý lỗi 404 khi điều hướng HTMX: Sử dụng sự kiện `htmx:beforeSwap` trên giao diện storefront, khi `evt.detail.xhr.status === 404` và target là `#main-content` thì đặt `detail.shouldSwap = true` và `detail.isError = false` để nạp mảnh lỗi vào DOM. Không bật swap cho toàn bộ 4xx/5xx, giữ nguyên xử lý lỗi session 401/403 (đã chốt 23/11/2026).
+- Footer giữ liên kết Giới thiệu, FAQ và Chính sách ở các vị trí nêu tại bước 1 (GD-127, đã chốt 26/12/2026).
 
 ### Giả định [GD]
-- [GD-127] Chờ developer xác nhận vị trí các liên kết Giới thiệu, FAQ và Chính sách ở footer như bước 1.
+Không còn giả định chờ duyệt.
 
 ### Câu hỏi mở
 - Chờ TT-02 về điều kiện, mốc tính thời hạn đổi trả và bảo hành. Câu trả lời về bơi luyện tập thường xuyên chờ developer cung cấp.
@@ -207,3 +208,4 @@ Then: Giới thiệu nằm ở phần giới thiệu ngắn, FAQ trong Hỗ tr�
 - v10 (2026-12-03): thêm trang thông tin Bảng size với bốn tab và bổ sung AC-11.
 - v11 (2026-12-10): Đổi tên tab Bảng size thành Chân vịt và giày. Quyết định này thay thế quy tắc 06/12/2026 về sản phẩm thuộc 0..N danh mục.
 - v12 (2026-12-25): Đồng bộ footer, phần liên hệ, FAQ và thời hạn đổi trả 7 ngày với UC-09. Sửa AC-1–3, AC-11 và thêm AC-12–17.
+- v13 (2026-12-26): chốt ba liên kết thông tin ở footer.

@@ -440,7 +440,7 @@ erDiagram
         varchar(10) product_id UK "NOT NULL"
         varchar(255) product_name "NOT NULL; UNIQUE LOWER(TRIM(product_name))"
         text product_description
-        numeric product_total_score_review "3,2 - NOT NULL - DEFAULT 0"
+        numeric product_total_score_review "2,1 - NOT NULL - DEFAULT 0"
         varchar(20) product_status "NOT NULL - DEFAULT INACTIVE"
         timestamptz product_created_at "NOT NULL - DEFAULT now()"
         timestamptz product_updated_at "NOT NULL - DEFAULT now()"
@@ -539,7 +539,7 @@ Tập size cố định: APPAREL XS, S, M, L, XL, 2XL, 3XL, 4XL. SHOES 36–44. 
 | `product_id` | `varchar(10)` | UK | NOT NULL | [KEY] mã tự nhiên, hệ thống cấp, không sửa (đã chốt): SP-<4 số tăng dần>, ví dụ SP-0001 |
 | `product_name` | `varchar(255)` |  | NOT NULL; unique index trên `LOWER(TRIM(product_name))` | Lưu tên đã trim, giữ hoa/thường (UC-14-Q9, chốt 23/11/2026) |
 | `product_description` | `text` |  |  |  |
-| `product_total_score_review` | `numeric(3,2)` |  | NOT NULL DEFAULT `0` | Giữ theo ERD; review là giai đoạn 2, chưa dùng ở MVP |
+| `product_total_score_review` | `numeric(2,1)` |  | NOT NULL DEFAULT `0` | Điểm trung bình các đánh giá đang hiển thị, làm tròn ROUND_HALF_UP, lưu và hiện 1 chữ số thập phân |
 | `product_status` | `varchar(20)` |  | NOT NULL DEFAULT `INACTIVE` | CHECK IN (ACTIVE, INACTIVE) |
 | `product_created_at` | `timestamptz` |  | NOT NULL DEFAULT `now()` | [MOI] sắp xếp mặc định "mới nhất" (BR-002, đã chốt Q6); updated_at đổi mỗi lần sửa nên không dùng được |
 | `product_updated_at` | `timestamptz` |  | NOT NULL DEFAULT `now()` |  |

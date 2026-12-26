@@ -31,10 +31,10 @@ Người dùng bấm "Đăng nhập", hoặc bị yêu cầu đăng nhập khi t
 - **1c. Đăng nhập với Google (storefront):** Khách chọn “Đăng nhập với Google” và xác thực với Google qua OpenID Connect (OAuth 2.0), hoặc tiếp tục từ E1 của UC-01 với kết quả xác thực Google vừa nhận. Sobie kiểm tra phản hồi và xác nhận email đã được Google xác minh. Nếu đã có tài khoản liên kết với định danh Google (`sub`), chuyển đến bước 4. Nếu chưa có liên kết nhưng email đã xác minh trùng với tài khoản Sobie hiện có, chuyển đến 1d. Nếu chưa có tài khoản, Sobie tạo tài khoản theo UC-01 nhánh 1b rồi đăng nhập. Khách không phải nhập hoặc tạo mật khẩu Sobie.
 - **1d. Dùng Google lần đầu với tài khoản Sobie hiện có:** Sau khi kiểm tra vai trò và trạng thái theo bước 4 và 5, Sobie cập nhật định danh Google vào tài khoản có email trùng rồi cấp phiên trong cùng một transaction, không gửi OTP. Nếu tài khoản đã liên kết với định danh Google khác thì xử lý theo E6.
 - **1e. Đăng nhập từ nút tim trên thẻ sản phẩm hoặc trang chi tiết (UC-12, UC-38 1b):** khách vãng lai bấm tim được chuyển tới đăng nhập storefront kèm `return_url` trỏ về trang đang xem. Sau khi đăng nhập đúng cổng thành công, hệ thống kiểm tra lại đích nội bộ hợp lệ rồi quay lại đúng trang đó; không tự thích hoặc bỏ thích. Nút tim phản ánh wishlist hiện có của tài khoản theo UC-12/UC-38; khách chủ động bấm tim sau khi quay lại nếu muốn thay đổi.
-- **1f. Đích quay lại không hợp lệ hoặc không đúng phạm vi:** bỏ qua `return_url` và dùng chuyển hướng mặc định ở bước 7, không chuyển tới đích bị từ chối. Chỉ chấp nhận đường dẫn nội bộ đã chuẩn hóa thuộc trang chủ `/`, trang tìm kiếm hoặc duyệt danh mục `/products` (giữ query), trang chi tiết sản phẩm, trang ưu đãi (UC-43) `[GD-92]`, `/account/wishlist`, checkout hoặc trang đơn hàng của khách (danh sách và chi tiết đơn theo UC-21 `[GD-93]`), không có scheme/host và bắt đầu bằng đúng một dấu `/`. Từ chối URL tuyệt đối, dạng `//`, dấu gạch chéo ngược, ký tự điều khiển, đường dẫn khác phạm vi và các biến thể mã hóa dẫn tới đích bị cấm. Chỉ kiểm tra tiền tố `/` là không đủ. Đăng nhập portal quản trị không sử dụng `return_url` của storefront.
+- **1f. Đích quay lại không hợp lệ hoặc không đúng phạm vi:** bỏ qua `return_url` và dùng chuyển hướng mặc định ở bước 7, không chuyển tới đích bị từ chối. Chỉ chấp nhận đường dẫn nội bộ đã chuẩn hóa thuộc trang chủ `/`, trang tìm kiếm hoặc duyệt danh mục `/products` (giữ query), trang chi tiết sản phẩm, trang ưu đãi (UC-43), `/account/wishlist`, checkout hoặc trang đơn hàng của khách (danh sách và chi tiết đơn theo UC-21), không có scheme/host và bắt đầu bằng đúng một dấu `/`. Từ chối URL tuyệt đối, dạng `//`, dấu gạch chéo ngược, ký tự điều khiển, đường dẫn khác phạm vi và các biến thể mã hóa dẫn tới đích bị cấm. Chỉ kiểm tra tiền tố `/` là không đủ. Đăng nhập portal quản trị không sử dụng `return_url` của storefront.
 - **1g. Tra cứu đơn hàng từ footer:** khách chưa đăng nhập bấm "Tra cứu đơn hàng" được chuyển đến trang đăng nhập storefront kèm `return_url` trỏ về danh sách "Đơn hàng của tôi". Sau khi khách đăng nhập bằng mật khẩu Sobie hoặc Google, server kiểm tra lại đích theo 1f rồi chuyển khách về danh sách đơn của mình (UC-21) nếu đích hợp lệ.
-- **6a. Gia hạn phiên:** mỗi request có phiên còn hạn thì hệ thống lùi thời điểm hết hạn thêm 30 phút (Khách hàng) hoặc 1 giờ (Nhân viên / Admin) tính từ lúc đó.
-- **6b. Phiên hết hạn:** người dùng không thao tác quá hạn phiên; request tiếp theo coi như chưa đăng nhập, trang cần đăng nhập chuyển người dùng tới trang đăng nhập của cổng tương ứng.
+- **6a. Gia hạn phiên:** mỗi request có phiên còn hạn thì hệ thống lùi thời điểm hết hạn thêm 30 phút (Khách hàng) hoặc 1 giờ (Nhân viên / Admin) tính từ lúc đó. Lượt tự hỏi trạng thái thanh toán QR không gia hạn phiên.
+- **6b. Phiên hết hạn:** người dùng không thao tác quá hạn phiên; request tiếp theo coi như chưa đăng nhập, trang cần đăng nhập chuyển người dùng tới trang đăng nhập của cổng tương ứng. `[GD-150]` Khi phiên hết hạn, trang QR ngừng tự hỏi trạng thái và mời khách đăng nhập lại.
 
 ## Exceptions
 - **E1. Sai thông tin đăng nhập:** nếu không tìm thấy tài khoản, mật khẩu sai hoặc tài khoản chỉ dùng Google được nhập vào biểu mẫu mật khẩu, hệ thống báo chung "Thông tin đăng nhập không đúng" và không tạo phiên.
@@ -167,7 +167,7 @@ Then: hệ thống tạo phiên đúng cổng và chuyển khách về đúng tr
 And: riêng việc đăng nhập không tạo hoặc xóa wishlist_item; trạng thái tim được tải theo wishlist hiện có, khách chủ động bấm tim nếu muốn thay đổi
 
 ### AC-24: Bỏ qua đích quay lại không an toàn hoặc ngoài phạm vi
-Given: Khách hàng gửi đăng nhập storefront kèm return_url là URL ngoài như https://example.org, //example.org, dạng mã hóa /%2fexample.org hoặc /%5cexample.org, hoặc đường dẫn nội bộ ngoài phạm vi ở 1f (trang chủ, tìm kiếm/duyệt danh mục, chi tiết sản phẩm, trang ưu đãi `[GD-92]`, wishlist, checkout và trang đơn hàng của khách gồm danh sách và chi tiết đơn `[GD-93]`)
+Given: Khách hàng gửi đăng nhập storefront kèm return_url là URL ngoài như https://example.org, //example.org, dạng mã hóa /%2fexample.org hoặc /%5cexample.org, hoặc đường dẫn nội bộ ngoài phạm vi ở 1f (trang chủ, tìm kiếm/duyệt danh mục, chi tiết sản phẩm, trang ưu đãi, wishlist, checkout và trang đơn hàng của khách gồm danh sách và chi tiết đơn)
 When: khách đăng nhập đúng thông tin và server kiểm tra đích sau chuẩn hóa nhất quán với định tuyến
 Then: đăng nhập vẫn thành công nhưng return_url bị bỏ qua, không chuyển tới đích bị cấm
 And: hệ thống dùng chuyển hướng mặc định ở bước 7; không thực hiện hành động wishlist từ tham số quay lại
@@ -194,16 +194,22 @@ Given: tài khoản Khách hàng Hoạt động trước đây chỉ dùng Googl
 When: khách lần lượt đăng nhập storefront bằng mật khẩu mới và bằng Google đã liên kết, đăng xuất giữa hai lần
 Then: cả hai lần đều tạo phiên cho cùng tài khoản Khách hàng
 
-### AC-29: Quay lại chi tiết đơn vẫn kiểm tra quyền xem `[GD-93]`
+### AC-29: Quay lại chi tiết đơn vẫn kiểm tra quyền xem
 Given: khách đăng nhập storefront với return_url nội bộ hợp lệ trỏ về chi tiết một đơn
 When: khách đăng nhập thành công
 Then: khách xem được chi tiết nếu đơn thuộc tài khoản của mình
 And: nếu đơn thuộc tài khoản khác, hệ thống báo không tìm thấy đơn theo UC-21
 
-### AC-30: Quay lại trang ưu đãi sau khi bấm tim `[GD-92]`
+### AC-30: Quay lại trang ưu đãi sau khi bấm tim
 Given: khách vãng lai bấm tim sản phẩm A trên thẻ ở trang ưu đãi (UC-43) và được chuyển tới đăng nhập storefront với return_url của trang này
 When: khách đăng nhập thành công
 Then: khách quay lại trang ưu đãi, danh sách yêu thích không tự thay đổi
+
+### AC-31: Tự hỏi trạng thái QR không gia hạn phiên
+Given: phiên của khách hết hạn lúc 10:30, trang đang hiện QR
+When: trang tự hỏi trạng thái lúc 10:29:55 và khách không thao tác thêm
+Then: hạn phiên vẫn là 10:30
+And: `[GD-150]` khi phiên hết hạn, trang ngừng tự hỏi và mời khách đăng nhập lại
 
 ## Dependencies
 - **Upstream UC:** UC-01 Đăng ký tài khoản, UC-06 Admin tạo tài khoản, UC-08 Khóa và mở khóa tài khoản
@@ -212,7 +218,7 @@ Then: khách quay lại trang ưu đãi, danh sách yêu thích không tự thay
 
 ## Notes
 - Cơ chế phiên, thời hạn và rate limit theo BR-GIAIDOAN1, Constraints chung — Xác thực; bảng `identity.session` theo data model v2.15 (Q35).
-- Server kiểm tra `return_url` theo danh sách đích ở 1f sau khi chuẩn hóa, không tin giá trị giữ trên form/query. Trang đơn hàng của khách gồm danh sách và chi tiết đơn `[GD-93]`. Tài nguyên đích được render theo UC tương ứng và vẫn áp dụng phân quyền. Việc chuyển hướng không tự thực hiện hành động ghi.
+- Server kiểm tra `return_url` theo danh sách đích ở 1f sau khi chuẩn hóa, không tin giá trị giữ trên form/query. Trang đơn hàng của khách gồm danh sách và chi tiết đơn. Tài nguyên đích được render theo UC tương ứng và vẫn áp dụng phân quyền. Việc chuyển hướng không tự thực hiện hành động ghi.
 
 ### Quyết định đã chốt
 - Tham số duy nhất để chuyển đích quay lại trong storefront là `return_url` (đã chốt 27/11/2026). Danh sách đích ở 1f được mở rộng theo quyết định ngày 05/12/2026.
@@ -226,14 +232,16 @@ Then: khách quay lại trang ưu đãi, danh sách yêu thích không tự thay
 - Phiên đăng nhập phía server lưu ở `identity.session`, cookie `HttpOnly`, `Secure`, `SameSite=Lax`; hạn phiên Khách hàng 30 phút, Nhân viên / Admin 1 giờ; không dùng JWT (đã chốt 21/11/2026, thay quyết định access / refresh token cùng ngày).
 - Storefront chỉ cho Khách hàng đăng nhập; tài khoản Nhân viên / Admin đăng nhập ở storefront bị báo "Thông tin đăng nhập không đúng". Nhân viên và Admin dùng portal quản trị riêng (đã chốt 21/11/2026).
 - Rate limit theo IP là 5 lần/phút cho đăng nhập bằng mật khẩu. Yêu cầu vượt ngưỡng nhận HTTP 429. Google không tính vào bộ đếm này (đã chốt phạm vi và mã phản hồi 23/11/2026).
-- Hạn phiên tính từ lần thao tác cuối (mỗi request hợp lệ gia hạn phiên), không tính từ lúc đăng nhập (đã chốt 21/11/2026).
+- Hạn phiên tính từ lần thao tác cuối, không tính từ lúc đăng nhập (đã chốt 21/11/2026).
 - Đích chuyển trang sau đăng nhập, thông báo chung khi sai thông tin hoặc sai cổng, và cookie phiên riêng cho từng cổng được áp dụng theo các luồng trên (đã chốt 23/11/2026).
 - Storefront mở UC-42 từ nút "Quên mật khẩu". Portal không có nút này. Khách chỉ dùng Google có thể tạo mật khẩu qua UC-42 và đăng nhập bằng cả hai cách (đã chốt 25/12/2026).
-- Thêm trang đơn hàng của khách vào danh sách đích hợp lệ của `return_url`. Từ "Tra cứu đơn hàng", khách đăng nhập xong quay lại danh sách đơn (đã chốt 25/12/2026). Phạm vi trang đơn hàng theo `[GD-93]`.
+- Thêm trang đơn hàng của khách vào danh sách đích hợp lệ của `return_url`. Từ "Tra cứu đơn hàng", khách đăng nhập xong quay lại danh sách đơn (đã chốt 25/12/2026).
+- Trang ưu đãi (UC-43) là đích `return_url` hợp lệ, để khách bấm tim ở đó đăng nhập xong được quay lại (GD-92, đã chốt 26/12/2026).
+- Trang đơn hàng của khách gồm danh sách đơn và chi tiết đơn (UC-21) (GD-93, đã chốt 26/12/2026).
+- Lượt tự hỏi trạng thái thanh toán QR không gia hạn phiên (GD-82, đã chốt 26/12/2026).
 
 ### Giả định [GD]
-- `[GD-92]` Trang ưu đãi (UC-43) là đích `return_url` hợp lệ, để khách bấm tim ở đó đăng nhập xong được quay lại. BR-GIAIDOAN2 chỉ nêu thêm trang đơn hàng.
-- `[GD-93]` Trang đơn hàng của khách gồm danh sách đơn và chi tiết đơn (UC-21).
+- `[GD-150]` Khi phiên hết hạn, trang QR ngừng tự hỏi trạng thái và mời khách đăng nhập lại.
 
 ## History
 - v1 (2026-11-15): initial
@@ -251,3 +259,4 @@ Then: khách quay lại trang ưu đãi, danh sách yêu thích không tự thay
 - (2026-12-05): theo quyết định dev gộp giỏ ngay sau đăng nhập storefront và mở rộng các đích nội bộ được phép quay lại.
 - (2026-12-05): đồng bộ phạm vi đích quay lại trong AC-24 và Notes theo B-7.
 - v13 (2026-12-25): nối luồng quên mật khẩu với UC-42, bổ sung đích quay lại UC-21 và đăng nhập bằng cả hai cách sau khi tạo mật khẩu Sobie. Sửa AC-10, AC-24 và thêm AC-26 đến AC-30. Trang ưu đãi là đích quay lại `[GD-92]`.
+- v14 (2026-12-26): chốt đích quay lại sau đăng nhập và loại lượt tự hỏi trạng thái QR khỏi thao tác gia hạn phiên.

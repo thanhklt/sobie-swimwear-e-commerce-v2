@@ -20,8 +20,8 @@ Khách chọn "Góc SOBIE" trên header, chọn "Xem tất cả bài viết" ho�
 1. Khách chọn "Góc SOBIE" trên header hoặc "Xem tất cả bài viết" ở khối 8 trang chủ.
 2. Hệ thống lấy danh sách bài Hiển thị theo thứ tự Nhân viên lưu tại UC-45. Hệ thống dùng dữ liệu Redis hợp lệ, xử lý lỗi theo E1.
 3. Hệ thống chia danh sách thành từng trang 12 bài. Mỗi thẻ có ảnh đại diện và tiêu đề. Khách có thể chuyển trang [GD-118].
-4. Khách chọn một thẻ. Hệ thống tra địa chỉ hiện tại và trạng thái bài trực tiếp trong PostgreSQL [GD-119].
-5. Với bài Hiển thị, hệ thống hiện tiêu đề, ảnh đại diện, ngày tạo theo giờ `Asia/Ho_Chi_Minh` [GD-119] và nội dung có định dạng đã lọc ở UC-45.
+4. Khách chọn một thẻ. Hệ thống tra địa chỉ hiện tại và trạng thái bài trực tiếp trong PostgreSQL.
+5. Với bài Hiển thị, hệ thống hiện tiêu đề, ảnh đại diện, ngày tạo theo giờ `Asia/Ho_Chi_Minh` và nội dung có định dạng đã lọc ở UC-45.
 6. Hệ thống dựng lại HTML mỗi lần tải danh sách hoặc chi tiết, trả `Cache-Control: private, no-cache`, không gửi `ETag`.
 
 ## Alternative Flows
@@ -60,7 +60,7 @@ Given: có 2 bài Ẩn và 0 bài Hiển thị
 When: khách yêu cầu trang 5
 Then: hiện "Chưa có bài viết", không có thẻ hay điều khiển phân trang
 
-### AC-5: Mở chi tiết [GD-119]
+### AC-5: Mở chi tiết
 Given: bài A tạo lúc 18 giờ UTC ngày 24/12/2026, sửa ngày 27/12/2026 và đang Hiển thị
 When: khách chọn A từ danh sách, từ trang chủ và mở trực tiếp
 Then: cả 3 lượt hiện tiêu đề, ảnh đại diện, ngày 25/12/2026 và nội dung mới nhất của A với đúng định dạng
@@ -75,7 +75,7 @@ Given: cùng một khách có 2 sản phẩm trong giỏ và 1 sản phẩm yêu
 When: khách mở bài Ẩn, bài đã xóa, địa chỉ cũ sau đổi tiêu đề và địa chỉ không tồn tại
 Then: cả 4 lượt trả HTTP 404 cùng giao diện UC-13 E1.4, số trên header lần lượt là 2 và 1, không chuyển hướng hay hiện thông tin bài
 
-### AC-8: Chi tiết bỏ qua cache [GD-119]
+### AC-8: Chi tiết bỏ qua cache
 Given: Redis còn A sau khi thao tác ẩn A đã commit nhưng xóa cache lỗi
 When: khách mở A từ thẻ cũ
 Then: hệ thống đọc PostgreSQL, không đọc Redis và trả HTTP 404 ngay lần đầu
@@ -124,10 +124,12 @@ Then: cả 2 trang không có chức năng bình luận, chia sẻ, phân loại
 ### Quyết định đã chốt
 - Trang chủ và danh sách dùng chung thứ tự, chỉ lấy bài Hiển thị. Cache dữ liệu danh sách theo BR-GIAIDOAN1 (đã chốt 25/12/2026).
 - Ảnh mặc định còn thiếu theo BR-008, TT-04.
+- Chi tiết hiện ngày tạo theo giờ `Asia/Ho_Chi_Minh` và đọc DB trực tiếp để bài vừa ẩn trả 404 ngay cả khi Redis lỗi. (GD-119, đã chốt 26/12/2026)
 
 ### Giả định [GD]
 - [GD-118] Mỗi trang có tối đa 12 thẻ gồm ảnh và tiêu đề, số trang sai hoặc dưới 1 về trang 1, vượt giới hạn về trang cuối, danh sách trống báo "Chưa có bài viết" và ẩn phân trang.
-- [GD-119] Chi tiết hiện ngày tạo theo giờ `Asia/Ho_Chi_Minh` và đọc DB trực tiếp để bài vừa ẩn trả 404 ngay cả khi Redis lỗi.
+- Ghi chú: chờ giao diện trang Góc SOBIE để chốt số bài.
 
 ## History
 - v1 (2026-12-25): Đặc tả danh sách, chi tiết và dữ liệu Góc SOBIE cho trang chủ.
+- v2 (2026-12-26): Chốt ngày tạo và cách đọc chi tiết bài trực tiếp từ PostgreSQL.

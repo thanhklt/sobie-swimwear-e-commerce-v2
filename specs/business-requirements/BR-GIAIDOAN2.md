@@ -1,7 +1,7 @@
 # BR-GIAIDOAN2: Yêu cầu nghiệp vụ giai đoạn 2
 
 > Format mỗi BR theo [BR-GIAIDOAN1](BR-GIAIDOAN1.md). Số BR mới đánh tiếp từ BR-007; BR-004 và BR-006 là phần bổ sung cho BR cùng số của giai đoạn 1.
-> `[GD]`: giả định của agent, chờ developer quyết định. Hiện không còn giả định nào chờ duyệt. Mã `GD-xx` và `TT-xx` trong Open Questions dùng để tra lại câu hỏi đã gửi developer.
+> `[GD]`: giả định của agent, chờ developer quyết định. Các giả định còn chờ duyệt xem [danh mục UC](../use-cases/README.md#còn-chờ-developer). Mã `GD-xx` và `TT-xx` trong Open Questions dùng để tra lại câu hỏi đã gửi developer.
 > "Thiết kế" trong tài liệu này là hai ảnh trang chủ developer gửi ngày 24/12/2026: một ảnh giao diện và một ảnh có ghi chú. Khi hai ảnh khác nhau thì theo ghi chú.
 
 ## Tổng quan
@@ -57,6 +57,8 @@ Trang chủ hiển thị đúng thiết kế mới bằng dữ liệu thật c�
 
 - Khi hai tài liệu khác nhau, áp dụng BR-GIAIDOAN2.
 - Phần không nhắc tới ở đây giữ theo BR-GIAIDOAN1, gồm kiến trúc 3 tầng, chiến lược cache, xác thực, quy tắc giá và khuyến mãi.
+- (GD-134, đã chốt 26/12/2026) Trang ưu đãi dùng Redis theo cơ chế cache-aside. GET key, có thì dùng. Nếu thiếu hoặc Redis lỗi, SELECT PostgreSQL, SET kèm TTL rồi trả dữ liệu. Ghi log HIT hoặc MISS kèm tên key. Chỉ xóa key sau khi PostgreSQL commit. Xóa lỗi thì thử lại tối đa 3 lần, vẫn lỗi thì ghi log cảnh báo, không rollback và chờ TTL. Xóa key khi tạo hoặc ngừng chiến dịch hay ưu đãi, đổi thứ tự voucher trang chủ, đặt hoặc hủy đơn làm đổi lượt hay ngân sách và khi sản phẩm liên quan thay đổi. Khi đặt hàng vẫn kiểm tra giá, lượt và ngân sách trong DB. Outbox table và background worker để giai đoạn 3.
+- `[GD-145]` Key trang ưu đãi, thanh ưu đãi và khối Đánh giá có TTL 5 phút, rút ngắn nếu sắp đến mốc bắt đầu hoặc kết thúc chiến dịch. Các key catalog cũ giữ TTL tối đa 1 giờ. Thử lại tối đa 3 lần khi xóa lỗi áp dụng cho mọi key catalog hiện có.
 
 | Quy tắc giai đoạn 1 | Thay bằng | UC cần cập nhật |
 |---|---|---|
@@ -94,7 +96,7 @@ Trang chủ hiển thị đúng thiết kế mới bằng dữ liệu thật c�
 ### Open Questions chung
 
 - [ ]  (TT-01) Hạn hoàn thành và các mốc demo của giai đoạn 2 là khi nào?
-- [ ]  (GD-79 trở đi) Developer duyệt các giả định phát sinh khi viết UC? Danh sách ở [danh mục UC](../use-cases/README.md#giả-định-giai-đoạn-2-25122026).
+- [ ]  GD-117, GD-118, GD-140 và GD-144 đến GD-151 chờ developer duyệt tại [danh mục UC](../use-cases/README.md#còn-chờ-developer).
 - [X]  (GD-01) Bốn hạng mục BR-GIAIDOAN1 hẹn sang giai đoạn 2 có làm trong đợt này không? → Làm thanh toán QR, quên mật khẩu và đánh giá sản phẩm. Bỏ công cụ tính thử ưu đãi, xem BR-004 (đã chốt 25/12/2026).
 - [X]  (GD-13) Hai ảnh thiết kế khác nhau thì theo ảnh nào? → Theo ghi chú. Khối Bán chạy hiện 5 sản phẩm cùng lúc (đã chốt 25/12/2026).
 - [X]  (GD-26) Bản điện thoại làm thế nào khi thiết kế chỉ có bản máy tính? → Giữ thứ tự khối, menu thu vào nút mở (đã chốt 25/12/2026).
@@ -126,6 +128,8 @@ Nhân viên biết số tiền khách được giảm trước khi xác nhận t
 
 - Theo *Constraints chung*.
 - Popup xác nhận của voucher và khuyến mãi theo hóa đơn ghi số tiền giảm tính theo đơn tối thiểu, ví dụ "Đơn 500.000đ được giảm 50.000đ".
+- Khuyến mãi theo sản phẩm có hiệu lực theo thời gian chiến dịch và có trạng thái "Sắp diễn ra".
+- `[GD-147]` Nhân viên ngừng được cả chiến dịch đã qua ngày kết thúc để gỡ khỏi trang ưu đãi.
 - Đơn tối thiểu là 0đ thì ghi ví dụ cho đơn 500.000đ.
 - Số tiền làm tròn `ROUND_HALF_UP` như UC-31.
 - Không làm công cụ tính thử ưu đãi riêng.
@@ -172,7 +176,11 @@ Khách trả tiền bằng cách quét mã QR và đơn tự chuyển "Đã than
 - Theo *Constraints chung*.
 - Chỉ mở QR cho khách khi đã xong cả đặt đơn, đối soát và tự hủy. Khách vẫn chọn được COD.
 - Trang đơn đang hiện mã QR tự chuyển sang "Đã thanh toán" khi tiền về, khách không phải tải lại. Trang ngừng tự cập nhật khi đơn đã thanh toán, đã hủy hoặc quá hạn.
+- Trang hỏi trạng thái mỗi 5 giây, không gia hạn phiên. `[GD-150]` Phiên hết hạn thì trang ngừng tự hỏi và mời đăng nhập lại.
+- Ảnh QR lỗi thì giữ đơn và hiện thông tin chuyển khoản dạng chữ. Quá 24 giờ, trong lúc chờ tự hủy, ẩn QR và báo quá hạn.
 - Nhân viên có màn hình tra cứu giao dịch: xem mọi giao dịch, lọc khớp hoặc không khớp và tìm theo nội dung. Màn hình chỉ để xem; hoàn tiền làm ngoài hệ thống.
+- Giao dịch mới nhất trước, 10 giao dịch mỗi trang. Tìm một phần nội dung, không phân biệt hoa thường, kết hợp AND với bộ lọc.
+- Portal hiện dữ liệu gốc SePay (`raw_payload`), chỉ xem. Chỉ giao dịch khớp có liên kết sang đơn. `[GD-151]` Dữ liệu gốc nằm trong phần mở rộng của từng giao dịch, mặc định đóng, luôn hiện dưới dạng văn bản đã escape.
 - Hệ thống nhận ra mã đơn dù ngân hàng thêm chữ trước, sau hoặc đổi hoa thường. Giao dịch không khớp vẫn báo đã nhận để SePay không gửi lại.
 - Tác vụ tự hủy đơn quá hạn chạy mỗi 1 phút. Hàng của đơn quá hạn được trả về kho ở lần chạy kế tiếp.
 - Tự hủy đơn quá hạn phải hoàn tồn kho, lượt khuyến mãi và ngân sách chiến dịch, theo BR-004 (chốt 19/12/2026).
@@ -260,6 +268,8 @@ Khối lấy dữ liệu động mà không có dữ liệu thì ẩn cả khố
 - Chữ tự chạy từ trái qua phải, hiển thị phần trăm giảm và giá trị đơn tối thiểu.
 - Thanh hiện các voucher đang có trong khối thẻ giảm giá (tối đa 3) và toàn bộ khuyến mãi theo hóa đơn đang hiệu lực, còn lượt và chiến dịch còn ngân sách. Voucher ghi kèm mã, khuyến mãi theo hóa đơn ghi "tự động áp dụng".
 - Không có ưu đãi nào đủ điều kiện thì ẩn thanh.
+- Trang chủ và thanh ưu đãi chỉ hiện voucher dùng được, tự ẩn khi hết lượt, hết hạn, bị ngừng hoặc chiến dịch hết ngân sách.
+- Thanh ưu đãi lấy cả voucher và khuyến mãi theo hóa đơn qua Redis theo GD-134. Cả Redis và DB lỗi thì ẩn thanh.
 - Thanh xuất hiện ở mọi trang storefront.
 - "Xem chi tiết" mở trang ưu đãi (BR-012).
 
@@ -268,15 +278,18 @@ Khối lấy dữ liệu động mà không có dữ liệu thì ẩn cả khố
 - Menu chỉ gồm Đồ bơi nữ, Đồ bơi nam, Trẻ em, Bộ sưu tập, Góc SOBIE. Ba mục đầu mở trang sản phẩm lọc theo giới tính.
 - Bên phải có tìm kiếm, tài khoản, yêu thích và giỏ hàng. Số lượng trên yêu thích và giỏ hàng giữ như giai đoạn 1.
 - Bấm biểu tượng tìm kiếm thì mở ô nhập từ khóa.
+- Khách ngừng gõ 1 giây thì hiện gợi ý sản phẩm ngay dưới ô tìm kiếm trên header.
+- `[GD-144]` Enter hoặc nút tìm mở trang kết quả. Gợi ý tối đa 5 sản phẩm theo quy tắc khớp từ khóa của UC-11, gồm ảnh, tên, giá, bấm mở chi tiết. Ô trống thì không gợi ý. Không có kết quả thì ghi "Không tìm thấy sản phẩm phù hợp". Gõ tiếp thì bỏ kết quả cũ. Tải lỗi thì ẩn khung gợi ý.
 - "Bộ sưu tập" mở menu danh sách bộ sưu tập như hiện nay.
 - Khách lọc theo danh mục tại trang sản phẩm.
 - Nút "Khám phá ngay" trên banner đầu trang mở trang ưu đãi (BR-012).
 
 **Thẻ giảm giá**
 
-- Hiển thị tối đa 3 voucher đang hiệu lực, còn lượt và có thứ tự trang chủ. Có nhiều hơn 3 thì lấy 3 voucher có thứ tự nhỏ nhất. Điều kiện chọn giữ theo UC-09 và UC-30.
+- Hiển thị tối đa 3 voucher đang hiệu lực, còn lượt, chiến dịch còn ngân sách và có thứ tự trang chủ. Có nhiều hơn 3 thì lấy 3 voucher có thứ tự nhỏ nhất. Điều kiện chọn giữ theo UC-09 và UC-30.
 - "Giảm giá đơn" trong ghi chú là voucher có mã (loại CODE). Khuyến mãi theo hóa đơn (loại ORDER) tự áp dụng nên không có mã để lưu.
-- "Lưu mã" sao chép mã vào bộ nhớ tạm và báo đã sao chép, để khách dán vào ô nhập mã. Hệ thống không lưu mã vào tài khoản.
+- "Lưu mã" sao chép mã vào bộ nhớ tạm, chỉ báo đã sao chép khi thành công. Sao chép thất bại thì không báo gì, mã vẫn hiện trên thẻ. Hệ thống không lưu mã vào tài khoản.
+- Đơn tối thiểu 0đ vẫn ghi "cho đơn từ 0đ".
 - Khách vãng lai bấm "Lưu mã" được ngay, không bị chuyển trang. Đặt hàng vẫn cần tài khoản như giai đoạn 1.
 
 **Bán chạy nhất**
@@ -284,7 +297,7 @@ Khối lấy dữ liệu động mà không có dữ liệu thì ẩn cả khố
 - Lấy tối đa 10 sản phẩm hợp lệ trong top 15 của `reporting`. Cách xếp hạng 7 ngày, điều kiện hợp lệ và ưu tiên còn hàng giữ theo UC-09.
 - Khách giữ chuột kéo trái hoặc phải để xem thêm.
 - Màn hình máy tính hiện 5 sản phẩm cùng lúc theo ghi chú. Ảnh giao diện vẽ 6.
-- "Xem thêm" mở trang bán chạy trong tuần. Trang này hiện tối đa 15 sản phẩm hợp lệ thay vì 10 như giai đoạn 1 (đã chốt 25/12/2026).
+- "Xem thêm" mở trang bán chạy trong tuần. Trang "Bán chạy trong tuần" hiện tối đa 15 sản phẩm trên một trang, không phân trang. Các danh sách sản phẩm khác vẫn 12 sản phẩm mỗi trang.
 
 **Bộ sưu tập**
 
@@ -292,7 +305,9 @@ Khối lấy dữ liệu động mà không có dữ liệu thì ẩn cả khố
 - Mỗi bộ gồm banner, nút "Xem bộ sưu tập" và tối đa 4 sản phẩm.
 - Bốn sản phẩm được chọn tự động: còn hàng trước, sau đó mới nhất.
 - Bộ có ít hơn 4 sản phẩm thì hiện số thực có; bộ chưa có sản phẩm chỉ hiện banner.
-- Tên bộ sưu tập là chữ có sẵn trong ảnh banner tải lên, hệ thống không viết chữ đè lên ảnh. Đổi tên bộ sưu tập thì phải thay ảnh. Tên bộ vẫn là văn bản thay thế của ảnh.
+- Tên bộ nằm trong ảnh. "Mô tả banner" hiện đè lên ảnh trên trang chủ ở vị trí như giao diện trước, thiếu mô tả thì để trống. Developer sẽ xem thực tế rồi chỉnh sau. Tên bộ vẫn là văn bản thay thế của ảnh.
+- Đổi tên bộ sưu tập mà không chọn ảnh mới thì vẫn lưu, giữ ảnh cũ, không nhắc, không chặn.
+- Ảnh bộ sưu tập lưu trên R2 tại `sobie-collections/<tên bộ không dấu>/`. Đổi tên bộ không chuyển ảnh cũ. (GD-143, đã chốt 26/12/2026)
 
 **Thẻ sản phẩm**
 
@@ -305,6 +320,7 @@ Khối lấy dữ liệu động mà không có dữ liệu thì ẩn cả khố
 - Hiện tối đa 6 đánh giá thật từ BR-011, mỗi lần 2 đánh giá, kéo ngang để xem tiếp.
 - Chỉ lấy đánh giá đang hiển thị từ 4 sao trở lên, sao cao nhất trước. Cùng số sao thì đánh giá có nhận xét đứng trước, sau đó tới đánh giá mới nhất.
 - Chưa đủ 6 thì hiện số thực có. Chưa có đánh giá nào thì ẩn khối.
+- Khối Đánh giá trang chủ đọc qua Redis theo GD-134. Xóa key khi có đánh giá mới hoặc Nhân viên ẩn hay hiện lại đánh giá. Tải lỗi thì chỉ ẩn khối này.
 - Bản demo dùng đánh giá trong dữ liệu mẫu. Không đưa đánh giá mẫu lên hệ thống bán thật.
 
 **Nội dung cố định**
@@ -317,8 +333,10 @@ Khối lấy dữ liệu động mà không có dữ liệu thì ẩn cả khố
 **Footer**
 
 - Gồm giới thiệu ngắn, mạng xã hội, Hỗ trợ khách hàng, Chính sách và ô nhận ưu đãi.
+- Giữ các liên kết Giới thiệu, FAQ và Chính sách.
 - "Liên hệ với chúng tôi" mở phần liên hệ của trang Giới thiệu, nơi có hotline và Zalo.
 - "Tra cứu đơn hàng" mở danh sách đơn của khách, yêu cầu đăng nhập. Khách chưa đăng nhập thì đăng nhập xong được đưa về trang đơn hàng (đã chốt 25/12/2026).
+- Sau đăng nhập, khách được quay lại cả danh sách đơn và chi tiết đơn.
 - Cột "Hỗ trợ khách hàng" có liên kết Bảng size (đã chốt 25/12/2026).
 - Trang đăng nhập portal đang dùng chung footer với storefront và dùng luôn footer mới (đã chốt 25/12/2026).
 - Ô nhận ưu đãi chỉ báo "Tính năng sắp ra mắt" khi gửi. Hệ thống không lưu email và không báo đăng ký thành công. Chức năng thật làm ở [giai đoạn 3](BR-GIAIDOAN3.md).
@@ -405,8 +423,9 @@ Nhân viên tự đăng, sửa, ẩn, xóa và xếp thứ tự bài viết; kh�
 
 **Nội dung bài viết**
 
-- Bắt buộc có tiêu đề và nội dung. Bài không có ảnh đại diện thì dùng ảnh mặc định của Sobie. Hệ thống lưu thời điểm tạo và cập nhật.
+- Bắt buộc có tiêu đề tối đa 255 ký tự và nội dung. Nhân viên gỡ được ảnh đại diện. Bài không có ảnh đại diện thì dùng ảnh mặc định của Sobie. Hệ thống lưu thời điểm tạo và cập nhật.
 - Nội dung hỗ trợ đề mục, chữ đậm, chữ nghiêng, danh sách, liên kết và ảnh. Máy chủ lọc nội dung trước khi lưu để không chạy được mã lạ trên trang của khách.
+- Giữ ảnh trỏ tới trang web khác trong nội dung bài. `[GD-149]` Chỉ nhận địa chỉ ảnh HTTPS.
 - Ảnh tải lên lưu trên R2, theo cùng quy tắc với ảnh sản phẩm: JPEG, PNG hoặc WebP, tối đa 5 MB.
 - Địa chỉ bài viết sinh từ tiêu đề, không trùng nhau và đổi theo khi sửa tiêu đề. Địa chỉ cũ trả trang 404.
 
@@ -420,16 +439,18 @@ Nhân viên tự đăng, sửa, ẩn, xóa và xếp thứ tự bài viết; kh�
 
 - Nhân viên đổi được thứ tự bài viết.
 - Trang chủ và trang danh sách dùng chung một thứ tự. Trang chủ lấy 3 bài đang hiển thị đầu tiên.
-- Bài mới tạo đứng cuối thứ tự. Bài bị ẩn rồi hiện lại cũng xuống cuối. Nhân viên tự đưa bài lên nếu muốn hiện ở trang chủ.
+- Bài mới tạo đứng cuối thứ tự. Mỗi lần chuyển từ Ẩn sang Hiển thị, bài xuống cuối. Nhân viên tự đưa bài lên nếu muốn hiện ở trang chủ.
 - "Xem tất cả bài viết" và mục Góc SOBIE trên header mở trang danh sách. Trang danh sách có phân trang.
 
 **Kỹ thuật**
 
 - Bài viết thuộc module mới `content`, có schema riêng. Trang chủ lấy bài viết qua `facade` của module này.
 - Lỗi khi tải bài viết không được làm hỏng các khối khác của trang chủ.
-- Danh sách bài đang hiển thị là dữ liệu công khai nên được cache theo chiến lược của BR-GIAIDOAN1. Khi nội dung, trạng thái hoặc thứ tự bài viết thay đổi, xóa cache sau khi lưu thành công.
+- Trang danh sách và chi tiết bài viết đọc thẳng DB, hiện ngày tạo. Danh sách dùng cho khối Góc SOBIE trên trang chủ được cache. Xóa cache sau khi lưu thành công thay đổi nội dung, trạng thái hoặc thứ tự bài.
 
 ### Open Questions
+
+- [ ]  `[GD-117]` và `[GD-118]` chờ giao diện trang Góc SOBIE để chốt số bài.
 
 - [X]  (GD-08) Bài viết nằm trong module nào? → Module mới `content` (đã chốt 25/12/2026).
 - [X]  (GD-09) Nhân viên soạn bài được đến mức nào? → Có đề mục, chữ đậm, chữ nghiêng, danh sách, liên kết và ảnh (đã chốt 25/12/2026).
@@ -441,7 +462,7 @@ Nhân viên tự đăng, sửa, ẩn, xóa và xếp thứ tự bài viết; kh�
 - [X]  (GD-37) Trang danh sách có phân trang không? → Có (đã chốt 25/12/2026).
 - [X]  (GD-38) Có làm hẹn giờ đăng, bình luận, chia sẻ, phân loại và tìm kiếm bài viết không? → Không, chuyển vào Out of Scope (đã chốt 25/12/2026).
 - [X]  (GD-39) Quy tắc ảnh bài viết là gì? → Như ảnh sản phẩm: lưu trên R2, JPEG, PNG hoặc WebP, tối đa 5 MB (đã chốt 25/12/2026).
-- [X]  (GD-40) Danh sách bài viết có cache không? → Có. Khi lỗi hoặc chưa có bài thì chỉ ẩn khối Góc SOBIE (đã chốt 25/12/2026).
+- [X]  (GD-40) Danh sách bài viết trên trang chủ có cache không? → Có. Khi lỗi hoặc chưa có bài thì chỉ ẩn khối Góc SOBIE (đã chốt 25/12/2026).
 
 ---
 
@@ -468,8 +489,11 @@ Khách tự đặt lại được mật khẩu khi còn truy cập được emai
 
 - Theo *Constraints chung*.
 - Chỉ Khách hàng dùng được, ở storefront. Portal không có nút này.
+- Khách đang đăng nhập mở địa chỉ quên mật khẩu thì về trang chủ.
 - Khách nhập email và xác minh bằng mã OTP. Mã có hiệu lực 5 phút, nhập sai tối đa 5 lần và gửi lại được sau 5 phút, theo UC-01.
-- Email không có tài khoản hoặc tài khoản bị khóa vẫn thấy cùng một thông báo với email hợp lệ. Hệ thống không gửi mã trong các trường hợp này.
+- Không gửi mã cho email không tồn tại hoặc tài khoản bị khóa. Email Nhân viên và Admin xử lý như email không tồn tại. Dù không gửi mã, màn hình, đồng hồ, giới hạn nhập sai và thông báo lỗi vẫn giống hệt trường hợp gửi mã.
+- Gửi email lỗi thì ghi log và hiện thông báo chung.
+- Khách có 5 phút để đặt mật khẩu mới sau khi nhập đúng mã. Nếu tài khoản bị khóa trước khi lưu, không lưu mật khẩu mới và báo rõ tài khoản đã bị khóa.
 - Tài khoản chỉ dùng Google được tạo mật khẩu Sobie qua luồng này, sau đó đăng nhập được bằng cả hai cách.
 - Mật khẩu mới theo quy tắc UC-05. Đặt lại xong thì mọi phiên của tài khoản kết thúc và khách được đưa về trang đăng nhập.
 
@@ -506,22 +530,26 @@ Khách đã mua đánh giá được sản phẩm, và người xem đọc đư�
 
 - Theo *Constraints chung*.
 - Chỉ khách có đơn "Giao thành công" chứa sản phẩm đó được đánh giá.
-- Mỗi đơn cho một đánh giá trên mỗi sản phẩm, dù đơn có nhiều size của sản phẩm đó. Mua lại ở đơn khác thì được đánh giá thêm. Khách sửa và xóa được đánh giá của mình.
-- Bắt buộc chọn 1 đến 5 sao. Nhận xét tùy chọn, tối đa 1.000 ký tự, không kèm ảnh.
+- Khách viết đánh giá từ chi tiết đơn đã giao, kể cả khi sản phẩm đã ngừng bán.
+- Mỗi đơn cho một đánh giá trên mỗi sản phẩm, dù đơn có nhiều size của sản phẩm đó. Mua lại ở đơn khác thì được đánh giá thêm. Khách không được sửa, xóa hay viết lại đánh giá đã tạo, kể cả khi bị ẩn. Thay GD-63. GD-103 hết áp dụng.
+- Bắt buộc chọn 1 đến 5 sao. Nhận xét tùy chọn, không kèm ảnh. Đếm tối đa 1.000 ký tự trên nhận xét khách gửi, kể cả khoảng trắng đầu và cuối.
 - Đánh giá hiện ngay sau khi gửi. Nhân viên ẩn và hiện lại được tại portal, không sửa nội dung của khách.
+- Trang Đánh giá trên portal có danh sách chính là sản phẩm, danh sách con là đánh giá của sản phẩm đang chọn. Mỗi trang 10 dòng, đánh giá mới nhất trước. Lọc theo số sao, trạng thái, sản phẩm và ngày gửi.
 - Trang chi tiết sản phẩm hiện điểm trung bình, số lượt và danh sách đánh giá. Thẻ sản phẩm hiện điểm trung bình.
-- Tên người đánh giá được che bớt, ví dụ "Nguyễn T.".
-- Điểm trung bình chỉ tính đánh giá đang hiển thị, lưu ở `product_total_score_review` và cập nhật cùng transaction với đánh giá.
+- Trang sản phẩm hiện sẵn 3 đánh giá mới nhất. Bấm "Xem thêm" mới hiện bộ lọc theo số sao, có nhận xét và danh sách 5 đánh giá mỗi trang.
+- Chưa có đánh giá thì trang chi tiết ghi "Chưa có đánh giá nào", không hiện điểm 0.
+- Hiện chữ cái đầu của từ đầu và nguyên từ cuối, ví dụ "Nguyễn Minh Anh" → "N. Anh". Thay GD-67. `[GD-148]` Tên một từ thì hiện nguyên từ đó.
+- Điểm trung bình chỉ tính đánh giá đang hiển thị, lưu ở `product_total_score_review` và cập nhật cùng transaction với đánh giá. Điểm trung bình làm tròn theo `ROUND_HALF_UP`, lưu và hiện 1 chữ số thập phân.
 - Đánh giá thuộc module mới `review`, có schema riêng. Module này hỏi `ordering` về đơn đã giao và cập nhật điểm qua `facade` của `catalog`.
 
 ### Open Questions
 
 - [X]  (GD-62) Ai được đánh giá sản phẩm? → Khách có đơn "Giao thành công" chứa sản phẩm đó (đã chốt 25/12/2026).
-- [X]  (GD-63) Mỗi khách đánh giá một sản phẩm được mấy lần? → Mỗi đơn một đánh giá trên mỗi sản phẩm, dù mua nhiều size. Khách sửa và xóa được (đã chốt 25/12/2026).
+- [X]  GD-63 đã được thay bởi GD-104 (26/12/2026). Mỗi đơn một đánh giá trên mỗi sản phẩm, khách không được sửa, xóa hay viết lại.
 - [X]  (GD-64) Một đánh giá gồm những gì? → Bắt buộc 1 đến 5 sao; nhận xét tùy chọn, tối đa 1.000 ký tự, không kèm ảnh (đã chốt 25/12/2026).
 - [X]  (GD-65) Khi nào đánh giá hiện lên trang sản phẩm? → Hiện ngay. Nhân viên ẩn và hiện lại được, không sửa nội dung (đã chốt 25/12/2026).
 - [X]  (GD-66) Điểm sao hiện ở đâu? → Trang chi tiết và thẻ sản phẩm (đã chốt 25/12/2026).
-- [X]  (GD-67) Tên người đánh giá hiện thế nào? → Che bớt, ví dụ "Nguyễn T." (đã chốt 25/12/2026).
+- [X]  GD-67 đã được thay bởi GD-105 (26/12/2026). "Nguyễn Minh Anh" hiện là "N. Anh".
 - [X]  (GD-68) Đánh giá bị ẩn có tính vào điểm trung bình không? → Không (đã chốt 25/12/2026).
 - [X]  (GD-69) Đánh giá nằm trong module nào? → Module mới `review` (đã chốt 25/12/2026).
 
@@ -550,17 +578,21 @@ Khách xem được mọi ưu đãi công khai của cửa hàng ở một trang
 
 - Theo *Constraints chung*.
 - Mọi người xem được, không cần đăng nhập.
-- Trang nhóm ưu đãi theo chiến dịch, gồm chiến dịch đang diễn ra và sắp diễn ra. Chiến dịch sắp diễn ra ghi rõ ngày bắt đầu.
+- Trang thuộc module `promotion`, nhóm ưu đãi theo chiến dịch. Chiến dịch đang diễn ra xếp trước theo ngày kết thúc gần nhất, rồi đến chiến dịch sắp diễn ra theo ngày bắt đầu gần nhất. Cùng ngày thì xét mã. Chiến dịch sắp diễn ra ghi rõ ngày bắt đầu.
+- Khách chưa đăng nhập bấm tim trên trang ưu đãi thì đăng nhập xong quay lại trang này.
+- Trang ưu đãi vẫn hiện mờ ưu đãi hết lượt, hết hạn hoặc thuộc chiến dịch hết ngân sách với nhãn "Đã hết". Chỉ ẩn khi Nhân viên ngừng ưu đãi hoặc chiến dịch. Chỉ công khai voucher có thứ tự trang chủ.
+- `[GD-146]` Trong chiến dịch, mục "Đã hết" xếp sau mục còn dùng được và không có nút "Lưu mã". Sản phẩm hết khuyến mãi hiện giá gốc. Chiến dịch hết hạn xếp cuối trang, mới kết thúc trước. Không hiện chiến dịch không có ưu đãi.
+- Hiện hết, không phân trang, giữ thứ tự từng loại theo UC-43. Trang đọc qua Redis theo GD-134. Nếu Redis không có dữ liệu hoặc lỗi và DB cũng lỗi thì hiện trang lỗi chung của hệ thống.
 - Mỗi chiến dịch hiện voucher, khuyến mãi theo hóa đơn và sản phẩm được giảm giá.
 - Chỉ hiện voucher Nhân viên đã chọn lên trang chủ, không giới hạn 3. Voucher khác không hiện ở đây, để cửa hàng giữ được mã chỉ gửi cho một số khách.
-- Voucher có nút "Lưu mã" như trên trang chủ. Khuyến mãi theo hóa đơn ghi "Tự động áp dụng".
+- Voucher có nút "Lưu mã" như trên trang chủ, áp dụng cùng quy tắc sao chép. `[GD-146]` Mục "Đã hết" không có nút này. Khuyến mãi theo hóa đơn ghi "Tự động áp dụng". Đơn tối thiểu 0đ vẫn ghi "cho đơn từ 0đ".
 - Voucher của chiến dịch sắp diễn ra vẫn hiện mã. Khách nhập mã trước ngày bắt đầu thì hệ thống báo mã chưa có hiệu lực, theo UC-31.
 - Sản phẩm của chiến dịch sắp diễn ra hiện giá gốc và ghi mức giảm cùng ngày bắt đầu, ví dụ "Giảm 10% từ 01/01".
 - Nhân viên luôn duy trì ít nhất một chiến dịch đang chạy. Hệ thống không tạo chiến dịch mặc định; khi không có chiến dịch nào, trang báo "Hiện chưa có ưu đãi".
 
 ### Open Questions
 
-- [X]  (GD-21) Nút "Xem chi tiết" trên thanh ưu đãi chạy mở đâu? → Trang ưu đãi riêng, nhóm theo chiến dịch đang và sắp diễn ra. Voucher không chọn lên trang chủ thì không hiện (đã chốt 25/12/2026).
+- [X]  (GD-21) Nút "Xem chi tiết" trên thanh ưu đãi chạy mở đâu? → Trang ưu đãi riêng, nhóm theo chiến dịch kể cả chiến dịch hết hạn chưa ngừng. Voucher không chọn lên trang chủ thì không hiện (đã chốt 26/12/2026).
 - [X]  (GD-76) Sản phẩm của chiến dịch sắp diễn ra hiện thế nào? → Giá gốc kèm ngày bắt đầu giảm (đã chốt 25/12/2026).
 - [X]  (GD-77) Trang ưu đãi xử lý thế nào khi không có chiến dịch? → Nhân viên luôn duy trì ít nhất một chiến dịch đang chạy, hệ thống không tạo chiến dịch mặc định (đã chốt 25/12/2026).
 
@@ -575,3 +607,4 @@ Khách xem được mọi ưu đãi công khai của cửa hàng ở một trang
 - v5 (2026-12-25): sửa format theo BR-GIAIDOAN1, không đổi yêu cầu. Chuyển bảng quyết định và thông tin cần cung cấp vào Open Questions của từng BR, chuyển "Quan hệ với giai đoạn 1" vào Constraints chung, xếp BR theo số.
 - v6 (2026-12-25): thay "UC mới" bằng mã UC-42 đến UC-48, bổ sung UC bị ảnh hưởng (UC-14, UC-21, UC-38) vào bảng *Quan hệ với giai đoạn 1*. Thêm TT-07 và câu hỏi về các giả định GD-79 trở đi. Không đổi yêu cầu.
 - v7 (2026-12-25): developer duyệt giao diện giai đoạn 2. Thêm bảng màu storefront (TT-05), vị trí ba mục mới trong menu portal và liên kết báo cáo giao diện.
+- v8 (2026-12-26): cập nhật cache, khuyến mãi, QR, giao dịch, trang chủ, Góc SOBIE, quên mật khẩu, đánh giá và trang ưu đãi theo quyết định của developer.

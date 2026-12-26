@@ -27,7 +27,7 @@ Khách bấm "Đặt hàng" trên trang giỏ hàng.
 4. Hệ thống tính và hiển thị: tạm tính trước khuyến mãi sản phẩm, giảm theo sản phẩm, mức giảm do UC-31 chọn (tối đa 1 khuyến mãi: theo hóa đơn hoặc voucher), phí vận chuyển cố định, tổng thanh toán. Mọi mức giảm tính theo phần trăm, tiền làm tròn `ROUND_HALF_UP` về số nguyên VND.
 5. Khách bấm "Xác nhận đặt hàng".
 6. Trong cùng một transaction, hệ thống gọi Service công khai của `catalog` để khóa các dòng sản phẩm cha theo thứ tự `product_key` tăng dần, dùng chung giao thức `FOR UPDATE` với UC-14/15, rồi kiểm tra trực tiếp từ DB rằng sản phẩm cha có `product_status = ACTIVE` và size có giá hợp lệ (không dùng cache storefront); giữ khóa từ trước kiểm tra đến commit/rollback. Nếu dòng không còn mua được thì áp dụng E7. Sau đó, hệ thống kiểm tra lại tồn kho từng dòng (`catalog.variant.variant_quantity`) qua Service công khai catalog, giá hiện tại, điều kiện và lượt còn lại của khuyến mãi được chọn; trừ tồn kho, tăng lượt đã dùng của khuyến mãi được chọn (voucher hoặc khuyến mãi theo hóa đơn) `[GD]`, tạo đơn ở trạng thái "Chưa xử lý" với phương thức COD, lưu lịch sử trạng thái đơn và xóa các dòng đã đặt khỏi giỏ `[GD]`.
-7. Sau khi transaction thành công, hệ thống hiển thị trang đặt hàng thành công kèm mã đơn.
+7. Sau khi transaction thành công, hệ thống hiển thị trang đặt hàng thành công kèm mã đơn. Sau commit, nếu lượt hoặc ngân sách thay đổi, xóa key trang ưu đãi và key thanh ưu đãi theo UC-43.
 
 ## Alternative Flows
 - **0a. Khách chưa đăng nhập:** bấm "Đặt hàng" thì chuyển sang UC-02 Đăng nhập; đăng nhập xong quay lại trang thanh toán với giỏ đã gộp.
@@ -226,3 +226,4 @@ Then: khách vẫn đặt được đơn COD và chưa thể chọn QR
 - v19 (2026-12-06): kiểm tra/trừ tồn kho và đọc giá vốn trên `catalog.variant` qua facade catalog trong cùng transaction thay cho service inventory (bỏ `inventory.stock`); cập nhật Main 6, Postconditions, Internal Services.
 - v20 (2026-12-09): thêm AC-20 cho checkout giai đoạn 1 chỉ đặt COD và hiển thị lựa chọn QR mờ với nhãn "Sắp ra mắt".
 - v21 (2026-12-25): cập nhật bước 3 và AC-20 cho lựa chọn COD hoặc QR, thêm AC-21 kiểm tra điều kiện mở QR.
+- v22 (2026-12-26): bổ sung xóa cache trang và thanh ưu đãi sau commit.

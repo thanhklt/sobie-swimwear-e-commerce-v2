@@ -37,25 +37,26 @@ Người dùng truy cập địa chỉ gốc của website (`/`).
 **Nhận diện và điều hướng chung**
 
 - Toàn storefront dùng navy và xanh ngọc (mã màu theo bảng màu ở BR-008). Logo màu ở header và favicon lấy từ R2 tại `sobie-metadata/logo.png` và `sobie-metadata/favicon.svg`. Footer nền navy dùng logo trắng. Logo màu cần cắt viền và nén. Logo trắng, ảnh banner, ô giới tính và ảnh bài viết còn thiếu chờ TT-04.
-- **Thanh ưu đãi [GD-122]:** chữ chạy từ trái qua phải, tạm dừng khi rê chuột hoặc focus vào thanh, đứng yên khi bật giảm chuyển động. Hiện đúng các voucher của khối thẻ kèm mã và toàn bộ khuyến mãi theo hóa đơn (ORDER) đang bật, đang hiệu lực, còn lượt, chiến dịch đang hoạt động và còn ngân sách. ORDER ghi "tự động áp dụng". Mỗi ưu đãi ghi phần trăm giảm và đơn tối thiểu. Không có ưu đãi đủ điều kiện thì ẩn thanh. "Xem chi tiết" mở trang ưu đãi (UC-43, module `promotion` [GD-80]).
+- **Thanh ưu đãi:** chữ chạy từ trái qua phải, tạm dừng khi rê chuột hoặc focus vào thanh, đứng yên khi bật giảm chuyển động. Hiện đúng các voucher của khối thẻ kèm mã và toàn bộ khuyến mãi theo hóa đơn (ORDER) đang bật, đang hiệu lực, còn lượt, chiến dịch đang hoạt động và còn ngân sách. ORDER ghi "tự động áp dụng". Mỗi ưu đãi ghi phần trăm giảm và đơn tối thiểu. Không có ưu đãi đủ điều kiện thì ẩn thanh. "Xem chi tiết" mở trang ưu đãi (UC-43, module `promotion`).
 - **Header:** sau logo là đúng 5 mục Đồ bơi nữ, Đồ bơi nam, Trẻ em, Bộ sưu tập, Góc SOBIE. Ba mục đầu lọc theo giới tính như khối 3. Bộ sưu tập mở menu danh sách như hiện nay, chọn bộ để lọc theo tên. Góc SOBIE mở danh sách bài viết (UC-44). Khách lọc danh mục tại trang sản phẩm (UC-10). Bỏ hotline, Zalo và các mục Trang chủ, Sản phẩm, Danh mục, Bảng size, Giới thiệu khỏi header.
 - Bên phải có tìm kiếm, tài khoản (tên Khách hàng hoặc Đăng nhập, Đăng ký cho Khách vãng lai), yêu thích và giỏ hàng. Bấm biểu tượng tìm kiếm để mở ô nhập, gửi được cả từ khóa trống (UC-11). Yêu thích đếm mọi sản phẩm đã lưu (UC-38). Giỏ hàng tính tổng số lượng các dòng còn bán từ tài khoản hoặc `localStorage` của Khách vãng lai (UC-18).
+- Ngừng gõ 1 giây thì hiện gợi ý sản phẩm ngay dưới ô tìm. [GD-144] Khớp từ khóa theo UC-11, hiện tối đa 5 sản phẩm với ảnh, tên và giá. Bấm gợi ý mở chi tiết. Enter hoặc nút tìm mở trang kết quả. Ô trống không gợi ý. Gõ tiếp thì bỏ kết quả cũ. Không có kết quả thì ghi "Không tìm thấy sản phẩm phù hợp".
 - Trên điện thoại, menu thu vào nút mở và thứ tự khối không đổi. Cả Bán chạy và Đánh giá đều kéo ngang được bằng chuột, cảm ứng và bàn phím. Kéo không mở liên kết trên thẻ.
 
 **Quy tắc từng khối**
 
 1. **Banner đầu trang:** "Khám phá ngay" mở trang ưu đãi (UC-43).
-2. **Thẻ giảm giá:** chỉ lấy voucher CODE có thứ tự trang chủ, đang bật, đang hiệu lực, còn lượt và thuộc chiến dịch đang hoạt động, còn ngân sách [GD-121]. Hiệu lực của cả CODE và ORDER là `start <= now < end`, mốc ngày theo `Asia/Ho_Chi_Minh`, lưu UTC. Lấy 3 mã đầu theo thứ tự trang chủ tăng dần rồi `promotion_id` tăng dần. Thẻ ghi mã, phần trăm giảm (bỏ số 0 thừa, dùng dấu phẩy thập phân) và đơn tối thiểu. Trên thẻ và thanh, bỏ cụm "cho đơn từ …" nếu mức tối thiểu là 0đ [GD-126]. "Lưu mã" chỉ sao chép vào bộ nhớ tạm và báo đã sao chép, không ghi lên máy chủ, không chuyển trang, không cần đăng nhập. Đặt hàng vẫn cần tài khoản.
+2. **Thẻ giảm giá:** chỉ lấy voucher CODE có thứ tự trang chủ, đang bật, đang hiệu lực, còn lượt và thuộc chiến dịch đang hoạt động, còn ngân sách. Hiệu lực của cả CODE và ORDER là `start <= now < end`, mốc ngày theo `Asia/Ho_Chi_Minh`, lưu UTC. Lấy 3 mã đầu theo thứ tự trang chủ tăng dần rồi `promotion_id` tăng dần. Thẻ ghi mã, phần trăm giảm (bỏ số 0 thừa, dùng dấu phẩy thập phân) và đơn tối thiểu. Trên thẻ và thanh, vẫn ghi "cho đơn từ 0đ" khi đơn tối thiểu bằng 0đ. "Lưu mã" chỉ sao chép vào bộ nhớ tạm và báo đã sao chép, không ghi lên máy chủ, không chuyển trang, không cần đăng nhập. Đặt hàng vẫn cần tài khoản.
 3. **Ba ô giới tính:** Đồ bơi nữ, Đồ bơi nam và Đồ bơi trẻ em mở trang sản phẩm chỉ với `gender` lần lượt là Nữ, Nam, Trẻ em đã mã hóa (UC-11).
-4. **Bán chạy nhất:** lấy top 15 của `reporting` theo tổng số lượng bán từ đơn chuyển sang "Giao thành công" trong 168 giờ UTC gần nhất. Nếu bằng nhau, ưu tiên lần giao thành công gần nhất rồi `product_id` tăng dần. Kiểm tra trực tiếp trạng thái hiện hành từ DB, xếp còn hàng trước, giữ hạng trong từng nhóm rồi lấy tối đa 10. Máy tính hiện 5 thẻ cùng lúc. "Xem thêm" mở `/products?best_sellers=week` với tối đa 15 sản phẩm hợp lệ (UC-11).
-5. **Bộ sưu tập:** xếp dọc tất cả bộ đã chọn theo vị trí đã lưu, không giới hạn ở giao diện, máy chủ hay DB. Mỗi bộ có banner, nút "Xem bộ sưu tập" mở trang sản phẩm với `collection` là tên đã mã hóa và tối đa 4 sản phẩm do hệ thống chọn. Ưu tiên còn hàng, sau đó `product_created_at DESC, product_id ASC`. Không có sản phẩm hợp lệ thì chỉ hiện banner. Tên bộ có sẵn trong ảnh, dùng làm văn bản thay thế, không viết chữ đè. Đổi tên phải thay ảnh (UC-17). Không hiện mô tả banner [GD-125].
+4. **Bán chạy nhất:** lấy top 15 của `reporting` theo tổng số lượng bán từ đơn chuyển sang "Giao thành công" trong 168 giờ UTC gần nhất. Nếu bằng nhau, ưu tiên lần giao thành công gần nhất rồi `product_id` tăng dần. Kiểm tra trực tiếp trạng thái hiện hành từ DB, xếp còn hàng trước, giữ hạng trong từng nhóm rồi lấy tối đa 10. Máy tính hiện 5 thẻ cùng lúc. "Xem thêm" mở `/products?best_sellers=week` với tối đa 15 sản phẩm hợp lệ trên một trang, không phân trang. Các danh sách khác của UC-11 vẫn 12 sản phẩm mỗi trang.
+5. **Bộ sưu tập:** xếp dọc tất cả bộ đã chọn theo vị trí đã lưu, không giới hạn ở giao diện, máy chủ hay DB. Mỗi bộ có banner, nút "Xem bộ sưu tập" mở trang sản phẩm với `collection` là tên đã mã hóa và tối đa 4 sản phẩm do hệ thống chọn. Ưu tiên còn hàng, sau đó `product_created_at DESC, product_id ASC`. Không có sản phẩm hợp lệ thì chỉ hiện banner. Tên bộ có sẵn trong ảnh, dùng làm văn bản thay thế. Đổi tên mà không chọn ảnh mới vẫn lưu, giữ ảnh cũ, không nhắc hay chặn (UC-17). Hiện "Mô tả banner" đè trên ảnh ở vị trí như giao diện trước. Không có mô tả thì để trống.
 6. **Bốn mục cố định:** giao hàng, chính hãng, đổi trả 7 ngày, thanh toán "Nhiều hình thức". Thời hạn ghi cứng trong mã nguồn, khớp Chính sách và FAQ (UC-13). Điều kiện, mốc tính và bảo hành chờ TT-02.
-7. **Đánh giá [GD-123]:** lấy tối đa 6 đánh giá đang hiển thị từ 4 sao, sao cao trước. Cùng sao ưu tiên có nhận xét rồi mới nhất. Hiện mỗi lần 2, che tên theo BR-011 (ví dụ "Nguyễn T."). Chỉ dùng đánh giá mẫu khi demo, không đưa lên hệ thống bán thật.
+7. **Đánh giá:** lấy tối đa 6 đánh giá đang hiển thị từ 4 sao, sao cao trước. Cùng sao ưu tiên có nhận xét rồi mới nhất. Hiện mỗi lần 2, hiện chữ cái đầu của từ đầu và nguyên từ cuối ("Nguyễn Minh Anh" → "N. Anh"). [GD-148] Tên một từ giữ nguyên. Chỉ dùng đánh giá mẫu khi demo, không đưa lên hệ thống bán thật.
 8. **Góc SOBIE:** lấy 3 bài đang hiển thị đầu tiên theo thứ tự chung qua `facade` của `content`. Thiếu ảnh đại diện dùng ảnh mặc định của Sobie. Chọn bài để đọc, "Xem tất cả bài viết" mở danh sách (UC-44).
 9. **FAQ:** dùng chung nguồn cố định với UC-13 cho ba câu hỏi và câu trả lời về chọn size, bơi luyện tập thường xuyên (chờ developer cung cấp câu trả lời) và chính sách đổi trả.
 10. **Footer:** giới thiệu ngắn, mạng xã hội (Facebook và Instagram chờ TT-03), Hỗ trợ khách hàng, Chính sách và ô nhận ưu đãi. Trang đăng nhập portal dùng chung footer mới, header và bộ màu portal giữ nguyên.
     - Hỗ trợ khách hàng có "Liên hệ với chúng tôi" mở phần liên hệ của trang Giới thiệu (gọi hotline hoặc mở Zalo theo cấu hình), "Tra cứu đơn hàng" mở danh sách đơn của khách (UC-21) và Bảng size (UC-13).
-    - [GD-127] Liên kết Giới thiệu ở phần giới thiệu ngắn, FAQ trong Hỗ trợ khách hàng và Chính sách trong cột Chính sách.
+    - Liên kết Giới thiệu ở phần giới thiệu ngắn, FAQ trong Hỗ trợ khách hàng và Chính sách trong cột Chính sách.
     - Gửi ô nhận ưu đãi chỉ báo "Tính năng sắp ra mắt", không lưu email hay báo đăng ký thành công.
 
 **Thẻ sản phẩm**
@@ -68,7 +69,7 @@ Mỗi sản phẩm trong các khối hiển thị dưới dạng thẻ sản ph�
    - Giá bán: lấy mức thấp nhất trong các biến thể có `variant_sell_price > 0`, kể cả khi size đó hết hàng.
    - Giá sau khuyến mãi theo sản phẩm: Nếu giá thấp nhất đủ điều kiện khuyến mãi và ngân sách theo UC-28 và AC-BUDGET, hiển thị cả giá gốc và giá sau giảm (tính theo % giảm trên giá thấp nhất nói trên, làm tròn số nguyên VND theo `ROUND_HALF_UP`).
    - Nhãn "Hết hàng": hiển thị khi mọi biến thể có giá hợp lệ đều hết tồn. Tồn của size chưa có giá không tính vào khả năng mua.
-   - Điểm sao trung bình lấy từ `product_total_score_review`, chỉ tính đánh giá đang hiển thị, làm tròn theo UC-46. Bằng 0 thì để trống.
+   - Điểm sao trung bình lấy từ `product_total_score_review`, chỉ tính đánh giá đang hiển thị, lưu theo `ROUND_HALF_UP` và hiện một chữ số thập phân (UC-46). Bằng 0 thì để trống.
    - Mọi thẻ ở Bán chạy và Bộ sưu tập đều có nút yêu thích (UC-38) và thêm nhanh (UC-18 1a). Thẻ hết hàng không có khung thêm nhanh (UC-18 AC-20). Bấm vào sản phẩm để xem chi tiết (UC-12).
 
 ## Alternative Flows
@@ -81,10 +82,11 @@ Mỗi sản phẩm trong các khối hiển thị dưới dạng thẻ sản ph�
 ## Exceptions
 - **E1. Lỗi khi tải dữ liệu sản phẩm:** Hệ thống vẫn hiển thị khung trang chủ (header, footer, menu) và hiển thị thông báo lỗi "Không tải được sản phẩm, vui lòng thử lại" ở vùng nội dung chính.
 - **E2. Redis không khả dụng hoặc lỗi kết nối cache:** Hệ thống tự động fallback gọi các `facade` liên quan để truy vấn dữ liệu trực tiếp từ cơ sở dữ liệu, render trang chủ bình thường mà không làm gián đoạn trải nghiệm người dùng (đã chốt 22/11/2026).
-- **E3. Không tải được dữ liệu thanh ưu đãi:** Ẩn thanh, trang vẫn hiển thị [GD-122].
-- **E4. Không tải được voucher hoặc đánh giá:** Chỉ ẩn khối tương ứng [GD-123]. Nếu thiếu dữ liệu voucher cho thanh thì áp dụng E3.
+- **E3. Không tải được thanh ưu đãi:** Redis không có dữ liệu dùng được và DB lỗi thì ẩn thanh, trang vẫn hiển thị.
+- **E4. Không tải được voucher hoặc đánh giá:** Chỉ ẩn khối tương ứng. Nếu thiếu dữ liệu voucher cho thanh thì áp dụng E3.
 - **E5. Lỗi tải bài viết:** Chỉ ẩn Góc SOBIE.
-- **E6. Trình duyệt chặn sao chép:** Báo "Không sao chép được, vui lòng chép mã thủ công" và giữ mã trên thẻ để khách chọn [GD-124].
+- **E6. Sao chép thất bại:** Không báo gì, kể cả thông báo đã sao chép. Giữ mã trên thẻ.
+- **E7. Lỗi tải gợi ý [GD-144]:** Ẩn khung gợi ý.
 
 ## Postconditions
 - Xem trang, sao chép mã và gửi ô nhận ưu đãi không thay đổi dữ liệu nghiệp vụ.
@@ -252,7 +254,7 @@ Then: thẻ và thanh chỉ hiện ba voucher theo `promotion_id` KM-0002, KM-00
 ### AC-28: Xem thêm sản phẩm bán chạy trong tuần
 Given: cả 15 hạng tuần đều hợp lệ
 When: khách bấm "Xem thêm" ở Bán chạy
-Then: mở /products?best_sellers=week với tổng cộng 15 sản phẩm trên các trang kết quả (UC-11)
+Then: mở /products?best_sellers=week với cả 15 sản phẩm trên một trang, không phân trang (UC-11)
 
 ### AC-29: Ưu tiên còn hàng trước khi lấy 10 trong top 15
 Given: R1–R15 đều hợp lệ, chỉ R2, R7, R15 còn hàng
@@ -289,15 +291,15 @@ Given: một CODE đã chọn và một ORDER cùng bật, còn lượt và ngâ
 When: tải trang đúng từng mốc
 Then: đầu ngày 25 có cả hai trên thanh và một thẻ CODE, đầu ngày 26 không còn thanh hay thẻ
 
-### AC-36: Loại mã không đủ điều kiện [GD-121]
+### AC-36: Loại mã không đủ điều kiện
 Given: A chưa đặt thứ tự, B đã ngừng, C hết lượt, D hết ngân sách, E hợp lệ, các điều kiện khác đều đạt
 When: khách mở trang chủ
 Then: thẻ và thanh chỉ có E
 
-### AC-37: Đơn tối thiểu bằng 0 [GD-126]
+### AC-37: Đơn tối thiểu bằng 0
 Given: mã HE và một ORDER đều giảm 10% từ 0đ
 When: khách xem thẻ và thanh
-Then: cả hai nơi ghi 10% và bỏ cụm "cho đơn từ …"
+Then: cả hai nơi ghi 10% và "cho đơn từ 0đ"
 
 ### AC-38: Tạm dừng thanh
 Given: thanh đang chạy từ trái qua phải
@@ -324,10 +326,10 @@ Given: khách vãng lai thấy mã HE10 và được phép sao chép
 When: bấm "Lưu mã"
 Then: bộ nhớ tạm chứa HE10, trang báo đã sao chép, không chuyển trang hay gửi yêu cầu lưu mã lên máy chủ
 
-### AC-43: Sao chép thất bại [GD-124]
+### AC-43: Sao chép thất bại
 Given: trình duyệt chặn sao chép mã HE10
 When: khách bấm "Lưu mã"
-Then: báo "Không sao chép được, vui lòng chép mã thủ công", HE10 vẫn hiện và chọn được
+Then: không hiện thông báo nào, HE10 vẫn hiện và chọn được
 
 ### AC-44: Menu storefront
 Given: khách mở trang chủ trên máy tính
@@ -346,7 +348,7 @@ Then: trang sản phẩm lọc collection theo tên Hè 2026 đã mã hóa
 
 ### AC-47: Gửi tìm kiếm
 Given: khách đã mở ô tìm kiếm
-When: nhập "áo bơi tay dài" và gửi
+When: nhập "áo bơi tay dài" rồi nhấn Enter hoặc bấm nút tìm [GD-144]
 Then: trang kết quả UC-11 nhận đúng từ khóa "áo bơi tay dài"
 
 ### AC-48: Số lượng theo tài khoản
@@ -389,10 +391,10 @@ Given: A–E hợp lệ, A mới nhất nhưng hết hàng, B và C cùng ngày 
 When: khách mở trang chủ
 Then: thứ tự dưới banner là B, C, D, E
 
-### AC-56: Tên trong banner [GD-125]
+### AC-56: Tên trong banner
 Given: ảnh đã ghi Hè 2026 và portal có mô tả "Mẫu hè"
 When: khách xem banner
-Then: văn bản thay thế là Hè 2026, không có chữ đè lên ảnh hoặc mô tả "Mẫu hè"
+Then: văn bản thay thế là Hè 2026, tên bộ nằm trong ảnh và "Mẫu hè" đè trên ảnh ở vị trí như giao diện trước
 
 ### AC-57: Bốn mục cố định
 Given: COD và QR đã mở
@@ -412,7 +414,7 @@ Then: ban đầu hiện A và B, xem được C mà không mở liên kết
 ### AC-60: Che tên
 Given: Nguyễn Trang có một đánh giá 4 sao đang hiển thị
 When: khách đọc khối Đánh giá
-Then: tên được che như "Nguyễn T.", không lộ họ tên đầy đủ
+Then: tên hiện là "N. Trang"
 
 ### AC-61: Dữ liệu bán thật
 Given: bản demo có 6 đánh giá mẫu và cửa hàng chưa có đánh giá thật
@@ -444,7 +446,7 @@ Given: UC-13 có đủ ba câu trả lời
 When: đối chiếu khối 9 với FAQ
 Then: đúng ba câu chọn size, bơi luyện tập thường xuyên và chính sách đổi trả có cùng câu trả lời từng cặp
 
-### AC-67: Footer chung [GD-127]
+### AC-67: Footer chung
 Given: khách mở trang chủ và trang đăng nhập portal
 When: so sánh hai footer
 Then: cùng có giới thiệu ngắn kèm Giới thiệu, mạng xã hội, Hỗ trợ khách hàng gồm liên hệ, tra cứu đơn, Bảng size và FAQ, cột Chính sách có liên kết Chính sách và ô nhận ưu đãi
@@ -489,35 +491,35 @@ Given: A còn hàng ở Bán chạy, B hết hàng trong bộ Hè
 When: khách xem từng thẻ
 Then: cả hai có nút yêu thích, A có nút thêm nhanh, B không có khung thêm nhanh theo UC-18 AC-20
 
-### AC-76: Lỗi thanh [GD-122]
-Given: thẻ HE có dữ liệu nhưng facade promotion lỗi khi đọc ORDER
+### AC-76: Lỗi thanh
+Given: thẻ HE có dữ liệu nhưng Redis thiếu key thanh ưu đãi và DB lỗi khi đọc ORDER
 When: khách tải trang chủ
 Then: ẩn thanh, thẻ HE và nội dung trang vẫn hiện
 
-### AC-77: Lỗi voucher [GD-123] [GD-122]
-Given: không lấy được voucher cả từ cache lẫn DB
+### AC-77: Lỗi voucher
+Given: cả key thẻ voucher và key thanh đều thiếu, DB lỗi khi đọc voucher HE
 When: khách tải trang chủ
 Then: ẩn thẻ và thanh thiếu dữ liệu, các khối 3–10 có dữ liệu vẫn hiện
 
-### AC-78: Lỗi đánh giá [GD-123]
-Given: facade review báo lỗi, các khối khác có dữ liệu
+### AC-78: Lỗi đánh giá
+Given: Redis thiếu key Đánh giá, facade review lỗi khi đọc DB, các khối khác có dữ liệu
 When: khách tải trang chủ
 Then: chỉ ẩn khối Đánh giá
 
-### AC-79: Đọc từng request [GD-122] [GD-123]
-Given: bộ nhớ đệm voucher đã có dữ liệu, ORDER A còn 1 lượt và đánh giá B đang hiện
+### AC-79: Làm mới thanh và đánh giá
+Given: Redis có dữ liệu thanh với ORDER A còn 1 lượt và khối Đánh giá có B đang hiện
 When: sau lần tải đầu, A hết lượt và B bị ẩn, khách tải lại
-Then: hai lần đều đọc ORDER và đánh giá qua facade từ DB, lần sau không có A và B
+Then: lần đầu dùng Redis, sau từng commit xóa key tương ứng, lần sau đọc lại DB và nạp lại cache, không còn A và B
 
 ### AC-80: Nạp lại cache
-Given: thiếu ba key catalog, DB có 4 mã hợp lệ và 1 bộ Hè có 2 sản phẩm
+Given: Redis thiếu catalog:products, catalog:taxa và catalog:home_vouchers, DB có 4 mã hợp lệ và 1 bộ Hè có 2 sản phẩm
 When: khách mở trang chủ
 Then: thử ghi lại cả ba key theo TTL, home_vouchers chứa đủ 4 mã, trang hiện 3 mã và bộ Hè với 2 thẻ
 
-### AC-81: Hoàn ngân sách [GD-121]
+### AC-81: Hoàn ngân sách
 Given: mã HE còn lượt, chiến dịch chỉ còn 10.000đ
 When: đặt đơn dùng hết ngân sách rồi hủy hoàn đủ ngân sách
-Then: sau mỗi commit xóa catalog:home_vouchers, tải lại sau đặt không có HE, sau hủy HE hiện lại trên thanh và thẻ
+Then: sau mỗi commit xóa catalog:home_vouchers, key trang ưu đãi và key thanh ưu đãi, tải lại sau đặt không có HE, sau hủy HE hiện lại trên thanh và thẻ
 
 ### AC-82: Cache công khai
 Given: khách yêu cầu trang chủ đầy đủ hoặc mảnh HTMX
@@ -532,12 +534,12 @@ Then: content xóa cache sau commit, lần tải trang chủ kế tiếp hiện 
 ### AC-84: Làm mới điểm sao
 Given: thẻ A trong bộ Hè có điểm 4,5 từ hai đánh giá 4 và 5 sao
 When: Nhân viên ẩn đánh giá 4 sao
-Then: điểm lưu đổi thành 5 trong cùng transaction, catalog:products được làm mới sau commit và thẻ hiện 5 sao khi tải lại
+Then: điểm lưu đổi thành 5,0 trong cùng transaction, sau commit xóa catalog:products, key trang ưu đãi có A và key khối Đánh giá, tải lại thẻ hiện 5,0 sao
 
-### AC-85: Hết lượt voucher [GD-121]
+### AC-85: Hết lượt voucher
 Given: mã HE còn một lượt và chiến dịch đủ ngân sách
 When: khách dùng lượt cuối rồi hủy đơn được hoàn lượt
-Then: sau mỗi commit xóa catalog:home_vouchers, tải lại sau đặt không có HE, sau hủy có lại HE
+Then: sau mỗi commit xóa catalog:home_vouchers, key trang ưu đãi và key thanh ưu đãi, tải lại sau đặt không có HE, sau hủy có lại HE
 
 ### AC-86: Dự phòng khi hạng bị hỏng
 Given: Redis có dữ liệu xếp hạng không đọc được, DB có hai sản phẩm hợp lệ bán 5 và 3 chiếc trong 168 giờ từ các đơn giao thành công
@@ -548,6 +550,31 @@ Then: reporting tính lại từ DB, sản phẩm bán 5 chiếc đứng trướ
 Given: không có mã được chọn, có một ORDER hợp lệ giảm 5% từ 100.000đ
 When: khách tải trang chủ
 Then: thanh hiện 5% từ 100.000đ kèm "tự động áp dụng", khối thẻ bị ẩn
+
+### AC-88: Gợi ý trên header [GD-144]
+Given: "áo bơi" khớp 7 sản phẩm theo UC-11
+When: khách nhập "áo bơi" và ngừng gõ 1 giây
+Then: ngay dưới ô tìm hiện 5 gợi ý có ảnh, tên, giá, bấm một gợi ý mở chi tiết sản phẩm tương ứng
+
+### AC-89: Đổi từ khóa [GD-144]
+Given: gợi ý cho "áo" chưa về, "áoxyz" không khớp sản phẩm nào
+When: khách gõ tiếp thành "áoxyz" không có kết quả và ngừng 1 giây
+Then: hiện "Không tìm thấy sản phẩm phù hợp", bỏ kết quả trả muộn của "áo"
+
+### AC-90: Lỗi hoặc ô trống [GD-144]
+Given: khách đã mở ô tìm
+When: khách xóa hết chữ hoặc tải gợi ý cho "bơi" bị lỗi
+Then: không hiện khung gợi ý
+
+### AC-91: Nạp lại đánh giá
+Given: Redis có khối Đánh giá với một nhận xét A 4 sao
+When: khách gửi B 5 sao, Nhân viên ẩn rồi hiện lại B, trang chủ được tải lại sau từng lần
+Then: mỗi lần commit đều xóa key khối Đánh giá, thứ tự lần lượt là B và A, chỉ A, rồi B và A
+
+### AC-92: Banner không có mô tả
+Given: bộ Hè có ảnh và không có mô tả
+When: Nhân viên đổi tên thành Hè 2027 mà không chọn ảnh mới
+Then: lưu thành công, không nhắc đổi ảnh, trang chủ giữ ảnh cũ và để trống phần mô tả
 
 ## Dependencies
 - **Upstream Services & UC:**
@@ -561,7 +588,7 @@ Then: thanh hiện 5% từ 100.000đ kèm "tự động áp dụng", khối th�
   - Module `shipping` (UC-36): Cung cấp trạng thái giao hàng phục vụ loại trừ đơn giao không thành công cho tác vụ của module `reporting`.
 - **Downstream UC:**
   - [UC-02](../identity/UC-02-login.md) và [UC-21](../ordering/UC-21-track-order.md) khi tra cứu đơn hàng.
-  - [UC-43](../promotion/UC-43-view-offers-page.md) [GD-80] và [UC-44](../content/UC-44-view-articles.md).
+  - [UC-43](../promotion/UC-43-view-offers-page.md) và [UC-44](../content/UC-44-view-articles.md).
   - UC-10 Xem sản phẩm theo danh mục
   - UC-11 Tìm kiếm sản phẩm
   - UC-12 Xem chi tiết sản phẩm
@@ -575,9 +602,11 @@ Then: thanh hiện 5% từ 100.000đ kèm "tự động áp dụng", khối th�
 ## Notes
 - Mọi lời gọi liên module qua `facade`. Chỉ cache dữ liệu công khai. HTML storefront công khai render mỗi request, trả `Cache-Control: private, no-cache`, `Vary: HX-Request`, không có `ETag`.
 - Sản phẩm dưới banner lấy từ `catalog:products`, banner và thứ tự bộ từ `catalog:taxa`. Khi thiếu hoặc hỏng key catalog, đọc PostgreSQL, thử ghi lại với TTL tương ứng và dùng dữ liệu vừa đọc.
-- `catalog:home_vouchers` lưu mọi mã đủ điều kiện theo thứ tự trang chủ rồi `promotion_id`, chỉ giới hạn 3 khi hiển thị. TTL tới mốc bắt đầu/kết thúc gần nhất, tối thiểu 1 giây, tối đa 1 giờ. Giữ quy tắc DEL sau commit của UC-30. [GD-121] Đặt đơn làm hết lượt hoặc cạn ngân sách và hủy đơn hoàn lại thì xóa key sau commit.
-- [GD-122] Thanh đọc cùng 3 mã từ `catalog:home_vouchers` và đọc ORDER trực tiếp từ DB qua `facade` của `promotion` mỗi request, không thêm key Redis.
-- [GD-123] Đọc khối Đánh giá từ DB qua `facade` của `review` mỗi request, không cache. UC-46 và UC-47 cập nhật điểm qua `facade` của `catalog` cùng transaction với thay đổi đánh giá và làm mới `catalog:products` sau commit.
+- `catalog:home_vouchers` lưu mọi mã đủ điều kiện theo thứ tự trang chủ rồi `promotion_id`, chỉ giới hạn 3 khi hiển thị. TTL tới mốc bắt đầu/kết thúc gần nhất, tối thiểu 1 giây, tối đa 1 giờ. Giữ quy tắc DEL sau commit của UC-30. Đặt hoặc hủy đơn làm đổi lượt voucher hoặc ngân sách thì xóa key sau commit.
+- Thanh ưu đãi lấy cả voucher và ORDER qua Redis theo cơ chế cache-aside của UC-43. Sau commit, xóa key thanh khi tạo hoặc ngừng chiến dịch, voucher hoặc ORDER, đổi thứ tự voucher trang chủ, đặt hoặc hủy đơn làm đổi lượt hoặc ngân sách. Thay đổi sản phẩm liên quan thì xóa key trang ưu đãi sau commit.
+- Khối Đánh giá đọc qua Redis theo cùng cơ chế, lấy dữ liệu qua `facade` của `review`. Xóa key khối sau commit khi có đánh giá mới hoặc Nhân viên ẩn hay hiện lại đánh giá. UC-46 và UC-47 cập nhật điểm qua `facade` của `catalog` cùng transaction với thay đổi đánh giá và làm mới `catalog:products` sau commit.
+- [GD-145] Key thanh và khối Đánh giá có TTL 5 phút, rút ngắn theo mốc chiến dịch như UC-43. Mọi key catalog hiện có đều thử lại tối đa 3 lần nếu xóa lỗi.
+- Developer sẽ xem vị trí mô tả banner trên giao diện thực tế rồi điều chỉnh sau.
 - `content` cache danh sách bài công khai và xóa cache sau khi commit thay đổi nội dung, trạng thái hoặc thứ tự.
 - Khối bán chạy theo BR-002 Constraints (cập nhật 29/11/2026):
   - Tác vụ nền chạy mỗi 10 phút thuộc module `reporting` tính top 15 sản phẩm theo tổng số lượng bán (cộng dồn mọi biến thể). Chỉ tính đơn chuyển sang "Giao thành công" trong 168 giờ tính lùi từ thời điểm tác vụ tính (UTC). Ghi vào Redis (TTL 30 phút, chỉ lưu `product_id` và số lượng bán).
@@ -604,17 +633,25 @@ Then: thanh hiện 5% từ 100.000đ kèm "tự động áp dụng", khối th�
 - Tập biến thể tính giá thẻ và tồn kho chỉ gồm size có giá bán dương.
 - Tạm ẩn sản phẩm cha: Sản phẩm cha `ACTIVE` không còn biến thể có giá > 0 thì tạm ẩn khỏi các khối trang chủ, không đổi trạng thái DB; lọc trước khi áp giới hạn số lượng để bù suất bằng sản phẩm hợp lệ tiếp theo; không tự ẩn khi hết tồn kho (đã chốt 23/11/2026 theo UC-10-Q11 & UC-14-Q10).
 - Quy chuẩn thẻ sản phẩm: Giá sau khuyến mãi làm tròn VND nguyên (`ROUND_HALF_UP`); ảnh đại diện lấy `gallery_order_no = 1` hoặc placeholder (đã chốt 22/11/2026).
+- Trang ưu đãi thuộc module `promotion` (GD-80, đã chốt 26/12/2026).
+- Điểm trung bình lưu và hiện một chữ số thập phân, làm tròn `ROUND_HALF_UP` (GD-101, đã chốt 26/12/2026).
+- Tên hiện chữ cái đầu của từ đầu và nguyên từ cuối (GD-105, đã chốt 26/12/2026).
+- Ngừng gõ 1 giây thì hiện gợi ý ngay dưới ô tìm (GD-109, đã chốt 26/12/2026).
+- Trang tuần hiện tối đa 15 sản phẩm, không phân trang (GD-110, đã chốt 26/12/2026).
+- Thẻ và thanh chỉ hiện voucher dùng được, tự ẩn khi hết lượt, hết hạn, ngừng hoặc hết ngân sách (GD-121, đã chốt 26/12/2026).
+- Thanh lấy voucher và ORDER qua Redis, cả Redis và DB lỗi thì ẩn thanh (GD-122, đã chốt 26/12/2026).
+- Khối Đánh giá dùng Redis, xóa key khi tạo, ẩn hoặc hiện lại đánh giá, lỗi chỉ ẩn khối (GD-123, đã chốt 26/12/2026).
+- Sao chép lỗi giữ mã, không thông báo (GD-124, đã chốt 26/12/2026).
+- Mô tả hiện đè trên ảnh banner, tên bộ nằm trong ảnh (GD-125, đã chốt 26/12/2026).
+- Ghi cả "cho đơn từ 0đ" (GD-126, đã chốt 26/12/2026).
+- Giữ liên kết Giới thiệu, FAQ và Chính sách ở footer (GD-127, đã chốt 26/12/2026).
+- Đổi tên bộ không cần thay ảnh (GD-128, đã chốt 26/12/2026).
 
 ### Giả định [GD]
 Các câu hỏi mở chờ developer xác nhận:
-- [GD-80] Trang ưu đãi thuộc module `promotion`.
-- [GD-121] Chỉ hiện voucher khi chiến dịch còn ngân sách. Xóa cache sau commit khi hết hoặc hoàn lượt, ngân sách.
-- [GD-122] Thanh dùng cache voucher và đọc ORDER trực tiếp, lỗi dữ liệu thì ẩn thanh.
-- [GD-123] Đọc đánh giá trực tiếp mỗi request. Lỗi voucher hoặc đánh giá chỉ ẩn khối tương ứng.
-- [GD-124] Khi sao chép lỗi, dùng thông báo và cách chép thủ công ở E6.
-- [GD-125] Giữ mô tả banner trong portal, không hiện trên trang chủ.
-- [GD-126] Đơn tối thiểu 0đ thì bỏ cụm "cho đơn từ …".
-- [GD-127] Giữ ba liên kết Giới thiệu, FAQ và Chính sách ở các vị trí nêu tại khối 10.
+- [GD-144] Quy tắc khớp, giới hạn 5 gợi ý, nội dung, điều hướng và xử lý ô trống, đổi từ khóa, không có kết quả hoặc lỗi như phần header và E7.
+- [GD-145] TTL 5 phút hoặc ngắn hơn theo mốc chiến dịch cho key mới. Thử lại xóa tối đa 3 lần cho mọi key catalog hiện có.
+- [GD-148] Tên một từ thì hiện nguyên từ đó.
 
 ## History
 - v1 (2026-11-15): initial
@@ -636,6 +673,7 @@ Các câu hỏi mở chờ developer xác nhận:
 - v16 (2026-12-10): Ba ô Đồ bơi lọc theo giới tính. Ô Danh mục mở trang tìm kiếm không lọc. Quyết định này thay thế quy tắc 06/12/2026 về sản phẩm thuộc 0..N danh mục.
 - v17 (2026-12-25): Cập nhật bố cục, nhận diện, điều hướng, ưu đãi, sản phẩm, đánh giá, bài viết và FAQ theo BR-GIAIDOAN2. Bỏ AC-15, AC-20 và thêm AC-30–87.
 - v18 (2026-12-25): Bộ màu theo bảng màu đã chốt ở BR-008, thay cho TT-05. Không đổi luồng.
+- v19 (2026-12-26): cập nhật header, ưu đãi, banner, trang tuần, đánh giá và cache.
 
 ### AC-BUDGET — Tag khuyến mãi theo size và ngân sách
 

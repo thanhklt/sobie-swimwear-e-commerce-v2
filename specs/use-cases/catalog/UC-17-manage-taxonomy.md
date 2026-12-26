@@ -20,14 +20,14 @@ Nhân viên mở mục Danh mục hoặc Bộ sưu tập (nằm ngay dưới m�
 2. Hai tab hiển thị danh sách mục ở khung trái và sản phẩm của mục đang chọn ở khung phải (luồng 2c). Tổng số sản phẩm liên kết tính cả Đang bán và Ngừng bán. Tab Bộ sưu tập hiển thị khối "Hiển thị trên trang chủ (n)" ở trên cùng, trước danh sách hai khung. Số n là số bộ đang chọn. Dòng bộ sưu tập có ảnh banner thu nhỏ và nhãn "Trang chủ #n" nếu bộ đang hiển thị ở vị trí n.
 3. Nhân viên chọn thêm mới và nhập tên mục.
    - Nút "Thêm danh mục" mở popup có ô tên và loại size bắt buộc (APPAREL, SHOES hoặc FREE). Popup không có danh sách hay bộ lọc sản phẩm. Danh mục mới có 0 sản phẩm.
-   - Nút "Thêm bộ sưu tập" mở popup có tên, tệp "Ảnh banner" bắt buộc và "Mô tả banner" tùy chọn, tối đa 300 ký tự, trong biểu mẫu multipart. Ô ảnh nhắc ảnh phải có sẵn tên bộ vì hệ thống không viết chữ đè lên ảnh. Mô tả chỉ dùng trên portal, không hiện trên trang chủ [GD-125]. Bên dưới là danh sách sản phẩm Đang bán và Ngừng bán để tick chọn, có tìm theo tên/mã sản phẩm và lọc theo danh mục hiện tại. Có thể không chọn sản phẩm để tạo bộ sưu tập rỗng.
+   - Nút "Thêm bộ sưu tập" mở popup có tên, tệp "Ảnh banner" bắt buộc và "Mô tả banner" tùy chọn, tối đa 300 ký tự, trong biểu mẫu multipart. Ô ảnh nhắc ảnh phải có sẵn tên bộ. Trang chủ hiện mô tả đè trên ảnh ở vị trí như giao diện trước, không có mô tả thì bỏ trống. Bên dưới là danh sách sản phẩm Đang bán và Ngừng bán để tick chọn, có tìm theo tên/mã sản phẩm và lọc theo danh mục hiện tại. Có thể không chọn sản phẩm để tạo bộ sưu tập rỗng.
    - Bộ lọc "Bộ sưu tập" chỉ hiển thị các sản phẩm thuộc bộ đã chọn, kết hợp với từ khóa và bộ lọc danh mục hiện tại. Mặc định "Tất cả bộ sưu tập". Nhân viên tự tick từng sản phẩm; đổi bộ lọc không tự tick hay bỏ tick sản phẩm. Bộ rỗng hiển thị "Không tìm thấy sản phẩm phù hợp." Khi lưu, gắn tất cả sản phẩm đang được tick, kể cả sản phẩm đang bị bộ lọc ẩn.
    - Bộ lọc Bộ sưu tập có lựa chọn "Chưa thuộc bộ sưu tập nào". Lọc danh mục theo danh mục hiện tại của sản phẩm.
 4. Hệ thống chuẩn hóa tên (cắt khoảng trắng đầu/cuối - trim, gom nhiều khoảng trắng liên tiếp bên trong thành một khoảng trắng đơn) và kiểm tra dữ liệu:
    - Tên không được để trống (xem E1).
    - Độ dài tên tối đa 255 ký tự (xem E1).
    - Nếu thiếu ảnh khi tạo bộ sưu tập, báo "Vui lòng chọn ảnh banner" tại ô ảnh và giữ tên đã nhập.
-   - Ảnh banner tối đa 5 MB, phải giải mã được dưới dạng JPEG, PNG hoặc WebP. Xoay theo EXIF, chuyển thành WebP giữ alpha rồi tải lên Cloudflare R2 tại `sobie-collections/{slug-ten-bo}/{ten-tep}.webp` trước transaction. Dùng quy tắc slug và tránh trùng của UC-14 cho tên tệp. [GD] Thư mục dùng cùng quy tắc slug trên toàn bộ tên bộ vì bộ sưu tập không có mã. PostgreSQL lưu URL công khai. Lỗi R2 trả 503.
+   - Ảnh banner tối đa 5 MB, phải giải mã được dưới dạng JPEG, PNG hoặc WebP. Xoay theo EXIF, chuyển thành WebP giữ alpha rồi tải lên Cloudflare R2 tại `sobie-collections/<tên bộ không dấu>/{ten-tep}.webp` trước transaction. Dùng quy tắc slug và tránh trùng của UC-14 cho tên tệp. PostgreSQL lưu URL công khai. Lỗi R2 trả 503.
    - Tên không trùng lặp (so sánh không phân biệt hoa/thường - case-insensitive) với các mục đã có trong cùng loại (xem E1).
 5. Hệ thống lưu bản ghi mới vào cơ sở dữ liệu PostgreSQL trong một transaction:
    - Với danh mục, chỉ lưu tên và loại size của danh mục mới. Với bộ sưu tập, kiểm tra mọi sản phẩm đã chọn, tạo bộ sưu tập và ghi `catalog.product_collection` trong cùng giao dịch. Khóa trùng xử lý một lần. Lỗi bất kỳ thì rollback, không xóa cache và dọn ảnh banner mới nếu có.
@@ -77,7 +77,7 @@ Nhân viên mở mục Danh mục hoặc Bộ sưu tập (nằm ngay dưới m�
 - **3a. Sửa mục:**
   1. Nhân viên mở menu ⋯ và chọn "Sửa danh mục" cho Danh mục hoặc "Sửa bộ sưu tập" cho Bộ sưu tập.
   2. Hệ thống chuẩn hóa và kiểm tra tên mới như bước 4 của Main Flow (không trống, tối đa 255 ký tự, không trùng với mục khác cùng loại).
-  3. Với Bộ sưu tập, biểu mẫu multipart cho phép đổi tên, thay ảnh JPEG, PNG hoặc WebP tối đa 5 MB và sửa mô tả tối đa 300 ký tự. Ô ảnh nhắc ảnh phải có sẵn tên bộ, hệ thống không viết chữ đè và đổi tên phải thay ảnh. Nếu tên sau chuẩn hóa khác tên đã lưu mà thiếu ảnh mới, xử lý theo E2. Chỉ sửa mô tả thì giữ ảnh cũ. Chỉ thay ảnh cũng được phép [GD-128]. Ảnh mới được ghi trước khi lưu DB và được dọn nếu lưu thất bại. Ảnh cũ trên R2 có metadata owner của ứng dụng chỉ được dọn sau khi DB commit nếu không còn bộ sưu tập tham chiếu.
+  3. Với Bộ sưu tập, biểu mẫu multipart cho phép đổi tên, thay ảnh JPEG, PNG hoặc WebP tối đa 5 MB và sửa mô tả tối đa 300 ký tự. Đổi tên mà không chọn ảnh mới thì lưu tên, giữ ảnh cũ tại đường dẫn cũ, không nhắc hay chặn. Chỉ sửa mô tả thì giữ ảnh cũ. Chỉ thay ảnh cũng được phép. Ảnh mới được ghi trước khi lưu DB và được dọn nếu lưu thất bại. Ảnh cũ trên R2 có metadata owner của ứng dụng chỉ được dọn sau khi DB commit nếu không còn bộ sưu tập tham chiếu.
   4. Đổi tên Danh mục và Bộ sưu tập không kiểm tra sản phẩm đang liên kết hay phiếu nhập: mục đang có sản phẩm, kể cả sản phẩm đã nhập kho, vẫn đổi tên được. Liên kết sản phẩm được giữ nguyên.
   5. Hệ thống khóa dòng mục `FOR UPDATE` rồi cập nhật. Kiểm tra trùng tên không phân biệt hoa/thường trên chuỗi đã chuẩn hóa được đảm bảo nguyên tử khi ghi; nếu cập nhật thất bại (kể cả do thao tác đồng thời dẫn đến trùng tên): transaction rollback, dừng xử lý, chuyển sang E1 hoặc báo lỗi hệ thống.
   6. Sau khi cơ sở dữ liệu commit thành công, hệ thống xóa `catalog:taxa` và `catalog:products` bằng `DEL` (nếu Redis lỗi, xem E4), báo sửa thành công và cập nhật lại danh sách. URL chuyển hướng giữ khóa mục vừa sửa và điều kiện lọc hai khung. Nếu tên mới không còn thỏa bộ lọc, áp dụng luồng 2c.
@@ -101,13 +101,11 @@ Nhân viên mở mục Danh mục hoặc Bộ sưu tập (nằm ngay dưới m�
   - Tên từ 256 ký tự trở lên: hệ thống báo lỗi "Tên vượt quá độ dài cho phép".
   - Tên trùng (so sánh không phân biệt hoa/thường trên chuỗi đã chuẩn hóa, được đảm bảo nguyên tử khi ghi kể cả khi có thao tác đồng thời): hệ thống không lưu và báo lỗi "Tên đã tồn tại".
   - Cơ sở dữ liệu không lưu thay đổi; hệ thống giữ nguyên dữ liệu đang nhập để Nhân viên chỉnh sửa.
-- **E2. Đổi tên bộ sưu tập mà không chọn ảnh mới [GD-128]:**
-  - Hệ thống báo "Tên bộ sưu tập nằm trong ảnh banner, vui lòng chọn ảnh mới" tại ô ảnh, không lưu thay đổi và không xóa cache. Quy tắc này không áp dụng cho Danh mục.
 - **E3. Sai vai trò hoặc chưa đăng nhập:**
   - Người dùng có vai trò Admin truy cập chức năng: hệ thống từ chối truy cập và báo "Chức năng chỉ dành cho Nhân viên" (HTTP 403).
   - Người dùng chưa đăng nhập hoặc có vai trò Khách hàng: hệ thống chuyển hướng về trang đăng nhập của portal quản trị (UC-02).
 - **E4. Lỗi kết nối Redis khi làm mới cache:**
-  - Cơ sở dữ liệu đã commit thành công nhưng việc xóa hai key `catalog:taxa` và `catalog:products` bằng `DEL` thất bại (mất kết nối hoặc timeout): hệ thống ghi log cảnh báo (warning log), không rollback cơ sở dữ liệu, vẫn trả về thông báo thành công cho Nhân viên. Dữ liệu cache cũ trên storefront sẽ tự động làm mới khi hết hạn TTL dự phòng 1 giờ hoặc ở lần cập nhật catalog thành công tiếp theo.
+  - Cơ sở dữ liệu đã commit thành công nhưng việc xóa hai key `catalog:taxa` và `catalog:products` bằng `DEL` thất bại (mất kết nối hoặc timeout). [GD-145] Hệ thống thử lại tối đa 3 lần. Nếu vẫn lỗi, ghi log cảnh báo (warning log), không rollback cơ sở dữ liệu, vẫn trả về thông báo thành công cho Nhân viên. Dữ liệu cache cũ trên storefront sẽ tự động làm mới khi hết hạn TTL dự phòng 1 giờ hoặc ở lần cập nhật catalog thành công tiếp theo.
 - **E5. Mục hoặc sản phẩm không còn tồn tại khi thêm/gỡ:**
   - Mục đã bị xóa bởi request khác: rollback và báo "Không tìm thấy danh mục" hoặc "Không tìm thấy bộ sưu tập". Với Danh mục, chuyển về danh sách, giữ điều kiện lọc hai khung, bỏ khóa đã xóa và đưa khung sản phẩm về trang 1. Với Bộ sưu tập, trả HTTP 404, hiển thị hai khung với cùng bộ lọc và chọn bộ còn phù hợp theo luồng 2c.
   - Có sản phẩm được chọn đã bị xóa: rollback toàn bộ request, không ghi liên kết nào, báo "Có sản phẩm không còn tồn tại, vui lòng tải lại danh sách". [GD-4]
@@ -226,7 +224,7 @@ And: cả hai thứ tự đều giữ bản ghi sản phẩm. Chuyển thành c�
 ### AC-24: Xử lý lỗi Redis sau khi cơ sở dữ liệu đã commit thành công
 Given: kết nối Redis gặp sự cố (mất kết nối hoặc timeout)
 When: Nhân viên thêm danh mục "Kính bơi" và cơ sở dữ liệu đã commit thành công
-Then: hệ thống ghi log cảnh báo lỗi Redis và vẫn trả về thông báo thêm thành công cho Nhân viên
+Then: [GD-145] hệ thống thử lại 3 lần, nếu vẫn lỗi thì ghi log cảnh báo và vẫn báo thêm thành công cho Nhân viên
 And: dữ liệu "Kính bơi" đã được lưu vĩnh viễn trong cơ sở dữ liệu; storefront sẽ nhận dữ liệu mới khi hết hạn TTL 1 giờ của Redis
 
 ### AC-25: (bỏ: đổi tên danh mục không còn bị chặn theo phiếu nhập, 06/12/2026)
@@ -237,7 +235,7 @@ And: dữ liệu "Kính bơi" đã được lưu vĩnh viễn trong cơ sở d�
 
 ### AC-28: (bỏ: không còn quản lý Size, 06/12/2026)
 
-### AC-29: Thay ảnh banner mà không đổi tên [GD-128]
+### AC-29: Thay ảnh banner mà không đổi tên
 Given: bộ "Hè 2026" có ảnh JPEG không được bộ khác tham chiếu
 When: Nhân viên giữ tên, thay bằng ảnh WebP đúng 5 MB có chữ "Hè 2026" và lưu
 Then: danh sách hiển thị ảnh mới và hệ thống dọn ảnh cũ sau commit
@@ -481,26 +479,26 @@ Given: đã chọn A, B, C, D, E theo thứ tự đó
 When: Nhân viên thả F vào vị trí 3 rồi lưu
 Then: thứ tự đã lưu là A, B, F, C, D, E ở các vị trí 1 đến 6
 
-### AC-73: Chặn đổi tên bộ khi thiếu ảnh mới [GD-128]
+### AC-73: Đổi tên bộ không thay ảnh
 Given: bộ "Hè 2026" dùng ảnh hè.png và tên "Hè 2027" chưa được dùng
 When: Nhân viên đổi tên thành "Hè 2027" và lưu mà không chọn ảnh mới
-Then: ô ảnh báo "Tên bộ sưu tập nằm trong ảnh banner, vui lòng chọn ảnh mới"
-And: hệ thống giữ tên "Hè 2026" và ảnh hè.png, không gửi DEL
+Then: lưu tên "Hè 2027" mà không nhắc hay chặn, giữ ảnh hè.png tại đường dẫn cũ trên R2
+And: sau commit, gửi DEL cho `catalog:taxa` và `catalog:products`
 
-### AC-74: Đổi tên và ảnh của bộ đang hiện trên trang chủ [GD-128]
+### AC-74: Đổi tên và ảnh của bộ đang hiện trên trang chủ
 Given: bộ "Biển" đang hiện trên trang chủ và tên "Sóng" chưa được dùng
 When: Nhân viên đổi tên thành "Sóng", chọn ảnh JPEG 1 MB có chữ "Sóng" và lưu
-Then: sau khi làm mới cache, trang chủ dùng ảnh mới với văn bản thay thế "Sóng", không viết chữ đè lên ảnh
+Then: sau khi làm mới cache, trang chủ dùng ảnh mới với văn bản thay thế "Sóng", tên bộ nằm trong ảnh
 
-### AC-75: Chỉ sửa mô tả banner [GD-125] [GD-128]
+### AC-75: Chỉ sửa mô tả banner
 Given: bộ "Biển" đang hiện trên trang chủ với ảnh biển.png
 When: Nhân viên chỉ đổi mô tả thành "Mùa hè xanh" và lưu
-Then: mở lại popup thấy mô tả mới và ảnh biển.png, trang chủ không hiện "Mùa hè xanh" sau khi làm mới cache
+Then: mở lại popup thấy mô tả mới và ảnh biển.png, trang chủ hiện "Mùa hè xanh" đè trên banner sau khi làm mới cache
 
 ### AC-76: Nhắc về tên bộ tại ô ảnh
 Given: Nhân viên ở tab Bộ sưu tập có bộ "Biển"
-When: mở popup "Thêm bộ sưu tập" hoặc "Sửa bộ sưu tập" của bộ "Biển"
-Then: ô "Ảnh banner" nhắc ảnh phải có sẵn tên bộ vì hệ thống không viết chữ đè lên ảnh
+When: mở popup "Thêm bộ sưu tập"
+Then: ô "Ảnh banner" nhắc ảnh phải có sẵn tên bộ
 
 ### AC-77: Chọn lại bốn sản phẩm khi thêm vào bộ
 Given: bộ "Biển" đang hiện trên trang chủ có A, B, C còn hàng và D hết hàng. A đến D đều Đang bán, có giá 200.000đ và được tạo lần lượt từ mới đến cũ
@@ -526,6 +524,11 @@ Then: sau commit, ảnh vẫn tồn tại để B sử dụng
 Given: chỉ bộ "Biển" tham chiếu ảnh biển.png do ứng dụng quản lý
 When: Nhân viên xóa bộ "Biển"
 Then: hệ thống chỉ dọn ảnh biển.png sau khi giao dịch xóa bộ đã commit thành công
+
+### AC-82: Lưu banner không có mô tả
+Given: Nhân viên tạo bộ "biển" với ảnh JPEG 1 MB có sẵn tên bộ và để trống mô tả
+When: lưu thành công và chọn bộ này hiển thị trên trang chủ
+Then: ảnh WebP nằm trong `sobie-collections/bien/` trên R2, trang chủ để trống phần mô tả sau khi làm mới cache
 
 ## Dependencies
 - **Upstream UC:** UC-02 Đăng nhập, UC-14 Quản lý sản phẩm (cung cấp danh sách sản phẩm để chọn)
@@ -565,13 +568,16 @@ Then: hệ thống chỉ dọn ảnh biển.png sau khi giao dịch xóa bộ đ
   - Dùng xóa cứng.
   - Hai tab có tìm kiếm theo tên.
 - Bộ sưu tập bắt buộc có ảnh banner, mô tả tùy chọn (06/12/2026).
-- Không giới hạn số bộ trên giao diện, máy chủ và database. Trang chủ xếp dọc các bộ đã chọn theo thứ tự đã lưu, tự chọn tối đa 4 sản phẩm mỗi bộ. Ảnh phải có sẵn tên bộ, không viết chữ đè. Đổi tên bộ phải thay ảnh (đã chốt 25/12/2026).
+- Không giới hạn số bộ trên giao diện, máy chủ và database. Trang chủ xếp dọc các bộ đã chọn theo thứ tự đã lưu, tự chọn tối đa 4 sản phẩm mỗi bộ. Ảnh phải có sẵn tên bộ (đã chốt 25/12/2026).
 - Danh mục một cấp, không có danh mục con (đã chốt 22/11/2026).
 - Chuẩn hóa tên: tự động trim khoảng trắng thừa đầu/cuối và gom khoảng trắng liên tiếp bên trong; so sánh trùng tên không phân biệt hoa/thường; độ dài tối đa 255 ký tự (đã chốt 22/11/2026, UC-17-Q2).
 - Thêm/sửa/xóa phân loại và liên kết sản phẩm thành công gửi `DEL catalog:taxa catalog:products` sau commit (dev đổi 03/12/2026, Lượt D).
 - Phân quyền: Chỉ tài khoản vai trò Nhân viên được truy cập và thao tác; Admin và Khách hàng bị chặn (đã chốt 22/11/2026, UC-17-Q5).
 - Kiểm tra toàn vẹn xóa và trùng tên tại thời điểm thực thi trong DB. Khóa ngoại CASCADE dọn các liên kết khi xóa mục. Kiểm tra trùng tên không phân biệt hoa/thường trên chuỗi đã chuẩn hóa phải nguyên tử khi ghi (chốt 22/11/2026).
 - Xử lý lỗi Redis sau khi commit DB: ghi log cảnh báo, không rollback DB, vẫn thông báo thành công (đã chốt 22/11/2026, UC-17-Q6).
+- Trang chủ hiện mô tả đè lên banner ở vị trí như giao diện trước, bỏ trống nếu không có. Tên bộ vẫn nằm trong ảnh. Developer sẽ xem thực tế rồi chỉnh sau. (GD-125, đã chốt 26/12/2026)
+- Đổi tên bộ không cần thay ảnh. Nếu không chọn ảnh mới, lưu tên và giữ ảnh cũ, không nhắc, không chặn. (GD-128, đã chốt 26/12/2026)
+- Ảnh bộ sưu tập trên R2 nằm trong `sobie-collections/<tên bộ không dấu>/`. Đổi tên bộ không chuyển ảnh cũ. (GD-143, đã chốt 26/12/2026)
 
 ### Giả định [GD]
 - [GD-2] Tìm theo tên là tìm chuỗi con, không phân biệt hoa/thường, trên tên đã chuẩn hóa khoảng trắng. Danh sách Danh mục không phân trang.
@@ -581,8 +587,7 @@ Then: hệ thống chỉ dọn ảnh biển.png sau khi giao dịch xóa bộ đ
 - [GD-6] Khi chưa chọn danh mục hoặc danh mục đang chọn không còn trong kết quả lọc, chọn mục đầu tiên của danh sách hiện tại. Khi danh sách rỗng, khung phải hướng dẫn chọn danh mục.
 - [GD-7] Khung sản phẩm của Danh mục mặc định trạng thái "Tất cả" và 10 sản phẩm mỗi trang. Đổi danh mục hoặc bộ lọc sản phẩm đưa trang về 1.
 - [GD-8] Khung trái Bộ sưu tập có 7 bộ mỗi trang, khung phải có 10 sản phẩm mỗi trang. Nếu chưa chọn hoặc bộ đang chọn không còn trong kết quả lọc, mở bộ đầu tiên của trang trái hiện tại.
-- [GD-125] Giữ "Mô tả banner" trên portal, không hiển thị trên trang chủ.
-- [GD-128] Đổi tên bộ mà thiếu ảnh mới thì chặn lưu và báo lỗi theo E2. Chỉ sửa mô tả hoặc chỉ thay ảnh vẫn lưu được.
+- [GD-145] Khi xóa key catalog lỗi, thử lại tối đa 3 lần cho mọi key catalog hiện có.
 
 ## History
 - v1 (2026-11-15): initial
@@ -614,3 +619,4 @@ Then: hệ thống chỉ dọn ảnh biển.png sau khi giao dịch xóa bộ đ
 - v27 (2026-12-11): Issue #72 — popup thêm danh mục bỏ chọn sản phẩm. Chuyển danh mục chỉ cho sản phẩm cùng loại size theo danh mục hiện tại.
 - v28 (2026-12-25): Theo BR-008, bỏ giới hạn số bộ trên trang chủ, chèn tại vị trí thả, đổi tên bộ phải thay ảnh và tự chọn sản phẩm dưới banner.
 - v29 (2026-12-26): Lưu banner WebP trên R2 và dọn ảnh hết tham chiếu khi thay, xóa hoặc lưu thất bại.
+- v30 (2026-12-26): Chốt vị trí lưu ảnh R2, cho đổi tên giữ ảnh cũ và hiện mô tả trên banner. Bổ sung giả định thử lại khi xóa cache lỗi.

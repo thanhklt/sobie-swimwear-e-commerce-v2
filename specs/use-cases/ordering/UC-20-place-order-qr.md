@@ -23,9 +23,9 @@ Khách chọn phương thức "Chuyển khoản qua mã QR" trên trang thanh to
 1. Khách thực hiện bước 1–4 và luồng 2a của UC-19 để nhập tay hoặc bấm "Sử dụng thông tin hồ sơ". Khi hồ sơ chưa đầy đủ, khách có thể lưu thông tin còn thiếu ngay tại checkout để tự điền. Khách chọn phương thức "Chuyển khoản qua mã QR".
 2. Khách bấm "Xác nhận đặt hàng".
 3. Trong cùng một transaction, hệ thống gọi Service công khai của `catalog` để khóa sản phẩm cha `FOR UPDATE` dùng chung với UC-14/15 như bước 6 UC-19 (khóa theo `product_key` tăng dần, giữ từ trước kiểm tra đến commit/rollback), rồi kiểm tra trực tiếp từ DB rằng sản phẩm cha có `product_status = ACTIVE` và size có giá hợp lệ; không dùng cache storefront. Nếu dòng không còn mua được thì áp dụng E6. Sau đó, hệ thống kiểm tra lại tồn kho (`catalog.variant.variant_quantity`) qua Service công khai catalog, giá hiện tại, điều kiện và lượt còn lại của khuyến mãi được chọn; trừ tồn kho, tăng lượt đã dùng của khuyến mãi được chọn (voucher hoặc khuyến mãi theo hóa đơn), trừ đúng số tiền giảm thực tế (giảm sản phẩm và giảm cấp đơn) vào hạn mức ngân sách của từng chiến dịch liên quan qua facade `promotion` theo UC-31 bước 7, sinh mã đơn 8 ký tự Crockford Base32 không trùng, tạo đơn trạng thái "Chưa xử lý", thanh toán "Chưa thanh toán", hạn thanh toán = thời điểm đặt + 24 giờ, lưu lịch sử trạng thái đơn và xóa các dòng đã đặt khỏi giỏ.
-4. Sau khi transaction thành công, hệ thống hiển thị ảnh mã VietQR từ `img.vietqr.io` gồm: tài khoản nhận chuyển khoản (hard-code), số tiền = tổng thanh toán, nội dung chuyển khoản = `SOBIE` + mã đơn; kèm số tài khoản, số tiền và nội dung chuyển khoản dạng chữ để khách chuyển tay, và hạn thanh toán.
+4. Sau khi transaction thành công, nếu lượt hoặc ngân sách thay đổi, hệ thống xóa key Redis liên quan theo UC-43. Hệ thống hiển thị ảnh mã VietQR từ `img.vietqr.io` gồm: tài khoản nhận chuyển khoản (hard-code), số tiền = tổng thanh toán, nội dung chuyển khoản = `SOBIE` + mã đơn; kèm số tài khoản, số tiền và nội dung chuyển khoản dạng chữ để khách chuyển tay, và hạn thanh toán.
 5. Khách chuyển khoản; SePay báo giao dịch qua webhook và hệ thống tự đối soát (UC-25), không cần ai bấm xác nhận.
-6. Trên cả trang sau khi đặt đơn và trang chi tiết đơn (UC-21), hệ thống theo dõi thanh toán như sau. Trang đang hiện mã QR hỏi trạng thái đơn mỗi 5 giây `[GD-81]`. Khi UC-25 ghi nhận tiền khớp, trang tự hiện "Đã thanh toán" mà khách không phải tải lại. Khi đơn đã thanh toán, đã hủy hoặc đủ 24 giờ kể từ lúc đặt, trang ẩn mã QR và ngừng tự cập nhật.
+6. Trên cả trang sau khi đặt đơn và trang chi tiết đơn (UC-21), hệ thống theo dõi thanh toán như sau. Trang đang hiện mã QR hỏi trạng thái đơn mỗi 5 giây. Khi UC-25 ghi nhận tiền khớp, trang tự hiện "Đã thanh toán" mà khách không phải tải lại. Khi đơn đã thanh toán, đã hủy hoặc đủ 24 giờ kể từ lúc đặt, trang ẩn mã QR và ngừng tự cập nhật. Lượt tự hỏi trạng thái thanh toán QR không gia hạn phiên. `[GD-150]` Khi phiên hết hạn, trang QR ngừng tự hỏi trạng thái và mời khách đăng nhập lại.
 
 ## Alternative Flows
 - **1a. Hồ sơ chưa đủ thông tin để tự điền:** áp dụng UC-19 luồng 2a và UC-04. Khách có thể lưu hồ sơ hợp lệ để tự điền hoặc đóng biểu mẫu hồ sơ để nhập tay.
@@ -36,12 +36,12 @@ Khách chọn phương thức "Chuyển khoản qua mã QR" trên trang thanh to
 - **E1. Hết hàng khi xác nhận:** như UC-19 E1 — không tạo đơn, rollback toàn bộ. Giỏ, tồn kho, lượt khuyến mãi và ngân sách từng chiến dịch giữ nguyên.
 - **E2. Voucher không hợp lệ:** như UC-19 E2.
 - **Giỏ có dòng không thể đặt tại checkout:** áp dụng cùng cách hiển thị và khóa nút đặt hàng như UC-19.
-- **E3. Đủ 24 giờ chưa thanh toán:** tác vụ UC-24 chạy mỗi 1 phút và tự hủy đơn ở lần chạy kế tiếp. Từ lúc đủ 24 giờ đến khi UC-24 chạy (tối đa 1 phút), trang ẩn mã QR và báo đơn đã quá hạn thanh toán `[GD-84]`.
+- **E3. Đủ 24 giờ chưa thanh toán:** tác vụ UC-24 chạy mỗi 1 phút và tự hủy đơn ở lần chạy kế tiếp. Từ lúc đủ 24 giờ đến khi UC-24 chạy (tối đa 1 phút), trang ẩn mã QR và báo đơn đã quá hạn thanh toán.
 - **E4. Giá, mức giảm hoặc nguồn mức giảm thay đổi trước khi xác nhận:** hệ thống tính lại và yêu cầu khách xác nhận kết quả mới trước khi tạo đơn QR (UC-31 E5).
 - **E5. Lỗi tạo đơn hoặc cập nhật giỏ:** rollback toàn bộ transaction; không tạo đơn, không trừ tồn kho, không tăng lượt khuyến mãi, không trừ ngân sách chiến dịch và các dòng giỏ vẫn giữ nguyên.
 - **E6. Dòng không còn mua được khi xác nhận:** Áp dụng UC-19 E7. Không tạo đơn, giao dịch, lịch sử hay mã QR khi bị từ chối.
 - **E7. Thiếu thông tin nhận hàng:** như UC-19 E3. Hệ thống báo trường thiếu trước khi tạo đơn QR.
-- **E8. Không tải được ảnh từ `img.vietqr.io`:** giữ nguyên đơn và hiển thị số tài khoản, số tiền, nội dung chuyển khoản dạng chữ để khách chuyển tay `[GD-83]`.
+- **E8. Không tải được ảnh từ `img.vietqr.io`:** giữ nguyên đơn và hiển thị số tài khoản, số tiền, nội dung chuyển khoản dạng chữ để khách chuyển tay.
 
 ## Postconditions
 - Đơn QR ở trạng thái "Chưa xử lý", "Chưa thanh toán", có hạn thanh toán; tồn kho đã bị trừ.
@@ -128,7 +128,7 @@ Then: hệ thống từ chối vì sản phẩm cha `INACTIVE`, không tạo đ�
 ### AC-14: Tự cập nhật khi tiền về
 Given: trang sau khi đặt đơn và chi tiết đơn cùng hiện mã QR
 When: UC-25 ghi nhận giao dịch khớp
-Then: cả hai trang tự hiện "Đã thanh toán" và ẩn mã QR ở lần hỏi kế tiếp, không cần tải lại (mỗi 5 giây `[GD-81]`)
+Then: cả hai trang tự hiện "Đã thanh toán" và ẩn mã QR ở lần hỏi kế tiếp, không cần tải lại (mỗi 5 giây)
 
 ### AC-15: Ngừng hỏi trạng thái
 Given: trang sau khi đặt đơn hoặc chi tiết đơn đang hiện mã QR
@@ -143,9 +143,9 @@ Then: các dòng đã đặt đã bị xóa khỏi giỏ, voucher còn 3 lượt
 ### AC-17: Hết hạn đúng 24 giờ
 Given: đơn QR "Chưa xử lý", "Chưa thanh toán" đã đặt được 23 giờ 59 phút
 When: khách xem chi tiết và giữ trang mở đến đúng 24 giờ, UC-24 chưa chạy
-Then: mã QR còn hiện ở 23 giờ 59 phút và ẩn đúng 24 giờ, trang báo quá hạn trong lúc chờ tự hủy `[GD-84]`
+Then: mã QR còn hiện ở 23 giờ 59 phút và ẩn đúng 24 giờ, trang báo quá hạn trong lúc chờ tự hủy
 
-### AC-18: Lỗi tải ảnh VietQR `[GD-83]`
+### AC-18: Lỗi tải ảnh VietQR
 Given: đơn đã tạo thành công
 When: trang không tải được ảnh từ `img.vietqr.io`
 Then: đơn giữ nguyên và khách vẫn đọc được số tài khoản, số tiền và nội dung chuyển khoản để chuyển tay
@@ -154,6 +154,17 @@ Then: đơn giữ nguyên và khách vẫn đọc được số tài khoản, s�
 Given: transaction đã trừ tồn kho, lượt voucher và ngân sách chiến dịch
 When: xóa dòng giỏ thất bại
 Then: không tạo đơn hay lịch sử, giỏ, tồn kho, lượt voucher và ngân sách từng chiến dịch đều giữ nguyên
+
+### AC-20: Tự hỏi trạng thái QR không gia hạn phiên
+Given: phiên của khách hết hạn lúc 10:30, trang đang hiện QR
+When: trang tự hỏi trạng thái lúc 10:29:55 và khách không thao tác thêm
+Then: hạn phiên vẫn là 10:30
+And: `[GD-150]` khi phiên hết hạn, trang ngừng tự hỏi và mời khách đăng nhập lại
+
+### AC-21: Xóa cache lỗi sau khi đặt đơn
+Given: đơn QR dùng 1 lượt voucher đã commit, Redis không có phản hồi
+When: hệ thống xóa key ưu đãi liên quan thất bại cả lần đầu và 3 lần thử lại
+Then: hệ thống ghi log cảnh báo, giữ đơn và lượt đã dùng, chờ key hết TTL
 
 Các tiêu chí UC-19 AC-7 và AC-15–AC-19 về nhập và sử dụng thông tin nhận hàng cũng áp dụng cho đơn QR.
 
@@ -171,6 +182,7 @@ Các tiêu chí UC-19 AC-7 và AC-15–AC-19 về nhập và sử dụng thông 
 - Tài khoản nhận chuyển khoản lấy từ cấu hình cửa hàng hard-code; phí vận chuyển lấy từ biến môi trường, mặc định 12.000đ cho mọi đơn.
 - Kiểm tra/trừ tồn kho, áp khuyến mãi/voucher và tạo đơn trong cùng một transaction (AGENTS.md).
 - Kiểm tra trạng thái sản phẩm cha, giá và tồn kho phải đọc DB qua Service catalog sau khi giữ khóa cùng transaction tạo đơn như UC-19, không dựa vào cache hoặc kết quả kiểm tra trước đó ở giỏ hàng; khóa dùng chung với thao tác ngừng bán của UC-14.
+- Sau khi commit, nếu xóa key lỗi thì thử lại tối đa 3 lần. Nếu vẫn lỗi, ghi log cảnh báo, không rollback và chờ TTL.
 
 ### Quyết định đã chốt
 - Khi đặt đơn QR, trừ ngay lượt voucher hoặc khuyến mãi theo hóa đơn, trừ ngân sách từng chiến dịch theo UC-31 bước 7 và xóa các dòng đã đặt khỏi giỏ trong cùng transaction (đã chốt 25/12/2026).
@@ -182,11 +194,14 @@ Các tiêu chí UC-19 AC-7 và AC-15–AC-19 về nhập và sử dụng thông 
 - Mọi mức giảm tính theo phần trăm; tiền làm tròn `ROUND_HALF_UP` về số nguyên VND (đã chốt 15/11/2026).
 - Mỗi đơn áp tối đa 1 khuyến mãi (theo hóa đơn hoặc voucher); khuyến mãi theo sản phẩm được ghi theo từng dòng đơn (theo ERD).
 - Mỗi lần đơn đổi trạng thái (kể cả lúc tạo), hệ thống lưu lịch sử: trạng thái cũ, trạng thái mới, nguồn thay đổi, người đổi (nếu có), thời điểm (theo ERD).
+- Trang đang hiện mã QR hỏi trạng thái đơn mỗi 5 giây (GD-81, đã chốt 26/12/2026).
+- Nếu ảnh QR không tải được, giữ nguyên đơn và hiện số tài khoản, số tiền, nội dung chuyển khoản dạng chữ (GD-83, đã chốt 26/12/2026).
+- Trong tối đa 1 phút chờ UC-24 tự hủy, trang ẩn mã QR và báo đơn đã quá hạn thanh toán (GD-84, đã chốt 26/12/2026).
+- Lượt tự hỏi trạng thái thanh toán QR không gia hạn phiên (GD-82, đã chốt 26/12/2026).
+- Đặt đơn làm đổi lượt hoặc ngân sách thì xóa key ưu đãi sau khi commit theo UC-43 (GD-134, đã chốt 26/12/2026).
 
 ### Giả định [GD]
-- `[GD-81]` Trang đang hiện mã QR hỏi trạng thái đơn mỗi 5 giây.
-- `[GD-83]` Nếu ảnh QR không tải được, giữ nguyên đơn và hiện số tài khoản, số tiền, nội dung chuyển khoản dạng chữ.
-- `[GD-84]` Trong tối đa 1 phút chờ UC-24 tự hủy, trang ẩn mã QR và báo đơn đã quá hạn thanh toán.
+- `[GD-150]` Khi phiên hết hạn, trang QR ngừng tự hỏi trạng thái và mời khách đăng nhập lại.
 
 ## History
 - v1 (2026-11-15): initial
@@ -211,3 +226,4 @@ Các tiêu chí UC-19 AC-7 và AC-15–AC-19 về nhập và sử dụng thông 
 - v18 (2026-12-06): kiểm tra/trừ tồn kho và đọc giá vốn trên `catalog.variant` qua facade catalog trong cùng transaction thay cho service inventory (bỏ `inventory.stock`); cập nhật Main 3, Postconditions, Internal Services.
 - v19 (2026-12-09): đưa use case và các tiêu chí nghiệm thu vào giai đoạn 2.
 - v20 (2026-12-25): bổ sung ngân sách chiến dịch, nguồn ảnh VietQR, tự cập nhật trạng thái, xử lý hết hạn và AC-14–AC-19.
+- v21 (2026-12-26): chốt theo dõi QR, xử lý lỗi ảnh, quá hạn và xóa cache ưu đãi sau khi đặt đơn.

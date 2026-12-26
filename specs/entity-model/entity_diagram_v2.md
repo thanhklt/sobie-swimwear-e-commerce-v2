@@ -93,7 +93,7 @@ Theo SDD Ebook — Tầng 3: Entity Model trả lời câu hỏi *hệ thống �
 - **Đại diện:** một mẫu đồ bơi.
 - **Bảng:** `catalog.product`
 - **Mã:** `SP-<4 số>`
-- **Trường:** name, description, total_score_review (giai đoạn 2, chưa dùng), status, created_at, updated_at
+- **Trường:** name, description, total_score_review (Điểm trung bình các đánh giá đang hiển thị, làm tròn ROUND_HALF_UP, lưu và hiện 1 chữ số thập phân), status, created_at, updated_at
 - **Trạng thái:** Đang bán (`ACTIVE`) | Ngừng bán (`INACTIVE`, mặc định khi tạo)
 - **Thuộc:** Gender (đúng 1)
 - **Thuộc đúng một:** Category qua `product_category_key`. Danh mục quy định loại size APPAREL, SHOES hoặc FREE của biến thể.

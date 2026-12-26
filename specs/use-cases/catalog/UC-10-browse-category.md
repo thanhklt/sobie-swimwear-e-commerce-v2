@@ -28,13 +28,13 @@ Người dùng chọn giới tính hoặc Bộ sưu tập trên header, mở li�
    - Giá bán: hiển thị mức giá thấp nhất trong các biến thể có giá hợp lệ (> 0) của sản phẩm. Nếu các size có mức giá khác nhau, hiển thị theo định dạng `Từ <giá thấp nhất>đ`. Nếu tất cả các size cùng mức giá, hiển thị `<giá>đ`.
    - Giá sau khuyến mãi theo sản phẩm (nếu sản phẩm đang có khuyến mãi theo sản phẩm còn hiệu lực từ module `promotion`): hiển thị giá gốc gạch ngang và giá sau giảm `Từ <giá thấp nhất sau giảm>đ` (hoặc `<giá sau giảm>đ`), làm tròn số nguyên VND theo quy tắc `ROUND_HALF_UP`.
    - Nhãn "Hết hàng": hiển thị khi tất cả các biến thể có giá hợp lệ (> 0) của sản phẩm đều có tồn kho bằng 0 (nghĩa là không còn biến thể nào có giá hợp lệ và có tồn kho khả dụng > 0 để mua được) (`catalog.variant.variant_quantity`, đọc trong module catalog).
-   - Điểm sao trung bình theo quy tắc bên dưới [GD-101], không kèm số lượt. Nếu không có đánh giá hiển thị thì để trống. Mọi thẻ đều có nút yêu thích (UC-38). Thêm nhanh theo UC-18 1a, thẻ hết hàng không có khung thêm nhanh (UC-18 AC-20).
+   - Điểm sao trung bình theo quy tắc bên dưới, không kèm số lượt. Nếu không có đánh giá hiển thị thì để trống. Mọi thẻ đều có nút yêu thích (UC-38). Thêm nhanh theo UC-18 1a, thẻ hết hàng không có khung thêm nhanh (UC-18 AC-20).
 8. Người dùng bấm vào một thẻ sản phẩm để chuyển sang màn hình Xem chi tiết sản phẩm (UC-12).
 
 ### Điểm đánh giá dùng chung
 - Điểm trung bình là trung bình số sao của các đánh giá đang hiển thị của sản phẩm. Số lượt là số đánh giá đang hiển thị. Đánh giá ẩn không góp vào hai số này.
-- Module `review` tính lại và lưu điểm vào `product_total_score_review` khi đánh giá được thêm, sửa, xóa, ẩn hoặc hiện lại, theo [UC-46](../review/UC-46-review-product.md) và [UC-47](../review/UC-47-moderate-reviews.md). Không còn lượt nào thì điểm lưu là 0.
-- [GD-101] Điểm lưu làm tròn `ROUND_HALF_UP` 2 chữ số thập phân. Giao diện hiện 1 chữ số, làm tròn `ROUND_HALF_UP` từ điểm đã lưu. Với 5, 4, 4 sao, lưu 4,33 và hiện 4,3.
+- Module `review` tính lại và lưu điểm vào `product_total_score_review` khi đánh giá được thêm, ẩn hoặc hiện lại, theo [UC-46](../review/UC-46-review-product.md) và [UC-47](../review/UC-47-moderate-reviews.md). Không còn lượt nào thì điểm lưu là 0.
+- Làm tròn điểm trung bình bằng `ROUND_HALF_UP` khi lưu. Lưu và hiện 1 chữ số thập phân. Với 5, 4, 4 sao, lưu và hiện 4,3.
 - Thẻ lấy điểm từ `catalog:products`, được làm mới sau khi thay đổi đánh giá commit thành công. Nếu Redis lỗi, điểm cũ có thể còn đến lần xóa cache thành công hoặc hết TTL.
 - Thẻ chỉ hiện điểm trung bình, không hiện số lượt. Không có đánh giá đang hiển thị thì để trống chỗ điểm sao, không hiện 0.
 
@@ -329,10 +329,10 @@ Given: 2 sản phẩm nữ thuộc 2 danh mục khác nhau
 When: từ Đồ bơi nữ, khách chọn 1 danh mục tại trang sản phẩm
 Then: chỉ còn 1 sản phẩm nữ thuộc danh mục đã chọn, header không có menu Danh mục
 
-### AC-40: Thẻ có điểm [GD-101]
+### AC-40: Thẻ có điểm
 Given: A còn hàng, có 5, 4, 4 sao hiển thị và 1 lượt 1 sao bị ẩn
 When: khách xem danh mục
-Then: thẻ A hiện 4,3 sao từ điểm 4,33, không có số lượt, có nút yêu thích và thêm nhanh
+Then: thẻ A hiện 4,3 sao từ điểm 4,3, không có số lượt, có nút yêu thích và thêm nhanh
 
 ### AC-41: Thẻ chưa có điểm
 Given: A và B còn hàng, A chưa có đánh giá, B có đúng 1 lượt đã ẩn
@@ -340,7 +340,7 @@ When: khách xem danh mục
 Then: cả 2 thẻ để trống điểm sao, không hiện 0 hay số lượt và đều có nút yêu thích, thêm nhanh
 
 ### AC-42: Cập nhật điểm trên thẻ
-Given: A có 1 lượt 5 sao và điểm trong cache là 5,00
+Given: A có 1 lượt 5 sao và điểm trong cache là 5,0
 When: khách gửi thêm 3 sao, DB commit và cache được làm mới
 Then: tải lại danh mục thấy thẻ A hiện 4,0 sao
 
@@ -387,9 +387,10 @@ Then: tải lại danh mục thấy thẻ A hiện 4,0 sao
 - Tập biến thể tính giá và nhãn tồn kho: Mức giá bán thấp nhất hiển thị trên thẻ (và giá dùng để sắp xếp) chỉ tính trên các biến thể có giá bán hợp lệ (> 0) của sản phẩm, bất kể biến thể đó còn hàng hay hết hàng; nhãn "Hết hàng" hiển thị khi tất cả biến thể có giá hợp lệ (> 0) của sản phẩm đều có tồn kho bằng 0 (đã chốt 23/11/2026, UC-10-Q9).
 - Xử lý khi sản phẩm Đang bán không có biến thể có giá hợp lệ: Hệ thống tự động loại trừ (tạm ẩn) từng sản phẩm này khỏi danh sách hiển thị trên storefront trước khi tính tổng số sản phẩm và phân trang, sau đó tiếp tục xử lý các sản phẩm hợp lệ còn lại; nếu cả danh mục không còn sản phẩm hợp lệ nào thì hiển thị thông báo rỗng chung của trang tìm kiếm (đã chốt 23/11/2026, UC-10-Q10).
 - Tiêu chí sắp xếp phụ duy nhất (tie-breaker): Sử dụng `product_id ASC` làm tiêu chí sắp xếp phụ duy nhất cho mọi trường hợp sắp xếp (Mới nhất: `product_created_at DESC, product_id ASC`; Giá tăng dần: `effective_min_price ASC, product_id ASC`; Giá giảm dần: `effective_min_price DESC, product_id ASC`) để đảm bảo phân trang tất định (đã chốt 23/11/2026, UC-10-Q11).
+- Làm tròn điểm trung bình bằng `ROUND_HALF_UP` khi lưu. Lưu và hiện 1 chữ số thập phân. (GD-101, đã chốt 26/12/2026)
 
 ### Giả định [GD]
-- [GD-101] Làm tròn ROUND_HALF_UP hai lần, lưu 2 chữ số thập phân rồi hiện 1 chữ số từ điểm đã lưu.
+Không còn giả định chờ duyệt.
 
 ## History
 - v1 (2026-11-15): initial
@@ -413,6 +414,7 @@ Then: tải lại danh mục thấy thẻ A hiện 4,0 sao
 - v18 (2026-12-06): tồn kho xác định nhãn "Hết hàng" đọc từ `catalog.variant.variant_quantity` trong module catalog, bỏ `inventory.stock` và Service inventory (Main Flow nhãn Hết hàng, AC-7, Internal Services, Notes).
 - v19 (2026-12-10): Menu Danh mục và lọc theo danh mục duy nhất. Cập nhật AC-34 và AC-36. Quyết định này thay thế quy tắc 06/12/2026 về sản phẩm thuộc 0..N danh mục.
 - v20 (2026-12-25): Đổi menu và cách lọc danh mục, bổ sung điểm sao và hai nút trên mọi thẻ.
+- v21 (2026-12-26): Lưu và hiện điểm sao với 1 chữ số thập phân.
 
 ### AC-BUDGET — Tag khuyến mãi theo size và ngân sách
 

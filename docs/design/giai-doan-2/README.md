@@ -169,8 +169,5 @@ Thêm dòng số tiền được giảm. UC-29 dùng cùng kiểu popup.
 | [GD] | "Khám phá ngay" mở `/products`, "Xem chi tiết" mở khối voucher trang chủ | Đổi sang trang ưu đãi khi có UC-43 |
 | [GD] | Góc SOBIE, Facebook, Instagram báo "sắp ra mắt" | Chờ UC-44 và link mạng xã hội (TT-03) |
 | [GD] | Ô nhận ưu đãi chỉ hiện thông báo, không lưu email | Có làm chức năng này không |
-| [GD] | Thanh ưu đãi chỉ chạy voucher trang chủ, chưa có khuyến mãi đơn hàng | Bổ sung theo UC-09 |
 | [GD] | Bảo hành và câu hỏi bơi luyện tập ghi "đang được cập nhật" | Nội dung chính thức (TT-02) |
-| [GD] | Bộ sưu tập không có mã, dùng slug tên bộ làm thư mục R2 | Xác nhận quy ước thư mục khi tải banner mới |
-| [GD] | Service và test AC-30 hiện cho đổi tên mà giữ ảnh cũ | Có bắt buộc thay ảnh khi đổi tên như UC-17 v28 không? |
 | [GD] | DB vẫn giới hạn 5 bộ sưu tập trên trang chủ | UC-09 AC-16 bỏ giới hạn, sửa khi làm UC-17 |

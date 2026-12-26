@@ -21,7 +21,7 @@ Tác vụ định kỳ chạy mỗi 1 phút một lần.
 ## Main Flow
 1. Hệ thống tìm các đơn QR "Chưa xử lý", "Chưa thanh toán" đã đủ hoặc vượt 24 giờ kể từ lúc đặt.
 2. Với từng đơn, hệ thống mở transaction riêng, khóa đơn và kiểm tra lại điều kiện ở bước 1. Nếu đơn không còn đủ điều kiện thì bỏ qua. Nếu đủ, chuyển đơn sang "Đã hủy" với lý do "Quá hạn thanh toán", cộng lại tồn kho qua facade `catalog` và lưu lịch sử trạng thái với nguồn là Hệ thống. Trong cùng transaction, qua facade `promotion`, hoàn một lượt voucher hoặc khuyến mãi theo hóa đơn nếu đã áp và hoàn vào hạn mức ngân sách từng chiến dịch đúng số tiền giảm đã trừ khi đặt đơn, gồm giảm theo sản phẩm và giảm cấp đơn (UC-31 luồng 7a).
-   - Sau khi commit thành công, gửi `DEL catalog:products` nếu biến thể chuyển tồn từ 0 lên dương. [GD] Gửi `DEL catalog:home_vouchers` nếu hoàn lượt làm voucher từ hết lượt thành còn lượt. Khi hoàn ngân sách chiến dịch, gửi cả `DEL catalog:products` và `DEL catalog:home_vouchers` vì giá khuyến mãi và voucher có thể áp dụng lại. Nếu Redis lỗi, ghi log cảnh báo và giữ kết quả đã lưu.
+   - Sau khi commit thành công, gửi `DEL catalog:products` nếu biến thể chuyển tồn từ 0 lên dương. Khi hoàn lượt hoặc ngân sách, xóa key trang ưu đãi và key thanh ưu đãi sau commit theo UC-43. Xóa thêm `catalog:home_vouchers` khi hoàn lượt voucher hoặc ngân sách và `catalog:products` khi hoàn ngân sách.
 3. Khách thấy đơn ở "Đã hủy" trong UC-21; mã QR không còn hiển thị.
 
 ## Alternative Flows
@@ -110,8 +110,8 @@ Then: đơn bị hủy và hàng về kho sau 59 giây, không trễ quá một 
 ### AC-14: Xóa cache sau khi hoàn ngân sách
 Given: đơn có hoàn ngân sách dù tồn kho và lượt voucher trước khi hoàn đều còn dương
 When: transaction hủy đơn commit thành công
-Then: hệ thống gửi `DEL catalog:products` và `DEL catalog:home_vouchers` sau commit
-And: nếu Redis lỗi, hệ thống ghi log cảnh báo và giữ kết quả đã lưu
+Then: sau commit, hệ thống xóa `catalog:products`, `catalog:home_vouchers`, key trang ưu đãi và key thanh ưu đãi
+And: nếu xóa lỗi, xử lý theo UC-43, giữ kết quả đã lưu
 
 ## Dependencies
 - **Upstream UC:** UC-20 Đặt hàng thanh toán chuyển khoản QR, UC-25 Tự đối soát chuyển khoản qua webhook SePay, [UC-31 Tính mức giảm cho đơn hàng](../promotion/UC-31-calculate-order-discount.md)
@@ -128,9 +128,10 @@ And: nếu Redis lỗi, hệ thống ghi log cảnh báo và giữ kết quả �
 - Đơn bị hủy (khách hủy, Nhân viên hủy hoặc hệ thống tự hủy) thì cộng lại tồn kho và hoàn lượt của khuyến mãi đã áp — cả voucher lẫn khuyến mãi theo hóa đơn (đã chốt 15/11/2026; xác nhận hoàn lượt hóa đơn 23/11/2026 theo data model v2 / UC-31).
 - Tác vụ chạy mỗi 1 phút. Khi tự hủy, hoàn tồn kho, lượt ưu đãi và đúng số tiền giảm sản phẩm và cấp đơn vào ngân sách từng chiến dịch trong cùng transaction (đã chốt 25/12/2026).
 - Mỗi lần đơn đổi trạng thái, hệ thống lưu lịch sử: trạng thái cũ, trạng thái mới, nguồn thay đổi, người đổi (nếu có), thời điểm (theo ERD).
+- Xóa cache sau commit khi hoàn lượt hoặc ngân sách (GD-134, đã chốt 26/12/2026).
 
 ### Giả định [GD]
-- [GD] Gửi `DEL catalog:home_vouchers` sau commit nếu hoàn lượt làm voucher từ hết lượt thành còn lượt.
+Không còn giả định chờ duyệt.
 
 ## History
 - v1 (2026-11-15): initial
@@ -141,3 +142,4 @@ And: nếu Redis lỗi, hệ thống ghi log cảnh báo và giữ kết quả �
 - v6 (2026-12-03): đặc tả DEL sau commit khi hủy đơn làm sản phẩm có hàng hoặc voucher có lượt trở lại.
 - v7 (2026-12-09): đưa use case và các tiêu chí nghiệm thu vào giai đoạn 2.
 - v8 (2026-12-25): chốt chu kỳ 1 phút, hoàn ngân sách cùng tồn kho và lượt, bổ sung xử lý cache và AC-8–AC-14.
+- v9 (2026-12-26): bổ sung xóa cache trang và thanh ưu đãi sau commit.
