@@ -4,8 +4,10 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, Response
 
 from app.database.dependencies import SessionFactoryDep
+from app.modules.shopping import facade as shopping_facade
 from app.security.session import require_roles
 
+from .. import facade as identity_facade
 from .. import schemas
 from ..schemas import AuthenticatedSession, Role
 from ._account import _password_form, _save_password
@@ -13,7 +15,14 @@ from ._account import _password_form, _save_password
 Customer = Annotated[
     AuthenticatedSession, Depends(require_roles(Role.CUSTOMER, login_route="storefront_login"))
 ]
-router = APIRouter(prefix="/account/password", tags=["identity:account"])
+router = APIRouter(
+    prefix="/account/password",
+    tags=["identity:account"],
+    dependencies=[
+        Depends(identity_facade.load_account_summary),
+        Depends(shopping_facade.load_header_counts),
+    ],
+)
 
 
 @router.get("", response_class=HTMLResponse)
