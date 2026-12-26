@@ -160,7 +160,7 @@ Ghi:  cập nhật DB → commit thành công → DEL key liên quan trong Redis
 | # | Quyết định |
 |---|---|
 | D17 | Template sidebar theo vai trò đặt tại `app/shared/web/templates/_{admin,employee,customer}/sidebar.html` và dùng id `side-bar`. CSS đặt tại `app/shared/static/css/_{admin,employee,customer}/sidebar.css`, phục vụ qua `/static/shared`. Module không chép lại hay ghi đè rule sidebar. |
-| D18 | Nạp CSS bằng `<link>` và JS bằng `<script src>` tới file tĩnh qua `request.url_for(<mount>, path=…)`. Không nhúng CSS/JS bằng Jinja include, không viết `<style>` trong template và không đặt file `.css`, `.js` trong `templates/`. Không đánh phiên bản `?v=` theo quyết định ngày 07/12/2026. |
+| D18 | Nạp CSS bằng `<link>` và JS bằng `<script src>` tới file tĩnh qua `request.url_for(<mount>, path=…)`. Không nhúng CSS/JS bằng Jinja include, không viết `<style>` trong template và không đặt file `.css`, `.js` trong `templates/`. Liên kết CSS/JS nội bộ dùng `static_url()` để có `?v=` (chốt 26/12/2026, thay quyết định ngày 07/12/2026). |
 
 ## 07/12/2026 — Trang hóa đơn nhân viên UC-27 (dev chốt giữ như hiện tại)
 

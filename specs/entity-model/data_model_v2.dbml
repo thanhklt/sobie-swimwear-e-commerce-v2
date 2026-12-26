@@ -268,7 +268,7 @@ Table catalog.product_collection {
 }
 
 Ref: catalog.product_collection.product_collection_product_key > catalog.product.product_key [delete: cascade]
-Ref: catalog.product_collection.product_collection_collection_key > catalog.collection.collection_key [delete: restrict]
+Ref: catalog.product_collection.product_collection_collection_key > catalog.collection.collection_key [delete: cascade]
 
 Table catalog.variant {
   variant_key         uuid [pk, default: `gen_random_uuid()`, note: '[KEY]']
@@ -418,7 +418,7 @@ Table promotion.campaign {
   [MOI] Chiến dịch khuyến mãi (developer chốt 19/12/2026):
     - Muốn tạo bất kỳ khuyến mãi nào (PRODUCT, ORDER, CODE) bắt buộc phải tạo Chiến dịch trước
       và gắn khuyến mãi vào một chiến dịch chưa kết thúc (campaign_status = ENABLED và now < campaign_end_date).
-    - Chiến dịch đã tạo không sửa tên, thời gian hay hạn mức; chỉ được thêm khuyến mãi con khi chưa kết thúc
+    - Chiến dịch đã tạo không sửa tên, thời gian hay hạn mức; chỉ được đổi thứ tự hiển thị, thêm khuyến mãi con khi chưa kết thúc
       và Ngừng chiến dịch (chuyển campaign_status = DISABLED, đồng thời tắt toàn bộ khuyến mãi con).
     - Mọi khuyến mãi con kế thừa 100% khoảng thời gian [campaign_start_date, campaign_end_date] của chiến dịch.
     - Hạn mức chiến dịch tính bằng VND (campaign_budget_amount > 0): mỗi đơn trừ tổng tiền giảm SP + tiền giảm HĐ/Voucher
@@ -963,6 +963,8 @@ TableGroup inventory {
 //
 // v2.24 — Thứ tự chiến dịch trên trang ưu đãi (developer chốt 26/12/2026, GD-153)
 // 123 | promotion.campaign            | Thêm campaign_display_order_no int NOT NULL CHECK > 0.
+// 124 | catalog.product_collection    | FK tới collection đổi sang ON DELETE CASCADE cho khớp init.sql và UC-17:
+//     |                               | xóa bộ sưu tập chỉ gỡ liên kết, giữ sản phẩm.
 //
 // OPEN QUESTIONS [GD]
 //  Q1. [ĐÃ CHỐT] Bỏ product_supplier_id.
@@ -992,7 +994,7 @@ TableGroup inventory {
 //  Q22. [ĐÃ CHỐT] Khuyến mãi đã tắt không bật lại được; chỉ tạo khuyến mãi mới.
 //  Q23. a. [ĐÃ CHỐT] varchar + CHECK.
 //       b. [ĐÃ CHỐT] Admin được tự đổi vai trò; hệ thống luôn có ít nhất 1 Admin.
-//       c. [ĐÃ CHỐT] Trạng thái hiển thị chỉ có Đang hiệu lực / Đã kết thúc, tính ra, không lưu.
+//       c. [ĐÃ CHỐT] Trạng thái hiển thị có Sắp diễn ra / Đang hiệu lực / Đã kết thúc, tính ra, không lưu.
 //       d. [ĐÃ CHỐT] Giỏ khách vãng lai lưu ở localStorage.
 //       e. [ĐÃ CHỐT] Lý do hủy lưu ở order_status_history_note.
 //       f. Danh sách cột của bank_transaction — đang giải thích cho developer.
@@ -1000,9 +1002,9 @@ TableGroup inventory {
 //  Q25. [ĐÃ CHỐT] Tạo khuyến mãi chọn thời điểm bắt đầu và kết thúc; hết hiệu lực khi hết hạn
 //       hoặc Nhân viên kết thúc sớm.
 //  Q26. [ĐÃ CHỐT] Giỏ không lưu giá, luôn hiển thị giá hiện tại.
-//  Q27. [ĐÃ CHỐT] Có trạng thái "Sắp diễn ra" (cho ORDER / CODE chưa tới start_date).
+//  Q27. [ĐÃ CHỐT] Có trạng thái "Sắp diễn ra" (cho PRODUCT / ORDER / CODE khi chiến dịch chưa tới campaign_start_date).
 //  Q28. [ĐÃ CHỐT] Kết thúc sớm giữ nguyên end_date, chỉ đổi status = DISABLED.
-//  Q29. [ĐÃ CHỐT] Khuyến mãi theo sản phẩm chỉ có tạo rồi kết thúc, không có ngày bắt đầu /
+//  Q29. [ĐÃ THAY bởi v2.23, mục 120: kế thừa thời gian chiến dịch] Khuyến mãi theo sản phẩm chỉ có tạo rồi kết thúc, không có ngày bắt đầu /
 //       kết thúc. BR-004, UC-28, UC-29, UC-30, README use case đã cập nhật.
 //  Q30. [ĐÃ CHỐT] Không thêm promotion_created_at / promotion_ended_at; khuyến mãi theo sản phẩm
 //       không lọc theo khoảng thời gian.

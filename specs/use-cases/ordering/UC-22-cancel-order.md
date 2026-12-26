@@ -25,7 +25,7 @@
    - Khách hàng: chỉ hỏi xác nhận.
    - Nhân viên: bắt buộc nhập lý do hủy, tối đa 500 ký tự `[GD]`.
 3. Người thao tác bấm xác nhận.
-4. Trong cùng một transaction, hệ thống: khóa và kiểm tra lại trạng thái đơn còn được phép hủy theo vai trò, chuyển đơn sang "Đã hủy", cộng lại tồn kho các dòng hàng, hoàn lượt của voucher hoặc khuyến mãi theo hóa đơn đã áp cho đơn, hoàn số tiền giảm đã trừ vào ngân sách từng chiến dịch (UC-31, luồng 7a), và lưu lịch sử trạng thái đơn (kèm lý do nếu Nhân viên hủy). Nếu đơn đang ở trạng thái "Chờ lấy hàng", hệ thống gửi HTTP thông báo hủy vận đơn sang hệ thống vận chuyển GHTK (nếu cấu hình GHTK và mất kết nối thì rollback transaction). Sau khi commit thành công, gửi `DEL catalog:products` nếu biến thể chuyển tồn từ 0 lên dương. Khi hoàn lượt hoặc ngân sách, xóa key trang ưu đãi và key thanh ưu đãi sau commit theo UC-43. Xóa thêm `catalog:home_vouchers` khi hoàn lượt voucher hoặc ngân sách và `catalog:products` khi hoàn ngân sách.
+4. Trong cùng một transaction, hệ thống: khóa và kiểm tra lại trạng thái đơn còn được phép hủy theo vai trò, chuyển đơn sang "Đã hủy", cộng lại tồn kho các dòng hàng, hoàn lượt của voucher hoặc khuyến mãi theo hóa đơn đã áp cho đơn, hoàn số tiền giảm đã trừ vào ngân sách từng chiến dịch (UC-31, luồng 7a), và lưu lịch sử trạng thái đơn (kèm lý do nếu Nhân viên hủy). Nếu đơn đang ở trạng thái "Chờ lấy hàng", hệ thống gửi HTTP thông báo hủy vận đơn sang hệ thống vận chuyển GHTK (nếu cấu hình GHTK và mất kết nối thì rollback transaction). Sau khi commit thành công, gửi `DEL catalog:products` và xóa key trang ưu đãi nếu biến thể chuyển tồn từ 0 lên dương. Khi hoàn lượt hoặc ngân sách, xóa key trang ưu đãi và key thanh ưu đãi sau commit theo UC-43. Xóa thêm `catalog:home_vouchers` khi hoàn lượt voucher hoặc ngân sách và `catalog:products` khi hoàn ngân sách.
 5. Hệ thống báo hủy thành công. Nếu đơn đang "Chờ lấy hàng", vận đơn bị gỡ khỏi kho của Trang giả lập vận chuyển (GHTK).
 
 ## Alternative Flows
@@ -131,7 +131,7 @@ And: nếu hủy thất bại, ngân sách của A và B giữ nguyên
 ## Dependencies
 - **Upstream UC:** UC-19 Đặt hàng thanh toán COD, UC-20 Đặt hàng thanh toán chuyển khoản QR (giai đoạn 2), UC-21 Theo dõi đơn hàng, UC-23 Xác nhận đơn hàng, UC-40 Bàn giao đơn cho vận chuyển
 - **Downstream UC:** UC-37 Xem dashboard (số đơn theo trạng thái), UC-39 Xem tồn kho
-- **External Systems:** Không có
+- **External Systems:** GHTK (thông báo hủy vận đơn), Redis (xóa key sau commit)
 
 ## Notes
 - BR-GIAIDOAN1 (BR-003): khách hủy đơn khi đơn chưa xử lý; Nhân viên hủy đơn trước khi đơn vị vận chuyển nhận hàng, qua popup nhập lý do; đơn hủy tự cộng lại tồn kho. Hoàn tiền nằm ngoài hệ thống (Out of Scope).
@@ -163,3 +163,4 @@ And: nếu hủy thất bại, ngân sách của A và B giữ nguyên
 - v12 (2026-12-13): đồng bộ hủy vận đơn sang hệ thống GHTK (`shipping_mock`) qua HTTP khi hủy đơn "Chờ lấy hàng" (Issue #110).
 - v13 (2026-12-25): ghi rõ hoàn ngân sách chiến dịch khi hủy đơn, theo BR-004 (chốt 19/12/2026) và UC-31; thêm AC-15.
 - v14 (2026-12-26): bổ sung xóa cache trang và thanh ưu đãi sau commit.
+- v15 (2026-12-26): xóa thêm key trang ưu đãi khi biến thể có hàng trở lại, bổ sung GHTK và Redis vào Dependencies.

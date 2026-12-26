@@ -570,7 +570,7 @@ Size của biến thể phải thuộc loại size của danh mục sản phẩm
 | Cột | Kiểu | Khóa | Ràng buộc | Ghi chú |
 |---|---|---|---|---|
 | `product_collection_product_key` | `uuid` | PK, FK |  | → `catalog.product.product_key` |
-| `product_collection_collection_key` | `uuid` | PK, FK |  | → `catalog.collection.collection_key`. [KEY] |
+| `product_collection_collection_key` | `uuid` | PK, FK |  | → `catalog.collection.collection_key` (`ON DELETE CASCADE`). [KEY] |
 
 **Index / ràng buộc nhiều cột**
 
@@ -1103,7 +1103,7 @@ erDiagram
 ```text
 Muốn tạo bất kỳ khuyến mãi nào (PRODUCT, ORDER, CODE) phải tạo Chiến dịch trước và chọn
 một chiến dịch chưa kết thúc (campaign_status = ENABLED và now < campaign_end_date).
-Chiến dịch đã tạo không sửa tên, thời gian hay hạn mức; chỉ cho thêm khuyến mãi con mới
+Chiến dịch đã tạo không sửa tên, thời gian hay hạn mức; chỉ cho đổi thứ tự hiển thị, thêm khuyến mãi con mới
 vào chiến dịch chưa kết thúc và Ngừng chiến dịch (đồng thời tắt toàn bộ khuyến mãi con).
 ```
 

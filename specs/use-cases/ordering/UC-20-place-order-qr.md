@@ -23,7 +23,7 @@ Khách chọn phương thức "Chuyển khoản qua mã QR" trên trang thanh to
 1. Khách thực hiện bước 1–4 và luồng 2a của UC-19 để nhập tay hoặc bấm "Sử dụng thông tin hồ sơ". Khi hồ sơ chưa đầy đủ, khách có thể lưu thông tin còn thiếu ngay tại checkout để tự điền. Khách chọn phương thức "Chuyển khoản qua mã QR".
 2. Khách bấm "Xác nhận đặt hàng".
 3. Trong cùng một transaction, hệ thống gọi Service công khai của `catalog` để khóa sản phẩm cha `FOR UPDATE` dùng chung với UC-14/15 như bước 6 UC-19 (khóa theo `product_key` tăng dần, giữ từ trước kiểm tra đến commit/rollback), rồi kiểm tra trực tiếp từ DB rằng sản phẩm cha có `product_status = ACTIVE` và size có giá hợp lệ; không dùng cache storefront. Nếu dòng không còn mua được thì áp dụng E6. Sau đó, hệ thống kiểm tra lại tồn kho (`catalog.variant.variant_quantity`) qua Service công khai catalog, giá hiện tại, điều kiện và lượt còn lại của khuyến mãi được chọn; trừ tồn kho, tăng lượt đã dùng của khuyến mãi được chọn (voucher hoặc khuyến mãi theo hóa đơn), trừ đúng số tiền giảm thực tế (giảm sản phẩm và giảm cấp đơn) vào hạn mức ngân sách của từng chiến dịch liên quan qua facade `promotion` theo UC-31 bước 7, sinh mã đơn 8 ký tự Crockford Base32 không trùng, tạo đơn trạng thái "Chưa xử lý", thanh toán "Chưa thanh toán", hạn thanh toán = thời điểm đặt + 24 giờ, lưu lịch sử trạng thái đơn và xóa các dòng đã đặt khỏi giỏ.
-4. Sau khi transaction thành công, nếu lượt hoặc ngân sách thay đổi, hệ thống xóa key Redis liên quan theo UC-43. Hệ thống hiển thị ảnh mã VietQR từ `img.vietqr.io` gồm: tài khoản nhận chuyển khoản (hard-code), số tiền = tổng thanh toán, nội dung chuyển khoản = `SOBIE` + mã đơn; kèm số tài khoản, số tiền và nội dung chuyển khoản dạng chữ để khách chuyển tay, và hạn thanh toán.
+4. Sau khi transaction thành công, nếu lượt hoặc ngân sách thay đổi, hệ thống xóa key trang ưu đãi và key thanh ưu đãi theo UC-43. Xóa thêm `catalog:home_vouchers` khi đổi lượt voucher hoặc ngân sách và `catalog:products` khi đổi ngân sách. Hệ thống hiển thị ảnh mã VietQR từ `img.vietqr.io` gồm: tài khoản nhận chuyển khoản (hard-code), số tiền = tổng thanh toán, nội dung chuyển khoản = `SOBIE` + mã đơn; kèm số tài khoản, số tiền và nội dung chuyển khoản dạng chữ để khách chuyển tay, và hạn thanh toán.
 5. Khách chuyển khoản; SePay báo giao dịch qua webhook và hệ thống tự đối soát (UC-25), không cần ai bấm xác nhận.
 6. Trên cả trang sau khi đặt đơn và trang chi tiết đơn (UC-21), hệ thống theo dõi thanh toán như sau. Trang đang hiện mã QR hỏi trạng thái đơn mỗi 5 giây. Khi UC-25 ghi nhận tiền khớp, trang tự hiện "Đã thanh toán" mà khách không phải tải lại. Khi đơn đã thanh toán, đã hủy hoặc đủ 24 giờ kể từ lúc đặt, trang ẩn mã QR và ngừng tự cập nhật. Lượt tự hỏi trạng thái thanh toán QR không gia hạn phiên. Hết phiên, trang QR ngừng tự hỏi và mời khách đăng nhập lại. Webhook UC-25 vẫn ghi nhận chuyển khoản khớp và chuyển đơn sang “Đã thanh toán” không phụ thuộc vào phiên đăng nhập. Sau khi đăng nhập lại, khách mở lại đơn để xem trạng thái mới hoặc mã QR nếu đơn còn “Chưa xử lý”, “Chưa thanh toán” và chưa đủ 24 giờ từ lúc đặt.
 
@@ -161,7 +161,7 @@ Given: phiên của khách hết hạn lúc 10:30, trang đang hiện QR
 When: trang tự hỏi trạng thái lúc 10:29:55 và khách không thao tác thêm
 Then: hạn phiên vẫn là 10:30
 And: khi phiên hết hạn, trang ngừng tự hỏi và mời khách đăng nhập lại
-And: đăng nhập lại và mở đơn sau 1 giờ, khách vẫn thấy QR nếu đơn còn “Chưa xử lý” và “Chưa thanh toán”
+And: đăng nhập lại và mở đơn sau 1 giờ, khách vẫn thấy QR nếu đơn còn “Chưa xử lý”, “Chưa thanh toán” và chưa đủ 24 giờ từ lúc đặt
 
 ### AC-21: Xóa cache lỗi sau khi đặt đơn
 Given: đơn QR dùng 1 lượt voucher đã commit, Redis không có phản hồi
@@ -200,7 +200,7 @@ Các tiêu chí UC-19 AC-7 và AC-15–AC-19 về nhập và sử dụng thông 
 - Nếu ảnh QR không tải được, giữ nguyên đơn và hiện số tài khoản, số tiền, nội dung chuyển khoản dạng chữ (GD-83, đã chốt 26/12/2026).
 - Trong tối đa 1 phút chờ UC-24 tự hủy, trang ẩn mã QR và báo đơn đã quá hạn thanh toán (GD-84, đã chốt 26/12/2026).
 - Lượt tự hỏi trạng thái thanh toán QR không gia hạn phiên (GD-82, đã chốt 26/12/2026).
-- Đặt đơn làm đổi lượt hoặc ngân sách thì xóa key ưu đãi sau khi commit theo UC-43 (GD-134, đã chốt 26/12/2026).
+- Đặt đơn làm đổi lượt hoặc ngân sách thì xóa các key ưu đãi ở bước 4 sau khi commit (GD-134, đã chốt 26/12/2026).
 
 - Hết phiên, trang QR ngừng tự hỏi và mời khách đăng nhập lại. Webhook UC-25 vẫn ghi nhận chuyển khoản khớp và chuyển đơn sang “Đã thanh toán” không phụ thuộc vào phiên đăng nhập. Sau khi đăng nhập lại, khách mở lại đơn để xem trạng thái mới hoặc mã QR nếu đơn còn “Chưa xử lý”, “Chưa thanh toán” và chưa đủ 24 giờ từ lúc đặt. (GD-150, đã chốt 26/12/2026)
 
@@ -232,3 +232,4 @@ Không còn giả định chờ duyệt.
 - v20 (2026-12-25): bổ sung ngân sách chiến dịch, nguồn ảnh VietQR, tự cập nhật trạng thái, xử lý hết hạn và AC-14–AC-19.
 - v21 (2026-12-26): chốt theo dõi QR, xử lý lỗi ảnh, quá hạn và xóa cache ưu đãi sau khi đặt đơn.
 - v22 (2026-12-26): Làm rõ việc ghi nhận chuyển khoản khi hết phiên.
+- v23 (2026-12-26): liệt kê các key cần xóa sau commit và bổ sung điều kiện 24 giờ ở AC-20 (GD-150).

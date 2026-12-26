@@ -124,7 +124,7 @@ Then: cả 2 trang không có chức năng bình luận, chia sẻ, phân loại
 ### Quyết định đã chốt
 - Trang chủ và danh sách dùng chung thứ tự, chỉ lấy bài Hiển thị. Cache dữ liệu danh sách theo BR-GIAIDOAN1 (đã chốt 25/12/2026).
 - Ảnh mặc định còn thiếu theo BR-008, TT-04.
-- Chi tiết hiện ngày tạo theo giờ `Asia/Ho_Chi_Minh` và đọc DB trực tiếp để bài vừa ẩn trả 404 ngay cả khi Redis lỗi. (GD-119, đã chốt 26/12/2026)
+- Chi tiết hiện ngày tạo theo giờ `Asia/Ho_Chi_Minh` và đọc DB trực tiếp để bài vừa ẩn trả 404 ngay cả khi Redis lỗi. Trang danh sách và khối trang chủ đọc chung một cache Redis, thẻ bài không hiện ngày tạo. (GD-119, đã chốt 26/12/2026)
 
 ### Giả định [GD]
 - [GD-118] Mỗi trang có tối đa 12 thẻ gồm ảnh và tiêu đề, số trang sai hoặc dưới 1 về trang 1, vượt giới hạn về trang cuối, danh sách trống báo "Chưa có bài viết" và ẩn phân trang.
@@ -133,3 +133,4 @@ Then: cả 2 trang không có chức năng bình luận, chia sẻ, phân loại
 ## History
 - v1 (2026-12-25): Đặc tả danh sách, chi tiết và dữ liệu Góc SOBIE cho trang chủ.
 - v2 (2026-12-26): Chốt ngày tạo và cách đọc chi tiết bài trực tiếp từ PostgreSQL.
+- v3 (2026-12-26): developer xác nhận trang danh sách đọc Redis và ngày tạo chỉ hiện ở trang bài viết.

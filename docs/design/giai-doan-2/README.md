@@ -26,7 +26,7 @@ Các chỗ dưới đây theo quyết định đã chốt trong BR-008 và BR-01
 |---|---|---|
 | Bán chạy nhất | 6 sản phẩm | 5 sản phẩm |
 | Thẻ voucher | Không có mã | Có mã |
-| Đánh giá | Ảnh khách, họ tên đầy đủ | Tên che, không có ảnh khách |
+| Đánh giá | Ảnh khách, họ tên đầy đủ | 8 ký tự đầu `account_key` (GD-148), không có ảnh khách |
 | Thẻ sản phẩm | Nút tim ở khối Bán chạy | Nút tim, điểm sao, thêm nhanh ở mọi thẻ |
 
 ## Thay đổi chung
@@ -139,7 +139,7 @@ Thêm dòng số tiền được giảm. UC-29 dùng cùng kiểu popup.
 | Đăng nhập (UC-02) | Nút "Quên mật khẩu" hoạt động |
 | Giới thiệu, Chính sách, FAQ (UC-13) | Đổi trả 7 ngày, câu hỏi mới, phần liên hệ |
 | Yêu thích (UC-38) | Dùng thẻ sản phẩm mới |
-| Quản lý bộ sưu tập (UC-17) | Chọn hơn 5 bộ, đổi tên phải thay ảnh |
+| Quản lý bộ sưu tập (UC-17) | Chọn hơn 5 bộ, đổi tên giữ ảnh cũ (GD-128) |
 | Thêm và sửa bài viết (UC-45) | Form tiêu đề, ảnh đại diện, nội dung |
 
 ## Lưu ý khi làm code

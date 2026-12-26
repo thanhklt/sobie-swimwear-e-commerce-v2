@@ -51,8 +51,8 @@ Then: thấy đủ 2 dòng hàng, tạm tính, mức giảm, phí vận chuyển
 
 ### AC-3: Trạng thái cập nhật khi giao hàng
 Given: đơn đang "Đã xác nhận"
-When: Nhân viên bàn giao đơn cho vận chuyển (UC-40), sau đó Trang giả lập vận chuyển bấm "Đã giao" (UC-36)
-Then: khách mở lại chi tiết đơn lần lượt thấy trạng thái "Đang giao" rồi "Giao thành công"
+When: Nhân viên bàn giao đơn cho vận chuyển (UC-40), sau đó Trang giả lập vận chuyển lần lượt bấm "Đã nhận hàng" và "Đã giao" (UC-36)
+Then: khách mở lại chi tiết đơn sau mỗi bước lần lượt thấy trạng thái "Chờ lấy hàng", "Đang giao" rồi "Giao thành công"
 
 ### AC-4: Không xem được đơn của người khác
 Given: đơn 4HZP8W1N thuộc khách B
@@ -164,3 +164,4 @@ Không còn giả định chờ duyệt.
 - v10 (2026-12-25): bổ sung tra cứu từ footer, tự cập nhật thanh toán QR, nút đánh giá và AC-6–AC-14.
 - v11 (2026-12-26): chốt đích quay lại, theo dõi QR và viết đánh giá từ chi tiết đơn đã giao.
 - v12 (2026-12-26): Làm rõ việc ghi nhận chuyển khoản khi hết phiên.
+- v13 (2026-12-26): sửa AC-3 theo ba bước bàn giao, nhận hàng và giao hàng của UC-40, UC-36.

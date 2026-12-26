@@ -29,7 +29,7 @@ Khách bấm "Đánh giá" của một sản phẩm trong chi tiết đơn của
 - Điểm trung bình là trung bình số sao của các đánh giá đang hiển thị của sản phẩm. Số lượt là số đánh giá đang hiển thị. Đánh giá ẩn không góp vào hai số này và không có trong danh sách công khai.
 - Khi thêm, ẩn hoặc hiện lại, `review` khóa dòng sản phẩm qua `facade` của `catalog` trước khi tính lại từ các đánh giá đang hiển thị. Qua cùng `facade`, hệ thống lưu điểm vào `product_total_score_review` trong cùng transaction với đánh giá. Không còn lượt nào thì lưu 0.
 - Làm tròn điểm trung bình bằng `ROUND_HALF_UP` khi lưu. Lưu và hiện 1 chữ số thập phân. Với 5, 4, 4 sao, lưu và hiện 4,3.
-- Thẻ trên trang danh sách lấy điểm từ `catalog:products`. Sau commit, xóa `catalog:products` và key khối Đánh giá trang chủ (UC-09) khi thêm, ẩn hoặc hiện lại đánh giá. Xóa key lỗi thì thử lại tối đa 3 lần (áp dụng cho mọi key catalog, GD-145). Nếu vẫn lỗi, ghi log cảnh báo, vẫn báo thành công và không rollback. Điểm cũ có thể còn đến lần xóa thành công hoặc hết TTL. Trang chi tiết sản phẩm và trang yêu thích đọc trực tiếp từ DB.
+- Thẻ trên trang danh sách lấy điểm từ `catalog:products`. Sau commit, xóa `catalog:products`, key trang ưu đãi (UC-43) và key khối Đánh giá trang chủ (UC-09) khi thêm, ẩn hoặc hiện lại đánh giá. Xóa key lỗi thì thử lại tối đa 3 lần (áp dụng cho mọi key catalog, GD-145). Nếu vẫn lỗi, ghi log cảnh báo, vẫn báo thành công và không rollback. Điểm cũ có thể còn đến lần xóa thành công hoặc hết TTL. Trang chi tiết sản phẩm và trang yêu thích đọc trực tiếp từ DB.
 - Thẻ chỉ hiện điểm trung bình, không hiện số lượt. Không có đánh giá đang hiển thị thì để trống chỗ điểm sao, không hiện 0.
 
 ## Alternative Flows
@@ -163,7 +163,7 @@ Then: lưu 1 lượt 4 sao và điểm 4,0, trang chi tiết A vẫn trả 404 t
 - GD-105 đã được thay bởi GD-148.
 - Với mọi khách, UC-09 và UC-12 chỉ hiện 8 ký tự đầu của `account_key` người đánh giá, ví dụ “3f9a1c7e”. HTML công khai không chứa họ tên hay `account_key` đầy đủ của người đánh giá. Portal UC-47 vẫn hiện họ tên đầy đủ. Thay GD-105 và GD-67. (GD-148, đã chốt 26/12/2026)
 - Khách vẫn được đánh giá sản phẩm đã Ngừng bán. (GD-111, đã chốt 26/12/2026)
-- Xóa key khối Đánh giá trang chủ khi có đánh giá mới hoặc Nhân viên ẩn, hiện lại đánh giá. (GD-123, đã chốt 26/12/2026)
+- Xóa `catalog:products`, key trang ưu đãi và key khối Đánh giá trang chủ khi có đánh giá mới hoặc Nhân viên ẩn, hiện lại đánh giá. (GD-123, đã chốt 26/12/2026)
 - Sau commit mới xóa key. Xóa lỗi thì thử lại tối đa 3 lần, vẫn lỗi thì ghi log cảnh báo, không rollback và chờ TTL. (GD-134, đã chốt 26/12/2026)
 - Khi xóa key catalog lỗi, thử lại tối đa 3 lần cho mọi key catalog hiện có. (GD-145, đã chốt 26/12/2026)
 
@@ -173,3 +173,4 @@ Không còn giả định chờ duyệt.
 - v1 (2026-12-25): Đặc tả đánh giá sản phẩm theo BR-011 và BR-008.
 - v2 (2026-12-26): Bỏ quyền sửa, xóa và viết lại. Cập nhật cách đếm ký tự, hiện tên, lưu điểm và xóa cache.
 - v3 (2026-12-26): Cập nhật cách hiện người đánh giá công khai, chốt quy tắc thử lại khi xóa key.
+- v4 (2026-12-26): xóa thêm key trang ưu đãi vì thẻ sản phẩm ở đó cũng hiện điểm sao.

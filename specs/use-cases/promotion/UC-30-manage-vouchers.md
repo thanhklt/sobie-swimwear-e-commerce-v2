@@ -29,16 +29,16 @@ Nhân viên mở màn hình quản lý voucher để tạo hoặc ngừng một 
 
 ## Alternative Flows
 - **5a. Hủy tại popup xác nhận:** Nhân viên bấm "Hủy" → hệ thống không lưu, quay lại màn hình nhập với dữ liệu đã nhập.
-- **1a. Ngừng voucher (kết thúc trước hạn):** Nhân viên chọn một voucher chưa kết thúc và bấm "Ngừng" → voucher chuyển trạng thái tắt, hết hiệu lực ngay, khách nhập mã sẽ bị báo không hợp lệ (UC-31, E1); ngày kết thúc đã chọn khi tạo giữ nguyên; voucher không bật lại được; đơn đã tạo không thay đổi. Sau khi commit, xóa `catalog:home_vouchers`, key trang ưu đãi và key thanh ưu đãi.
+- **1a. Ngừng voucher (kết thúc trước hạn):** Nhân viên chọn một voucher chưa kết thúc và bấm "Ngừng" → voucher chuyển trạng thái tắt, hết hiệu lực ngay, khách nhập mã sẽ bị báo không hợp lệ (UC-31, E1); ngày kết thúc của chiến dịch giữ nguyên; voucher không bật lại được; đơn đã tạo không thay đổi. Sau khi commit, xóa `catalog:home_vouchers`, key trang ưu đãi và key thanh ưu đãi.
 - **1b. Xem danh sách voucher:** Nhân viên xem danh sách voucher kèm tổng lượt dùng, số lượt đã dùng và trạng thái: "Sắp diễn ra" (chưa tới ngày bắt đầu), "Đang hiệu lực", "Đã kết thúc" (đã tới ngày kết thúc hoặc đã bị ngừng). Cột "Trang chủ" hiển thị số thứ tự hoặc dấu "—".
 - **1c. Lọc theo khoảng thời gian:** Nhân viên chọn "từ ngày" và "đến ngày" → hệ thống chỉ hiển thị các voucher có thời gian hiệu lực giao với khoảng đã chọn (kể cả giao một phần).
 - **1d. Đặt hoặc gỡ thứ tự trang chủ:** Nhân viên nhập số nguyên dương rồi lưu, hoặc để trống rồi lưu để gỡ. Thao tác chỉ dành cho voucher CODE và chỉ cập nhật thứ tự và việc công khai mã ở cả ba nơi như bước 6. Sau khi commit, xóa `catalog:home_vouchers`, key trang ưu đãi và key thanh ưu đãi.
-- **7a. Hết hạn:** hết ngày kết thúc đã chọn (múi giờ `Asia/Ho_Chi_Minh`) → voucher tự hết hiệu lực tại mốc 00:00:00 của ngày kế tiếp, chuyển "Đã kết thúc", không cần Nhân viên thao tác.
-- **7b. Thay đổi lượt hoặc ngân sách:** Khi đặt hoặc hủy đơn làm đổi lượt voucher hoặc ngân sách, sau commit xóa `catalog:home_vouchers`, key trang ưu đãi và key thanh ưu đãi. Không xóa khi rollback.
+- **7a. Hết hạn:** hết ngày kết thúc của chiến dịch (múi giờ `Asia/Ho_Chi_Minh`) → voucher tự hết hiệu lực tại mốc 00:00:00 của ngày kế tiếp, chuyển "Đã kết thúc", không cần Nhân viên thao tác.
+- **7b. Thay đổi lượt hoặc ngân sách:** Khi đặt hoặc hủy đơn làm đổi lượt voucher hoặc ngân sách, sau commit xóa `catalog:home_vouchers`, key trang ưu đãi và key thanh ưu đãi. Khi đổi ngân sách, xóa thêm `catalog:products`. Không xóa khi rollback.
 
 ## Exceptions
 - **E1 [GD]. Trùng mã không phân biệt hoa thường:** mã voucher đã tồn tại (không phân biệt hoa thường) → hệ thống báo lỗi, không lưu.
-- **E2. Thiếu hoặc sai dữ liệu:** thiếu mã, phần trăm giảm không nằm trong khoảng lớn hơn 0 và nhỏ hơn 100, giá trị đơn tối thiểu âm, tổng lượt dùng ≤ 0, thứ tự trang chủ đã nhập không phải số nguyên dương, hoặc ngày kết thúc không sau ngày bắt đầu → hệ thống báo lỗi theo từng trường, không hiển thị popup xác nhận, không lưu.
+- **E2. Thiếu hoặc sai dữ liệu:** thiếu mã, phần trăm giảm không nằm trong khoảng lớn hơn 0 và nhỏ hơn 100, giá trị đơn tối thiểu âm, tổng lượt dùng ≤ 0, hoặc thứ tự trang chủ đã nhập không phải số nguyên dương → hệ thống báo lỗi theo từng trường, không hiển thị popup xác nhận, không lưu.
 
 ## Postconditions
 - Voucher được lưu sau khi Nhân viên xác nhận và dùng được cho các đơn tạo trong thời gian hiệu lực, khi còn lượt, đủ ngân sách và đạt giá trị đơn tối thiểu.
@@ -71,7 +71,7 @@ And: không có voucher mới được tạo
 
 ### AC-5: Dữ liệu không hợp lệ
 Given: Nhân viên ở màn hình tạo voucher
-When: Nhân viên lưu với tổng lượt dùng = 0, phần trăm giảm 0%, giá trị đơn tối thiểu âm, hoặc ngày kết thúc trước ngày bắt đầu
+When: Nhân viên lưu với tổng lượt dùng = 0, phần trăm giảm 0% hoặc giá trị đơn tối thiểu âm
 Then: hệ thống báo lỗi tại trường tương ứng
 And: không hiển thị popup xác nhận và không lưu
 
@@ -86,7 +86,7 @@ Given: voucher "SUMMER10" đang hiệu lực, đơn D đã được tạo với 
 When: Nhân viên ngừng voucher, sau đó khách nhập "SUMMER10" khi đặt hàng
 Then: hệ thống báo voucher không hợp lệ
 And: số tiền giảm của đơn D giữ nguyên
-And: voucher "SUMMER10" hiển thị "Đã kết thúc", ngày kết thúc vẫn là ngày đã chọn khi tạo
+And: voucher "SUMMER10" hiển thị "Đã kết thúc", ngày kết thúc vẫn là ngày của chiến dịch
 And: voucher "SUMMER10" không có thao tác bật lại
 
 ### AC-8: Một khách dùng nhiều lần
@@ -108,7 +108,7 @@ Then: "P1" hiển thị "Sắp diễn ra", "Q1" hiển thị "Đang hiệu lực
 And: hệ thống báo "P1" chưa đến thời gian hiệu lực (UC-31 E2)
 
 ### AC-11: Hết hiệu lực đúng mốc hết ngày kết thúc
-Given: voucher "SUMMER10" có ngày kết thúc 20/11/2026 theo lịch `Asia/Ho_Chi_Minh` (mốc hết hiệu lực = 00:00:00 ngày 21/11/2026 `Asia/Ho_Chi_Minh`, lưu UTC)
+Given: voucher "SUMMER10" thuộc chiến dịch có ngày kết thúc 20/11/2026 theo lịch `Asia/Ho_Chi_Minh` (mốc hết hiệu lực = 00:00:00 ngày 21/11/2026 `Asia/Ho_Chi_Minh`, lưu UTC)
 When: tại thời điểm ngay trước mốc (23:59:59 ngày 20/11/2026 `Asia/Ho_Chi_Minh`), khách nhập "SUMMER10" với đơn đủ điều kiện
 Then: voucher vẫn "Đang hiệu lực" và được xét trong UC-31
 When: tại đúng mốc 00:00:00 ngày 21/11/2026 `Asia/Ho_Chi_Minh`, khách nhập "SUMMER10"
@@ -179,11 +179,11 @@ Then: không xóa key nào cho giao dịch này
 - Thứ tự trang chủ quyết định mã công khai. Trang chủ và thanh ưu đãi cùng lấy tối đa 3 mã đầu đủ điều kiện. Trang ưu đãi hiện mọi mã đủ điều kiện, kể cả mã sắp diễn ra (đã chốt 25/12/2026).
 - Popup ghi số tiền giảm bằng giá trị đơn tối thiểu nhân với phần trăm giảm, làm tròn `ROUND_HALF_UP` về số nguyên VND như UC-31. Nếu đơn tối thiểu là 0đ, lấy ví dụ đơn 500.000đ. Không làm công cụ tính thử riêng cho Nhân viên (đã chốt 25/12/2026).
 - Giảm theo phần trăm; không có mức giảm tối đa; tiền làm tròn `ROUND_HALF_UP` về số nguyên VND (đã chốt 15/11/2026, theo ERD).
-- Voucher (loại CODE) có: mã duy nhất, phần trăm giảm, giá trị đơn tối thiểu, tổng lượt dùng (số lượng được áp dụng), số lượt đã dùng, ngày bắt đầu, ngày kết thúc, trạng thái (theo ERD).
+- Voucher (loại CODE) có: mã duy nhất, phần trăm giảm, giá trị đơn tối thiểu, tổng lượt dùng (số lượng được áp dụng), số lượt đã dùng, trạng thái, thời gian kế thừa từ chiến dịch (theo ERD).
 - Voucher chỉ giới hạn tổng lượt dùng; không giới hạn số lần mỗi khách (đã chốt 15/11/2026).
 - Khi tạo voucher, mã, phần trăm, giá trị đơn tối thiểu, tổng lượt dùng và thời gian được cố định. Nhân viên có thể ngừng voucher hoặc thay đổi riêng thứ tự hiển thị trang chủ (C-Q1, 03/12/2026).
-- Hết hiệu lực theo 2 cách: hết ngày kết thúc đã chọn, hoặc Nhân viên ngừng trước hạn; ngừng trước hạn chỉ đổi trạng thái sang tắt, ngày kết thúc giữ nguyên (đã chốt 20/11/2026, data model v2, Q25, Q28).
-- Nhân viên chọn ngày bắt đầu / ngày kết thúc theo lịch `Asia/Ho_Chi_Minh`. Ngày bắt đầu có hiệu lực từ 00:00:00 ngày đó; ngày kết thúc áp dụng đến hết ngày đã chọn — hết hiệu lực tại 00:00:00 của ngày kế tiếp (`Asia/Ho_Chi_Minh`). Hệ thống lưu các mốc dạng `timestamptz` UTC; điều kiện hiệu lực: `start <= now < end` (đã chốt 24/11/2026).
+- Hết hiệu lực theo 2 cách: hết ngày kết thúc của chiến dịch, hoặc Nhân viên ngừng trước hạn; ngừng trước hạn chỉ đổi trạng thái sang tắt, ngày kết thúc giữ nguyên (đã chốt 20/11/2026, data model v2, Q25, Q28).
+- Voucher không có ngày riêng, kế thừa thời gian của chiến dịch (19/12/2026). Ngày bắt đầu / ngày kết thúc của chiến dịch chọn theo lịch `Asia/Ho_Chi_Minh`. Ngày bắt đầu có hiệu lực từ 00:00:00 ngày đó; ngày kết thúc áp dụng đến hết ngày đã chọn — hết hiệu lực tại 00:00:00 của ngày kế tiếp (`Asia/Ho_Chi_Minh`). Hệ thống lưu các mốc dạng `timestamptz` UTC; điều kiện hiệu lực: `start <= now < end` (đã chốt 24/11/2026).
 - Voucher đã ngừng không bật lại được; muốn áp lại thì tạo voucher mới (đã chốt 20/11/2026, data model v2, Q22).
 - Trạng thái hiển thị: Sắp diễn ra, Đang hiệu lực, Đã kết thúc — tính từ trạng thái bật / tắt và ngày bắt đầu / kết thúc, không lưu riêng (đã chốt 20/11/2026, data model v2, Q23c, Q27).
 - Khi tạo voucher, hệ thống hiển thị popup xác nhận; chỉ lưu khi Nhân viên bấm xác nhận (đã chốt 15/11/2026).
@@ -211,3 +211,4 @@ Then: không xóa key nào cho giao dịch này
 - v12 (2026-12-19): gắn voucher CODE vào Chiến dịch (`CD-<4 số>`), kế thừa 100% thời gian và kiểm soát thêm hạn mức ngân sách VND của chiến dịch.
 - v13 (2026-12-25): thêm tiền giảm trên popup, phạm vi công khai mã, giới hạn 3 mã ở UC-09 và xóa cache theo lượt và ngân sách.
 - v14 (2026-12-26): đồng bộ hiển thị ưu đãi và xóa cache sau commit, chốt quy tắc thử lại.
+- v15 (2026-12-26): bỏ lỗi nhập ngày ở luồng lỗi và AC, ghi rõ thời gian lấy từ chiến dịch theo bước 2.

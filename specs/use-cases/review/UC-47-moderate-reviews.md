@@ -27,7 +27,7 @@ Nhân viên mở trang quản lý đánh giá trong portal.
 - Điểm trung bình là trung bình số sao của các đánh giá đang hiển thị của sản phẩm. Số lượt là số đánh giá đang hiển thị. Đánh giá ẩn không góp vào hai số này và không có trong danh sách công khai.
 - Khi thêm, ẩn hoặc hiện lại, `review` khóa dòng sản phẩm qua `facade` của `catalog` trước khi tính lại từ các đánh giá đang hiển thị. Qua cùng `facade`, hệ thống lưu điểm vào `product_total_score_review` trong cùng transaction với đánh giá. Không còn lượt nào thì lưu 0.
 - Làm tròn điểm trung bình bằng `ROUND_HALF_UP` khi lưu. Lưu và hiện 1 chữ số thập phân. Với 5, 4, 4 sao, lưu và hiện 4,3.
-- Thẻ trên trang danh sách lấy điểm từ `catalog:products`. Sau commit, xóa `catalog:products` và key khối Đánh giá trang chủ (UC-09) khi thêm, ẩn hoặc hiện lại đánh giá. Xóa key lỗi thì thử lại tối đa 3 lần (áp dụng cho mọi key catalog, GD-145). Nếu vẫn lỗi, ghi log cảnh báo, vẫn báo thành công và không rollback. Điểm cũ có thể còn đến lần xóa thành công hoặc hết TTL. Trang chi tiết sản phẩm và trang yêu thích đọc trực tiếp từ DB.
+- Thẻ trên trang danh sách lấy điểm từ `catalog:products`. Sau commit, xóa `catalog:products`, key trang ưu đãi (UC-43) và key khối Đánh giá trang chủ (UC-09) khi thêm, ẩn hoặc hiện lại đánh giá. Xóa key lỗi thì thử lại tối đa 3 lần (áp dụng cho mọi key catalog, GD-145). Nếu vẫn lỗi, ghi log cảnh báo, vẫn báo thành công và không rollback. Điểm cũ có thể còn đến lần xóa thành công hoặc hết TTL. Trang chi tiết sản phẩm và trang yêu thích đọc trực tiếp từ DB.
 - Thẻ chỉ hiện điểm trung bình, không hiện số lượt. Không có đánh giá đang hiển thị thì để trống chỗ điểm sao, không hiện 0.
 
 ## Alternative Flows
@@ -65,7 +65,7 @@ Then: lần đầu chỉ còn 2 lượt 4 sao, điểm 4,0. Lần sau có đủ 
 ### AC-4: Ẩn lượt cuối
 Given: B có 1 lượt 2 sao
 When: Nhân viên ẩn lượt này thành công
-Then: lưu 0, gửi DEL catalog:products và xóa key khối Đánh giá trang chủ sau commit, UC-12 còn 0 lượt và thẻ sau khi làm mới không hiện điểm
+Then: lưu 0, sau commit gửi DEL catalog:products, xóa key trang ưu đãi và key khối Đánh giá trang chủ, UC-12 còn 0 lượt và thẻ sau khi làm mới không hiện điểm
 
 ### AC-5: Lặp thao tác
 Given: A có 1 lượt 3 sao
@@ -129,7 +129,7 @@ Then: khung phụ chỉ hiện 1 lượt 5 sao Ẩn của A gửi ngày 25/12/20
 - Chỉ tính đánh giá đang hiển thị. Ghi điểm qua `facade` của `catalog` trong cùng transaction với đánh giá (đã chốt 25/12/2026).
 - Làm tròn điểm trung bình bằng `ROUND_HALF_UP` khi lưu. Lưu và hiện 1 chữ số thập phân. (GD-101, đã chốt 26/12/2026)
 - Khung chính liệt kê sản phẩm, khung phụ hiện đánh giá của sản phẩm đang chọn, mới nhất trước, 10 dòng mỗi trang. Lọc theo số sao, trạng thái, sản phẩm và ngày gửi. (GD-106, đã chốt 26/12/2026)
-- Xóa key khối Đánh giá trang chủ khi có đánh giá mới hoặc Nhân viên ẩn, hiện lại đánh giá. (GD-123, đã chốt 26/12/2026)
+- Xóa `catalog:products`, key trang ưu đãi và key khối Đánh giá trang chủ khi có đánh giá mới hoặc Nhân viên ẩn, hiện lại đánh giá. (GD-123, đã chốt 26/12/2026)
 - Sau commit mới xóa key. Xóa lỗi thì thử lại tối đa 3 lần, vẫn lỗi thì ghi log cảnh báo, không rollback và chờ TTL. (GD-134, đã chốt 26/12/2026)
 - Khi xóa key catalog lỗi, thử lại tối đa 3 lần cho mọi key catalog hiện có. (GD-145, đã chốt 26/12/2026)
 
@@ -139,3 +139,4 @@ Không còn giả định chờ duyệt.
 - v1 (2026-12-25): Đặc tả quản lý đánh giá theo BR-011 và BR-008.
 - v2 (2026-12-26): Chia trang thành hai khung, thêm bộ lọc, cập nhật phân trang, điểm và xóa cache.
 - v3 (2026-12-26): Chốt quy tắc thử lại khi xóa key.
+- v4 (2026-12-26): xóa thêm key trang ưu đãi vì thẻ sản phẩm ở đó cũng hiện điểm sao.

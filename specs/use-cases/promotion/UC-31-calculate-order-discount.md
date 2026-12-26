@@ -23,13 +23,13 @@ Khách hàng mở bước đặt hàng, nhập hoặc bỏ mã voucher, hoặc x
 4. Nếu khách đã nhập mã voucher, hệ thống kiểm tra voucher (UC-30): tồn tại, đang hiệu lực (cả voucher và chiến dịch), còn lượt, chiến dịch còn đủ hạn mức ngân sách VND, tạm tính ≥ giá trị đơn tối thiểu; mức giảm = tạm tính × phần trăm giảm, làm tròn `ROUND_HALF_UP`.
 5. Hệ thống chọn **một** trong hai: khuyến mãi theo hóa đơn hoặc voucher, cái nào giảm nhiều hơn cho khách. Mỗi đơn áp tối đa một khuyến mãi loại này.
 6. Hệ thống hiển thị: tạm tính (đã gồm khuyến mãi theo sản phẩm), mức giảm được chọn và nguồn của nó, phí vận chuyển cố định, tổng thanh toán. Thông báo dưới ô voucher dùng mẫu câu ở mục **Mẫu câu thông báo ưu đãi**.
-7. Khi khách xác nhận đặt hàng, hệ thống tính lại toàn bộ bước 1–5; khuyến mãi cấp đơn được chọn tăng số lượng đã dùng thêm 1, đồng thời mỗi chiến dịch có khuyến mãi được áp trên đơn (cả giảm sản phẩm + giảm hóa đơn/voucher) tăng `campaign_used_amount` thêm đúng số tiền giảm thực tế (VND), trong cùng transaction với việc tạo đơn. Sau commit, nếu lượt hoặc ngân sách thay đổi, xóa key trang ưu đãi và key thanh ưu đãi theo UC-43.
+7. Khi khách xác nhận đặt hàng, hệ thống tính lại toàn bộ bước 1–5; khuyến mãi cấp đơn được chọn tăng số lượng đã dùng thêm 1, đồng thời mỗi chiến dịch có khuyến mãi được áp trên đơn (cả giảm sản phẩm + giảm hóa đơn/voucher) tăng `campaign_used_amount` thêm đúng số tiền giảm thực tế (VND), trong cùng transaction với việc tạo đơn. Sau commit, nếu lượt hoặc ngân sách thay đổi, xóa key trang ưu đãi và key thanh ưu đãi theo UC-43. Xóa thêm `catalog:home_vouchers` khi đổi lượt voucher hoặc ngân sách và `catalog:products` khi đổi ngân sách.
 
 ## Alternative Flows
 - **3a. Không có khuyến mãi theo hóa đơn đủ điều kiện và không nhập voucher:** mức giảm = 0.
 - **5a. Voucher hợp lệ nhưng khuyến mãi theo hóa đơn có lợi hơn:** hệ thống chọn khuyến mãi theo hóa đơn, thông báo cho khách lý do voucher không được áp; voucher không bị trừ lượt.
 - **5b. Hai mức giảm bằng nhau:** ưu tiên voucher (đã chốt 15/11/2026).
-- **7a. Đơn bị hủy (khách hủy, Nhân viên hủy hoặc hệ thống tự hủy):** lượt voucher / lượt khuyến mãi theo hóa đơn đã trừ VÀ số tiền giảm VND đã trừ vào hạn mức ngân sách của từng chiến dịch liên quan đều được hoàn lại. Sau commit, nếu lượt hoặc ngân sách thay đổi, xóa key trang ưu đãi và key thanh ưu đãi theo UC-43.
+- **7a. Đơn bị hủy (khách hủy, Nhân viên hủy hoặc hệ thống tự hủy):** lượt voucher / lượt khuyến mãi theo hóa đơn đã trừ VÀ số tiền giảm VND đã trừ vào hạn mức ngân sách của từng chiến dịch liên quan đều được hoàn lại. Sau commit, nếu lượt hoặc ngân sách thay đổi, xóa key trang ưu đãi và key thanh ưu đãi theo UC-43. Xóa thêm `catalog:home_vouchers` khi đổi lượt voucher hoặc ngân sách và `catalog:products` khi đổi ngân sách.
 
 ## Exceptions
 - **E1. Voucher không tồn tại hoặc đã ngừng:** hệ thống báo "Voucher không hợp lệ", tính tiếp như chưa nhập voucher.
@@ -132,7 +132,7 @@ And: khi không nhập mã, hiện “Đang áp dụng ưu đãi đơn hàng: Gi
 ## Dependencies
 - **Upstream UC:** UC-18, UC-28, UC-29, UC-30, [UC-43](UC-43-view-offers-page.md) (nguồn mã khách sao chép)
 - **Downstream UC:** UC-19, UC-22, UC-23, UC-37; UC-20 và UC-24 (giai đoạn 2)
-- **External Systems:** không có
+- **External Systems:** Redis (xóa key ưu đãi sau commit)
 
 ## Notes
 - Khách vãng lai có thể xem trước mức giảm và nhập voucher trong ngăn giỏ. Khách đăng nhập hoặc tạo tài khoản khi chuyển sang checkout để đặt hàng.
@@ -181,3 +181,4 @@ And: khi không nhập mã, hiện “Đang áp dụng ưu đãi đơn hàng: Gi
 - v11 (2026-12-25): bỏ công cụ tính thử riêng, phân biệt mã chưa có hiệu lực và mã hết hạn, thêm ca nhập mã từ UC-43.
 - v12 (2026-12-26): bổ sung xóa cache trang và thanh ưu đãi sau commit.
 - v13 (2026-12-26): Giữ cụm “cho đơn từ 0đ” trong thông báo áp dụng ưu đãi.
+- v14 (2026-12-26): ghi đủ các key cần xóa khi đổi lượt hoặc ngân sách, bổ sung Redis vào Dependencies.

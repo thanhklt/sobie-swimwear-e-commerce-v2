@@ -23,20 +23,20 @@ Nhân viên mở màn hình quản lý khuyến mãi theo giá trị hóa đơn 
 4. Hệ thống hiển thị popup xác nhận tóm tắt khuyến mãi: chiến dịch, thời gian chiến dịch, giá trị đơn tối thiểu, phần trăm giảm, số lượng được áp dụng, kèm lưu ý "Khuyến mãi đã tạo không thể sửa, chỉ có thể ngừng". Popup ghi số tiền giảm bằng giá trị đơn tối thiểu nhân với phần trăm giảm, làm tròn `ROUND_HALF_UP` về số nguyên VND như UC-31. Nếu đơn tối thiểu là 0đ, lấy ví dụ đơn 500.000đ.
 5. Nhân viên bấm "Xác nhận".
 6. Hệ thống lưu khuyến mãi với loại ORDER gắn vào chiến dịch đã chọn, số lượng đã dùng = 0, rồi commit.
-   - Khi khuyến mãi và chiến dịch đang bật, đang hiệu lực, còn lượt và còn ngân sách, thanh ưu đãi (UC-09) và trang ưu đãi (UC-43) đều hiện khuyến mãi với nhãn "Tự động áp dụng". UC-43 còn hiện riêng nhóm sắp diễn ra. Hết lượt, hết hạn hoặc hết ngân sách thì ẩn trên thanh, UC-43 vẫn hiện mờ với nhãn "Đã hết". Ngừng ưu đãi hoặc chiến dịch thì ẩn ở cả hai nơi.
-   - Đọc thanh và trang ưu đãi qua Redis theo UC-43. Sau commit tạo hoặc ngừng ORDER hay thay đổi lượt hoặc ngân sách, xóa key trang ưu đãi và key thanh ưu đãi.
+   - Khi khuyến mãi và chiến dịch đang bật, đang hiệu lực, còn lượt và còn ngân sách, thanh ưu đãi (UC-09) và trang ưu đãi (UC-43) đều hiện khuyến mãi với nhãn "Tự động áp dụng". UC-43 còn hiện cả ưu đãi sắp diễn ra, xếp theo thứ tự chiến dịch Nhân viên đặt. Hết lượt, hết hạn hoặc hết ngân sách thì ẩn trên thanh, UC-43 vẫn hiện mờ với nhãn "Đã hết". Ngừng ưu đãi hoặc chiến dịch thì ẩn ở cả hai nơi.
+   - Đọc thanh và trang ưu đãi qua Redis theo UC-43. Sau commit tạo hoặc ngừng ORDER hay thay đổi lượt hoặc ngân sách, xóa key trang ưu đãi và key thanh ưu đãi. Khi đổi ngân sách, xóa thêm `catalog:products` và `catalog:home_vouchers`.
 7. Trong thời gian hiệu lực của chiến dịch, khi chiến dịch còn đủ hạn mức ngân sách VND và số lượng đã dùng còn nhỏ hơn số lượng được áp dụng, khuyến mãi được xét khi tính mức giảm cho đơn (UC-31). Mỗi đơn được tạo với khuyến mãi này làm số lượng đã dùng tăng 1 và trừ tiền giảm vào hạn mức chiến dịch.
 
 ## Alternative Flows
 - **5a. Hủy tại popup xác nhận:** Nhân viên bấm "Hủy" → hệ thống không lưu, quay lại màn hình nhập với dữ liệu đã nhập.
-- **1a. Ngừng khuyến mãi (kết thúc trước hạn):** Nhân viên chọn một khuyến mãi chưa kết thúc và bấm "Ngừng" → khuyến mãi chuyển trạng thái tắt, hết hiệu lực ngay, không còn được xét trong UC-31 cho các đơn sau; ngày kết thúc đã chọn khi tạo giữ nguyên; khuyến mãi không bật lại được; đơn đã tạo không thay đổi.
+- **1a. Ngừng khuyến mãi (kết thúc trước hạn):** Nhân viên chọn một khuyến mãi chưa kết thúc và bấm "Ngừng" → khuyến mãi chuyển trạng thái tắt, hết hiệu lực ngay, không còn được xét trong UC-31 cho các đơn sau; ngày kết thúc của chiến dịch giữ nguyên; khuyến mãi không bật lại được; đơn đã tạo không thay đổi.
 - **1b. Xem danh sách khuyến mãi:** Nhân viên xem danh sách khuyến mãi theo hóa đơn kèm số lượng được áp dụng, số lượng đã dùng và trạng thái: "Sắp diễn ra" (chưa tới ngày bắt đầu), "Đang hiệu lực", "Đã kết thúc" (đã tới ngày kết thúc hoặc đã bị ngừng). Danh sách không có thao tác sửa.
 - **1c. Lọc theo khoảng thời gian:** Nhân viên chọn "từ ngày" và "đến ngày" → hệ thống chỉ hiển thị các khuyến mãi có thời gian hiệu lực giao với khoảng đã chọn (kể cả giao một phần).
 - **7a. Hết lượt:** số lượng đã dùng bằng số lượng được áp dụng → khuyến mãi không còn được xét trong UC-31 dù còn trong thời gian hiệu lực.
-- **7b. Hết hạn:** hết ngày kết thúc đã chọn (múi giờ `Asia/Ho_Chi_Minh`) → khuyến mãi tự hết hiệu lực tại mốc 00:00:00 của ngày kế tiếp, chuyển "Đã kết thúc", không cần Nhân viên thao tác.
+- **7b. Hết hạn:** hết ngày kết thúc của chiến dịch (múi giờ `Asia/Ho_Chi_Minh`) → khuyến mãi tự hết hiệu lực tại mốc 00:00:00 của ngày kế tiếp, chuyển "Đã kết thúc", không cần Nhân viên thao tác.
 
 ## Exceptions
-- **E1. Thiếu hoặc sai dữ liệu:** thiếu trường bắt buộc, giá trị đơn tối thiểu âm, phần trăm giảm không nằm trong khoảng lớn hơn 0 và nhỏ hơn 100, số lượng được áp dụng nhỏ hơn 1, hoặc ngày kết thúc không sau ngày bắt đầu → hệ thống báo lỗi theo từng trường, không hiển thị popup xác nhận, không lưu.
+- **E1. Thiếu hoặc sai dữ liệu:** thiếu trường bắt buộc, giá trị đơn tối thiểu âm, phần trăm giảm không nằm trong khoảng lớn hơn 0 và nhỏ hơn 100, hoặc số lượng được áp dụng nhỏ hơn 1 → hệ thống báo lỗi theo từng trường, không hiển thị popup xác nhận, không lưu.
 
 ## Postconditions
 - Khuyến mãi được lưu sau khi Nhân viên xác nhận và được xét cho các đơn tạo trong thời gian hiệu lực, khi còn lượt và đủ ngân sách.
@@ -64,7 +64,7 @@ Then: không có khuyến mãi nào được tạo
 
 ### AC-4: Dữ liệu không hợp lệ
 Given: Nhân viên ở màn hình tạo khuyến mãi
-When: Nhân viên lưu với giá trị đơn tối thiểu âm, phần trăm giảm 0%, số lượng được áp dụng 0, hoặc ngày kết thúc trước ngày bắt đầu
+When: Nhân viên lưu với giá trị đơn tối thiểu âm, phần trăm giảm 0% hoặc số lượng được áp dụng 0
 Then: hệ thống báo lỗi tại trường tương ứng
 And: không hiển thị popup xác nhận và không có khuyến mãi nào được tạo
 
@@ -79,7 +79,7 @@ Given: khuyến mãi X đang hiệu lực, đơn D đã được tạo với khu
 When: Nhân viên ngừng khuyến mãi X
 Then: đơn tạo sau đó không được xét khuyến mãi X
 And: số tiền giảm của đơn D giữ nguyên
-And: khuyến mãi X hiển thị "Đã kết thúc", ngày kết thúc vẫn là ngày đã chọn khi tạo
+And: khuyến mãi X hiển thị "Đã kết thúc", ngày kết thúc vẫn là ngày của chiến dịch
 And: khuyến mãi X không có thao tác bật lại
 
 ### AC-7: Hết lượt áp dụng
@@ -105,7 +105,7 @@ Then: P hiển thị "Sắp diễn ra", Q hiển thị "Đang hiệu lực", R v
 And: đơn đặt hôm nay không được xét P, R, S
 
 ### AC-11: Hết hiệu lực đúng mốc hết ngày kết thúc
-Given: khuyến mãi X có ngày kết thúc 20/11/2026 theo lịch `Asia/Ho_Chi_Minh` (mốc hết hiệu lực = 00:00:00 ngày 21/11/2026 `Asia/Ho_Chi_Minh`, lưu UTC)
+Given: khuyến mãi X thuộc chiến dịch có ngày kết thúc 20/11/2026 theo lịch `Asia/Ho_Chi_Minh` (mốc hết hiệu lực = 00:00:00 ngày 21/11/2026 `Asia/Ho_Chi_Minh`, lưu UTC)
 When: tại thời điểm ngay trước mốc (23:59:59 ngày 20/11/2026 `Asia/Ho_Chi_Minh`), hệ thống tính mức giảm cho đơn đủ điều kiện của X
 Then: X vẫn "Đang hiệu lực" và được xét trong UC-31
 When: tại đúng mốc 00:00:00 ngày 21/11/2026 `Asia/Ho_Chi_Minh`
@@ -150,11 +150,11 @@ Then: thanh ẩn KM-0001, trang ưu đãi vẫn hiện mờ KM-0001 với nhãn 
 - Trang ưu đãi dùng Redis cache-aside, xóa key sau commit (GD-134, đã chốt 26/12/2026).
 - Popup ghi số tiền giảm bằng giá trị đơn tối thiểu nhân với phần trăm giảm, làm tròn `ROUND_HALF_UP` về số nguyên VND như UC-31. Nếu đơn tối thiểu là 0đ, lấy ví dụ đơn 500.000đ. Không làm công cụ tính thử riêng cho Nhân viên (đã chốt 25/12/2026).
 - Giảm theo phần trăm; không có mức giảm tối đa; tiền làm tròn `ROUND_HALF_UP` về số nguyên VND (đã chốt 15/11/2026, theo ERD).
-- Khuyến mãi theo hóa đơn có: loại (ORDER), phần trăm giảm, giá trị đơn tối thiểu, số lượng được áp dụng, số lượng đã dùng, ngày bắt đầu, ngày kết thúc, trạng thái (theo ERD).
+- Khuyến mãi theo hóa đơn có: loại (ORDER), phần trăm giảm, giá trị đơn tối thiểu, số lượng được áp dụng, số lượng đã dùng, trạng thái, thời gian kế thừa từ chiến dịch (theo ERD).
 - Số lượng được áp dụng là số lượt tối đa; mỗi đơn được áp tính 1 lượt; hết lượt thì không còn được xét (đã chốt 15/11/2026).
 - Khuyến mãi đã tạo thì không được sửa; chỉ có thể ngừng để các đơn sau không được áp nữa; đơn đã tạo không đổi (đã chốt 15/11/2026).
-- Hết hiệu lực theo 2 cách: hết ngày kết thúc đã chọn, hoặc Nhân viên ngừng trước hạn; ngừng trước hạn chỉ đổi trạng thái sang tắt, ngày kết thúc giữ nguyên (đã chốt 20/11/2026, data model v2, Q25, Q28).
-- Nhân viên chọn ngày bắt đầu / ngày kết thúc theo lịch `Asia/Ho_Chi_Minh`. Ngày bắt đầu có hiệu lực từ 00:00:00 ngày đó; ngày kết thúc áp dụng đến hết ngày đã chọn — hết hiệu lực tại 00:00:00 của ngày kế tiếp (`Asia/Ho_Chi_Minh`). Hệ thống lưu các mốc dạng `timestamptz` UTC; điều kiện hiệu lực: `start <= now < end` (đã chốt 24/11/2026).
+- Hết hiệu lực theo 2 cách: hết ngày kết thúc của chiến dịch, hoặc Nhân viên ngừng trước hạn; ngừng trước hạn chỉ đổi trạng thái sang tắt, ngày kết thúc giữ nguyên (đã chốt 20/11/2026, data model v2, Q25, Q28).
+- Khuyến mãi không có ngày riêng, kế thừa thời gian của chiến dịch (19/12/2026). Ngày bắt đầu / ngày kết thúc của chiến dịch chọn theo lịch `Asia/Ho_Chi_Minh`. Ngày bắt đầu có hiệu lực từ 00:00:00 ngày đó; ngày kết thúc áp dụng đến hết ngày đã chọn — hết hiệu lực tại 00:00:00 của ngày kế tiếp (`Asia/Ho_Chi_Minh`). Hệ thống lưu các mốc dạng `timestamptz` UTC; điều kiện hiệu lực: `start <= now < end` (đã chốt 24/11/2026).
 - Khuyến mãi đã ngừng không bật lại được; muốn áp lại thì tạo khuyến mãi mới (đã chốt 20/11/2026, data model v2, Q22).
 - Trạng thái hiển thị: Sắp diễn ra, Đang hiệu lực, Đã kết thúc — tính từ trạng thái bật / tắt và ngày bắt đầu / kết thúc, không lưu riêng (đã chốt 20/11/2026, data model v2, Q23c, Q27).
 - Khi tạo khuyến mãi, hệ thống hiển thị popup xác nhận; chỉ lưu khi Nhân viên bấm xác nhận (đã chốt 15/11/2026).
@@ -179,3 +179,4 @@ Then: thanh ẩn KM-0001, trang ưu đãi vẫn hiện mờ KM-0001 với nhãn 
 - v11 (2026-12-19): gắn khuyến mãi ORDER vào Chiến dịch (`CD-<4 số>`), kế thừa 100% thời gian và kiểm soát thêm hạn mức ngân sách VND của chiến dịch.
 - v12 (2026-12-25): thêm tiền giảm trên popup và quy tắc hiển thị ORDER trên thanh và trang ưu đãi.
 - v13 (2026-12-26): đồng bộ hiển thị ưu đãi và xóa cache sau commit.
+- v14 (2026-12-26): bỏ lỗi nhập ngày ở luồng lỗi và AC, ghi rõ thời gian lấy từ chiến dịch theo bước 2.

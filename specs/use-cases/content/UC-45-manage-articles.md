@@ -38,7 +38,7 @@ Nhân viên mở mục quản lý bài viết Góc SOBIE tại portal.
 - **E3. Lỗi ảnh:** Chỉ cần một tệp sai định dạng, vượt 5 MB hoặc tải lên R2 thất bại, từ chối cả lần lưu. Báo lỗi, giữ dữ liệu đã nhập và bài hiện có. Dọn ảnh theo 7a.
 - **E4. Danh sách thay đổi [GD-117]:** Nếu danh sách gửi lên không còn khớp do bài được thêm hoặc xóa, từ chối toàn bộ thứ tự mới và yêu cầu tải lại.
 - **E5. Lỗi ghi DB:** Khi rollback, giữ nguyên dữ liệu cũ, không xóa cache và áp dụng 7a. Nếu chưa rõ kết quả commit, giữ ảnh và ghi log theo UC-14 E11.
-- **E6. Redis lỗi sau commit:** Ghi log cảnh báo và vẫn báo thành công. Danh sách và trang chủ có thể còn dữ liệu cũ tới lần xóa cache thành công tiếp theo hoặc hết TTL còn lại.
+- **E6. Redis lỗi sau commit:** Thử lại tối đa 3 lần (GD-134). Nếu vẫn lỗi, ghi log cảnh báo và vẫn báo thành công. Danh sách và trang chủ có thể còn dữ liệu cũ tới lần xóa cache thành công tiếp theo hoặc hết TTL còn lại.
 
 ## Postconditions
 - Thao tác thành công lưu trọn vẹn thay đổi. UC-44 chỉ cho khách mở chi tiết bài Hiển thị.
@@ -170,7 +170,7 @@ Then: cả 6 lần đều chỉ xóa cache danh sách sau khi transaction tươn
 ### AC-25: Redis lỗi
 Given: danh sách còn TTL 120 giây
 When: DB đã commit thao tác ẩn 1 bài nhưng xóa cache bị timeout
-Then: portal báo thành công và ghi log cảnh báo, chi tiết trả 404 ngay, bản cache cũ tồn tại tối đa 120 giây nếu không được xóa sớm hơn
+Then: hệ thống thử lại 3 lần, vẫn lỗi thì ghi log cảnh báo, portal báo thành công, chi tiết trả 404 ngay, bản cache cũ tồn tại tối đa 120 giây nếu không được xóa sớm hơn
 
 ### AC-26: Không cache portal
 Given: Redis có 1 danh sách công khai cũ
@@ -208,3 +208,4 @@ Then: cả 3 trang không có hẹn giờ đăng, bình luận, chia sẻ, phân
 - v1 (2026-12-25): Đặc tả quản lý bài viết Góc SOBIE tại portal.
 - v2 (2026-12-26): Chốt giới hạn tiêu đề, ảnh ngoài, gỡ ảnh đại diện, địa chỉ bài và thứ tự khi hiện lại.
 - v3 (2026-12-26): Chấp nhận ảnh ngoài HTTP và HTTPS trong nội dung bài.
+- v4 (2026-12-26): thử lại tối đa 3 lần khi xóa cache lỗi, theo quy tắc chung của UC dùng cache.

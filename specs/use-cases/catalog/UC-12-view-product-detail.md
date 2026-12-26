@@ -25,7 +25,7 @@ Người dùng bấm vào một thẻ sản phẩm (từ trang chủ, danh mục
    - Các lựa chọn kích cỡ (size) của sản phẩm. Ban đầu không chọn sẵn size, kể cả khi chỉ có một size.
    - Khoảng giá ban đầu: từ giá size thấp nhất đến giá size cao nhất trong tập các biến thể có giá bán hợp lệ (`variant_sell_price > 0`), độc lập với tình trạng tồn kho (biến thể hết hàng vẫn tham gia tính giá; biến thể chưa có giá không tham gia tính giá). Nếu mọi size hợp lệ cùng mức giá, hiển thị một mức giá duy nhất. Nếu sản phẩm có chương trình khuyến mãi theo sản phẩm còn hiệu lực (UC-28), hệ thống hiển thị đồng thời khoảng giá gốc và khoảng giá sau giảm.
    - Bộ chọn số lượng (mặc định là 1) và nút "Thêm vào giỏ hàng".
-   - Khối “Sobie đề xuất cho bạn” hiển thị tối đa bốn sản phẩm Đang bán có ít nhất một biến thể có giá bán hợp lệ. Hệ thống ưu tiên sản phẩm có chung ít nhất một bộ sưu tập với sản phẩm đang xem. Nếu chưa đủ bốn, hệ thống bổ sung sản phẩm cùng giới tính và có chung ít nhất một danh mục với sản phẩm đang xem, sau đó bổ sung sản phẩm cùng giới tính còn lại (không có chung danh mục nào, kể cả sản phẩm chưa thuộc danh mục nào) nếu vẫn còn thiếu. Sản phẩm đang xem chưa thuộc danh mục nào thì bỏ qua mức cùng danh mục [GD]. Mỗi mức sắp theo `product_id`. Hệ thống loại sản phẩm đang xem và chỉ hiển thị mỗi sản phẩm một lần. Khối được ẩn khi không có sản phẩm phù hợp. Nút “Xem thêm” chờ UC-11.
+   - Khối “Sobie đề xuất cho bạn” hiển thị tối đa bốn sản phẩm Đang bán có ít nhất một biến thể có giá bán hợp lệ. Hệ thống ưu tiên sản phẩm có chung ít nhất một bộ sưu tập với sản phẩm đang xem. Nếu chưa đủ bốn, hệ thống bổ sung sản phẩm cùng giới tính và cùng danh mục với sản phẩm đang xem, sau đó bổ sung sản phẩm cùng giới tính còn lại nếu vẫn còn thiếu. Mỗi mức sắp theo `product_id`. Hệ thống loại sản phẩm đang xem và chỉ hiển thị mỗi sản phẩm một lần. Khối được ẩn khi không có sản phẩm phù hợp. Nút “Xem thêm” chờ UC-11.
      + Điểm sao trung bình theo quy tắc bên dưới, không kèm số lượt. Nếu không có đánh giá hiển thị thì để trống. Mọi thẻ đều có nút yêu thích (UC-38). Thêm nhanh theo UC-18 1a, thẻ hết hàng không có khung thêm nhanh (UC-18 AC-20).
    - Hệ thống đọc điểm từ DB và lấy số lượt cùng danh sách đang hiển thị qua `facade` của `review`. Hiện điểm trung bình, số lượt và 3 đánh giá mới nhất. Mỗi dòng có mã người đánh giá, số sao, nhận xét dạng văn bản thuần nếu có và ngày gửi theo `Asia/Ho_Chi_Minh`. Với mọi khách, UC-09 và UC-12 chỉ hiện 8 ký tự đầu của `account_key` người đánh giá, ví dụ “3f9a1c7e”. HTML công khai không chứa họ tên hay `account_key` đầy đủ của người đánh giá. Portal UC-47 vẫn hiện họ tên đầy đủ.
    - Nếu không có lượt hiển thị, ghi "Chưa có đánh giá nào", không hiện điểm 0. Khách chỉ đọc tại đây, không có nút viết đánh giá. Khách viết đánh giá từ chi tiết đơn “Giao thành công” (UC-21).
@@ -104,13 +104,10 @@ Given: sản phẩm A có khuyến mãi theo sản phẩm giảm 10% còn hiệu
 When: người dùng chọn size M trên trang chi tiết sản phẩm A
 Then: hệ thống hiển thị giá gốc gạch ngang 320.000đ và giá sau giảm 288.000đ kèm nhãn giảm "-10%"
 
-### AC-9: Vô hiệu hóa size INACTIVE
-Given: sản phẩm A có size S ở trạng thái ACTIVE và có giá hợp lệ, size M ở trạng thái INACTIVE
-When: người dùng mở trang chi tiết sản phẩm A
-Then: nút size S khả dụng và nút size M bị vô hiệu hóa
+### AC-9: (bỏ: size không có trạng thái riêng)
 
 ### AC-10: Vô hiệu hóa size chưa có giá
-Given: sản phẩm A có hai size ACTIVE, size S có giá hợp lệ và size M chưa có giá
+Given: sản phẩm A đang bán có hai size, size S có giá hợp lệ và size M chưa có giá
 When: người dùng mở trang chi tiết sản phẩm A
 Then: nút size S khả dụng và nút size M bị vô hiệu hóa
 
@@ -206,8 +203,8 @@ And: người dùng có thể bỏ chọn size ngay cả khi sản phẩm chỉ 
 ### AC-22: Tính khoảng giá ban đầu trên tập biến thể có giá hợp lệ
 Given: sản phẩm A đang bán có khuyến mãi giảm 10% còn hiệu lực
 And: size S chưa có giá (tồn kho 5)
-And: size M có giá 200.000đ (sau giảm 180.000đ) ở trạng thái ACTIVE nhưng tồn kho = 0
-And: size L có giá 250.000đ (sau giảm 225.000đ) ở trạng thái ACTIVE có tồn kho 10
+And: size M có giá 200.000đ (sau giảm 180.000đ) nhưng tồn kho = 0
+And: size L có giá 250.000đ (sau giảm 225.000đ) và tồn kho 10
 When: người dùng mở trang chi tiết sản phẩm A (chưa chọn size)
 Then: khoảng giá gốc ban đầu hiển thị là "200.000đ - 250.000đ" (size S chưa có giá không tham gia tính giá. Size M hết hàng vẫn tham gia tính giá)
 And: khoảng giá sau giảm hiển thị là "180.000đ - 225.000đ" kèm nhãn "-10%"
@@ -323,6 +320,7 @@ Then: danh sách chỉ còn lượt 5 sao “Đẹp”
 - v21 (2026-12-25): Hiển thị đánh giá trên trang chi tiết, bổ sung điểm sao và hai nút trên mọi thẻ.
 - v22 (2026-12-26): Cập nhật điểm, tên người đánh giá và cách xem thêm, lọc đánh giá.
 - v23 (2026-12-26): Cập nhật cách hiện người đánh giá công khai.
+- v24 (2026-12-26): bỏ AC-9 vì size không có trạng thái riêng (AC-10 và AC-12 đã kiểm tra size chưa có giá, hết hàng), xét đề xuất theo danh mục duy nhất của sản phẩm.
 
 ### AC-BUDGET — Tag khuyến mãi theo size và ngân sách
 

@@ -618,7 +618,7 @@ And: nếu không dùng được `localStorage`, không hiện từ khóa và v�
 ## Notes
 - Mọi lời gọi liên module qua `facade`. Chỉ cache dữ liệu công khai. HTML storefront công khai render mỗi request, trả `Cache-Control: private, no-cache`, `Vary: HX-Request`, không có `ETag`.
 - Sản phẩm dưới banner lấy từ `catalog:products`, banner và thứ tự bộ từ `catalog:taxa`. Khi thiếu hoặc hỏng key catalog, đọc PostgreSQL, thử ghi lại với TTL tương ứng và dùng dữ liệu vừa đọc.
-- `catalog:home_vouchers` lưu mọi mã đủ điều kiện theo thứ tự trang chủ rồi `promotion_id`, chỉ giới hạn 3 khi hiển thị. TTL tới mốc bắt đầu/kết thúc gần nhất, tối thiểu 1 giây, tối đa 1 giờ. Giữ quy tắc DEL sau commit của UC-30. Đặt hoặc hủy đơn làm đổi lượt voucher hoặc ngân sách thì xóa key sau commit.
+- `catalog:home_vouchers` lưu mọi mã đủ điều kiện theo thứ tự trang chủ rồi `promotion_id`, chỉ giới hạn 3 khi hiển thị. TTL tới mốc bắt đầu/kết thúc gần nhất, tối thiểu 1 giây, tối đa 1 giờ. Giữ quy tắc DEL sau commit của UC-30. Đặt hoặc hủy đơn làm đổi lượt voucher hoặc ngân sách thì xóa key sau commit. Đổi ngân sách thì xóa thêm `catalog:products`.
 - Thanh ưu đãi lấy cả voucher và ORDER qua Redis theo cơ chế cache-aside của UC-43. Sau commit, xóa key thanh khi tạo hoặc ngừng chiến dịch, voucher hoặc ORDER, đổi thứ tự voucher trang chủ, đặt hoặc hủy đơn làm đổi lượt hoặc ngân sách. Thay đổi sản phẩm liên quan thì xóa key trang ưu đãi sau commit.
 - Khối Đánh giá đọc qua Redis theo cùng cơ chế, lấy dữ liệu qua `facade` của `review`. Xóa key khối sau commit khi có đánh giá mới hoặc Nhân viên ẩn hay hiện lại đánh giá. UC-46 và UC-47 cập nhật điểm qua `facade` của `catalog` cùng transaction với thay đổi đánh giá và làm mới `catalog:products` sau commit.
 - Key thanh và khối Đánh giá có TTL 5 phút, rút ngắn theo mốc chiến dịch như UC-43. Mọi key catalog hiện có đều thử lại tối đa 3 lần nếu xóa lỗi.
@@ -693,6 +693,7 @@ Không còn giả định chờ duyệt.
 - v19 (2026-12-26): cập nhật header, ưu đãi, banner, trang tuần, đánh giá và cache.
 - v20 (2026-12-26): Cập nhật khung tìm kiếm và lịch sử từ khóa. Cập nhật cách hiện người đánh giá công khai.
 - v21 (2026-12-26): Chốt 3 từ khóa, ẩn phần gợi ý khi từ khóa gần nhất không khớp.
+- v22 (2026-12-26): xóa thêm `catalog:products` khi đơn làm đổi ngân sách chiến dịch, khớp UC-19 đến UC-24.
 
 ### AC-BUDGET — Tag khuyến mãi theo size và ngân sách
 

@@ -254,7 +254,7 @@ Theo SDD Ebook — Tầng 3: Entity Model trả lời câu hỏi *hệ thống �
 - **Có nhiều:** Promotion (3 loại `PRODUCT`, `ORDER`, `CODE`)
 - **Quy tắc:**
   - Muốn tạo khuyến mãi bắt buộc phải tạo Chiến dịch trước; chỉ được thêm khuyến mãi mới vào chiến dịch chưa kết thúc (`ENABLED` và `now < end_date`).
-  - Tạo có popup xác nhận; đã tạo không sửa tên, thời gian hay hạn mức; chỉ được thêm khuyến mãi con hoặc Ngừng chiến dịch (`ENABLED → DISABLED`, đồng thời tắt toàn bộ khuyến mãi con), không bật lại.
+  - Tạo có popup xác nhận; đã tạo không sửa tên, thời gian hay hạn mức; chỉ được đổi thứ tự hiển thị, thêm khuyến mãi con hoặc Ngừng chiến dịch (`ENABLED → DISABLED`, đồng thời tắt toàn bộ khuyến mãi con), không bật lại.
   - Mỗi đơn hàng trừ tổng tiền giảm thực tế do các khuyến mãi thuộc chiến dịch tạo ra (cả giảm trực tiếp trên sản phẩm + giảm theo hóa đơn / voucher) vào `used_amount`; hủy đơn thì hoàn lại; khi hết hạn mức hoặc hạn mức còn lại không đủ thì ngưng áp khuyến mãi của chiến dịch.
 
 ## Promotion
@@ -366,3 +366,4 @@ Theo SDD Ebook — Tầng 3: Entity Model trả lời câu hỏi *hệ thống �
 - v2.6 (2026-12-06): bỏ Stock (`inventory.stock`); tồn kho và giá vốn quay lại Variant (module catalog), module khác đọc / ghi qua service công khai của catalog (developer chốt 06/12/2026, thay quyết định tách Stock của v2).
 - v2.6 (2026-12-10): mỗi sản phẩm thuộc đúng một danh mục, loại size lưu trên danh mục và bỏ bảng nối sản phẩm–danh mục.
 - v2.7 (2026-12-26): thêm thứ tự chiến dịch trên trang ưu đãi.
+- v2.8 (2026-12-26): ghi rõ chiến dịch đã tạo vẫn đổi được thứ tự hiển thị.

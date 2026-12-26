@@ -54,7 +54,7 @@ Nhân viên mở mục Sản phẩm trong portal quản trị.
    - Có thể chuyển danh mục hoặc gắn bộ sưu tập tại UC-17.
    - Sửa giá theo size qua UC-16 khi cần.
 8. Nhân viên chọn "Đang bán" và lưu. Nhân viên có thể đổi sang Đang bán hoặc Ngừng bán bất cứ lúc nào, kể cả sau phiếu nhập `CONFIRMED`. Thao tác đổi trạng thái không phụ thuộc vào biến thể, ảnh, giá hay tồn kho.
-9. Trong một transaction, hệ thống khóa dòng sản phẩm cha `FOR UPDATE`, cập nhật `product_status` và `product_updated_at`, rồi commit. Sau commit gửi `DEL catalog:products catalog:taxa`. Nếu Redis lỗi, áp dụng E9.
+9. Trong một transaction, hệ thống khóa dòng sản phẩm cha `FOR UPDATE`, cập nhật `product_status` và `product_updated_at`, rồi commit. Sau commit gửi `DEL catalog:products catalog:taxa` và xóa key trang ưu đãi (UC-43). Nếu Redis lỗi, áp dụng E9.
 10. Storefront chỉ đưa sản phẩm Đang bán có ít nhất một biến thể giá hợp lệ vào danh sách công khai. Khi chưa có giá hợp lệ, trang chi tiết vẫn hiển thị thông tin và vô hiệu hóa thao tác mua theo UC-12. Khách chỉ mua được size có giá hợp lệ và đủ tồn. Nếu mọi size có giá đã hết tồn, thẻ sản phẩm hiển thị "Hết hàng".
 
 ## Alternative Flows
@@ -79,8 +79,8 @@ Nhân viên mở mục Sản phẩm trong portal quản trị.
        - Trước khi đổi danh mục, kiểm tra mọi biến thể thuộc loại size của danh mục đích. Từ chối toàn bộ lần lưu nếu có size không tương thích.
        - Cập nhật thông tin trong bảng `catalog.product` với tên đã trim (giữ nguyên định dạng hoa/thường nhập) và ghi nhận `product_updated_at = now()`. Thao tác này không ghi `product_total_score_review`.
     4. Sau khi Database Transaction commit thành công:
-       - Hệ thống gửi `DEL catalog:products` tới Redis để làm mới cache storefront ở request tiếp theo.
-       - Nếu Redis gặp sự cố hoặc timeout: ghi log cảnh báo, không rollback DB, cache storefront làm mới sau tối đa TTL 1 giờ hoặc lần `DEL` thành công tiếp theo (Exception E9).
+       - Hệ thống gửi `DEL catalog:products` và xóa key trang ưu đãi ở Redis để làm mới cache storefront ở request tiếp theo.
+       - Nếu Redis gặp sự cố hoặc timeout: thử lại tối đa 3 lần (GD-134, GD-145), nếu vẫn lỗi thì ghi log cảnh báo, không rollback DB, cache storefront làm mới sau tối đa TTL 1 giờ hoặc lần `DEL` thành công tiếp theo (Exception E9).
        - Hệ thống hiển thị thông báo "Cập nhật sản phẩm thành công".
 
 - **2b. Ngừng bán sản phẩm:**
@@ -88,8 +88,8 @@ Nhân viên mở mục Sản phẩm trong portal quản trị.
   - Xử lý:
     1. Trong transaction, khóa dòng sản phẩm cha `FOR UPDATE` rồi cập nhật trạng thái sang `INACTIVE` và `product_updated_at`. Thao tác này áp dụng cả với sản phẩm đã có phiếu `CONFIRMED`.
     2. Sau khi Database Transaction commit thành công:
-       - Hệ thống gửi `DEL catalog:products catalog:taxa` tới Redis để làm mới cache công khai ở request tiếp theo.
-       - Nếu Redis gặp sự cố hoặc timeout: ghi log cảnh báo, không rollback DB, vẫn thông báo thành công cho Nhân viên (Exception E9); độ trễ tối đa TTL 1 giờ chỉ áp dụng cho các dữ liệu đọc từ cache công khai.
+       - Hệ thống gửi `DEL catalog:products catalog:taxa` và xóa key trang ưu đãi ở Redis để làm mới cache công khai ở request tiếp theo.
+       - Nếu Redis gặp sự cố hoặc timeout: thử lại tối đa 3 lần (GD-134, GD-145), nếu vẫn lỗi thì ghi log cảnh báo, không rollback DB, vẫn thông báo thành công cho Nhân viên (Exception E9); độ trễ tối đa TTL 1 giờ chỉ áp dụng cho các dữ liệu đọc từ cache công khai.
     3. Tác động trạng thái Ngừng bán trên hệ thống và storefront:
        - **Đối với dữ liệu đọc trực tiếp từ Database (không qua cache Redis công khai):** Request mới ngay lập tức nhận diện trạng thái `INACTIVE` từ Database kể cả khi Redis báo lỗi xóa key:
          + Trang chi tiết (UC-12) báo không tìm thấy sản phẩm.
@@ -118,11 +118,9 @@ Nhân viên mở mục Sản phẩm trong portal quản trị.
        - Cập nhật các bản ghi trong bảng `catalog.gallery`. Đổi thứ tự giữ nguyên tên và URL của những ảnh đã có.
     5. Sau khi Database Transaction commit thành công:
        - Chỉ dọn object ảnh do thao tác Gallery quản lý khi URL đã hết tham chiếu trong DB.
-       - Gửi `DEL catalog:products` ở Redis để làm mới cache ở request tiếp theo.
-       - Nếu Redis gặp sự cố hoặc timeout: ghi log cảnh báo, không rollback DB (Exception E9), cache storefront làm mới sau tối đa TTL 1 giờ.
+       - Gửi `DEL catalog:products` và xóa key trang ưu đãi ở Redis để làm mới cache ở request tiếp theo.
+       - Nếu Redis gặp sự cố hoặc timeout: thử lại tối đa 3 lần (GD-134, GD-145), nếu vẫn lỗi thì ghi log cảnh báo, không rollback DB (Exception E9), cache storefront làm mới sau tối đa TTL 1 giờ.
        - Hệ thống thông báo "Cập nhật bộ ảnh thành công".
-
-- **8a. Chuyển Đang bán khi chưa đủ điều kiện:** xem Exception E3.
 
 ## Exceptions
 
@@ -147,7 +145,7 @@ Nhân viên mở mục Sản phẩm trong portal quản trị.
 - **E9. Lỗi xóa key Redis sau khi Database Transaction đã commit:**
   - Điều kiện: Thao tác cập nhật sản phẩm (đổi thông tin, đổi trạng thái Đang bán/Ngừng bán, sửa gallery) đã commit Database Transaction thành công nhưng lệnh `DEL catalog:products` ở Redis bị lỗi kết nối hoặc timeout.
   - Xử lý:
-    + Hệ thống ghi log cảnh báo mức warning kèm chi tiết lỗi Redis để đội ngũ kỹ thuật theo dõi.
+    + Hệ thống thử lại tối đa 3 lần (GD-134, GD-145). Nếu vẫn lỗi, ghi log cảnh báo mức warning kèm chi tiết lỗi Redis để đội ngũ kỹ thuật theo dõi.
     + Tuyệt đối KHÔNG rollback Database Transaction đã commit (Database là nguồn sự thật duy nhất).
     + Vẫn trả về thông báo thành công cho Nhân viên bình thường.
     + Giới hạn độ trễ: Chỉ các dữ liệu thực sự đọc từ cache công khai (sản phẩm dưới banner bộ sưu tập UC-09 từ `catalog:products` và danh sách UC-10/11) mới có thể phản ánh trễ tối đa trong thời gian TTL dự phòng còn lại (tối đa 1 giờ) hoặc cho đến lần `DEL` thành công tiếp theo. Các nghiệp vụ và truy vấn đọc trực tiếp Database (chi tiết UC-12, wishlist UC-38, giỏ hàng UC-18, đặt hàng UC-19 và UC-20 (giai đoạn 2), khối bán chạy UC-09) luôn thấy dữ liệu và trạng thái mới nhất ngay sau khi SQL commit.
@@ -158,8 +156,8 @@ Nhân viên mở mục Sản phẩm trong portal quản trị.
 - Sản phẩm được tạo, cập nhật hoặc đổi trạng thái đúng theo thao tác. Ngừng bán và Mở bán giữ nguyên các bản ghi sản phẩm và biến thể.
 - Mã sản phẩm tự nhiên `SP-xxxx` được cấp duy nhất, không thể sửa đổi trong suốt vòng đời sản phẩm.
 - Sản phẩm mới tạo có đúng 1 giới tính, một biến thể có giá bán cho mỗi size đã chọn thuộc đúng một danh mục và chưa thuộc bộ sưu tập nào.
-- Sau khi DB commit thay đổi sản phẩm hoặc gallery, hệ thống gửi `DEL catalog:products`. Nếu thay đổi ảnh hưởng nhóm điều hướng (đổi trạng thái), hệ thống xóa thêm `catalog:taxa`.
-- Nếu Redis bị lỗi khi gửi `DEL catalog:products` sau khi DB đã commit: hệ thống ghi log cảnh báo mức warning, không rollback DB; độ trễ tối đa TTL 1 giờ chỉ áp dụng cho dữ liệu đọc từ cache công khai, các truy vấn trực tiếp Database luôn thấy trạng thái mới nhất ngay sau khi commit.
+- Sau khi DB commit thay đổi sản phẩm hoặc gallery, hệ thống gửi `DEL catalog:products`. Nếu thay đổi ảnh hưởng nhóm điều hướng (đổi trạng thái), hệ thống xóa thêm `catalog:taxa`. Mọi thay đổi này cũng xóa key trang ưu đãi (UC-43).
+- Nếu Redis bị lỗi khi gửi `DEL catalog:products` sau khi DB đã commit: hệ thống thử lại tối đa 3 lần, nếu vẫn lỗi thì ghi log cảnh báo mức warning, không rollback DB; độ trễ tối đa TTL 1 giờ chỉ áp dụng cho dữ liệu đọc từ cache công khai, các truy vấn trực tiếp Database luôn thấy trạng thái mới nhất ngay sau khi commit.
 - Nếu Database Transaction bị rollback: hệ thống tuyệt đối không gửi `DEL catalog:products`.
 - Màn hình quản trị sản phẩm luôn truy vấn trực tiếp Database với `Cache-Control: no-store`.
 
@@ -295,7 +293,7 @@ Then: đúng một sản phẩm được cập nhật tên thành công, sản p
 ### AC-26: Xử lý lỗi xóa key Redis sau khi commit DB thành công
 Given: A đang `ACTIVE`, chưa có phiếu CONFIRMED, giá 200.000đ, còn 1 chiếc, đứng hạng 1 trong top 15 của `reporting` và là sản phẩm duy nhất dưới banner bộ "Biển". Redis vẫn đọc được `catalog:products` chứa A với TTL còn 10 phút
 When: Nhân viên Ngừng bán A, Database Transaction đã commit `product_status = INACTIVE` vào PostgreSQL, nhưng lệnh `DEL catalog:products catalog:taxa` ở Redis bị timeout hoặc lỗi kết nối
-Then: hệ thống ghi nhận log cảnh báo (warning log) kèm chi tiết lỗi Redis
+Then: hệ thống thử lại 3 lần, vẫn lỗi thì ghi nhận log cảnh báo (warning log) kèm chi tiết lỗi Redis
 And: toàn bộ thay đổi dữ liệu trong PostgreSQL được giữ nguyên, tuyệt đối KHÔNG rollback Database Transaction đã commit
 And: hệ thống vẫn trả về thông báo thao tác thành công cho Nhân viên
 And: các truy vấn đọc trực tiếp Database (chi tiết UC-12, wishlist UC-38, giỏ hàng UC-18, đặt hàng UC-19 và UC-20 (giai đoạn 2), lọc khối bán chạy UC-09) lập tức thấy trạng thái mới nhất từ Database
@@ -409,9 +407,9 @@ Then: sau commit, SP-0001 có mô tả mới và `product_total_score_review` v�
 - Service inventory kiểm tra CONFIRMED từ Catalog chỉ đọc trạng thái đã commit, không khóa dòng phiếu nhập sau khi Catalog đã khóa sản phẩm. Khóa sản phẩm chung với UC-34 ngăn một lần xác nhận mới chen vào giữa kiểm tra và ghi; không đảo sang thứ tự sản phẩm → phiếu nhập.
 - Giao thức khóa/kiểm tra này dùng isolation `READ COMMITTED`: truy vấn CONFIRMED phải chạy sau khi đã được cấp khóa sản phẩm, không tái sử dụng dữ liệu form, kết quả tải trước hoặc snapshot transaction cũ. Câu lệnh mới sau chờ khóa phải thấy lần xác nhận đã commit.
 - **Quy tắc Cache (BR-GIAIDOAN1):** 
-  - Thay đổi sản phẩm hoặc gallery: xóa `catalog:products` sau commit. Khi thay đổi ảnh hưởng nhóm điều hướng, xóa thêm `catalog:taxa`.
+  - Thay đổi sản phẩm hoặc gallery: xóa `catalog:products` và key trang ưu đãi sau commit. Khi thay đổi ảnh hưởng nhóm điều hướng, xóa thêm `catalog:taxa`.
   - Nếu Database Transaction bị rollback: tuyệt đối không gửi `DEL catalog:products`.
-  - Nếu Database Transaction commit thành công nhưng Redis bị lỗi/timeout: hệ thống ghi log warning, không rollback DB, vẫn thông báo thành công cho Nhân viên; độ trễ tối đa TTL 1 giờ chỉ áp dụng cho dữ liệu thực sự đọc từ cache công khai (sản phẩm dưới banner bộ sưu tập từ `catalog:products` và danh sách tìm kiếm). Các truy vấn trực tiếp Database không cache (chi tiết, wishlist, giỏ hàng, đặt hàng, lọc khối bán chạy) luôn nhận trạng thái mới nhất từ DB. Cache TTL không tự động làm mới giao diện trình duyệt của khách hàng nếu khách hàng không tải lại trang.
+  - Nếu Database Transaction commit thành công nhưng Redis bị lỗi/timeout: hệ thống thử lại tối đa 3 lần, nếu vẫn lỗi thì ghi log warning, không rollback DB, vẫn thông báo thành công cho Nhân viên; độ trễ tối đa TTL 1 giờ chỉ áp dụng cho dữ liệu thực sự đọc từ cache công khai (sản phẩm dưới banner bộ sưu tập từ `catalog:products` và danh sách tìm kiếm). Các truy vấn trực tiếp Database không cache (chi tiết, wishlist, giỏ hàng, đặt hàng, lọc khối bán chạy) luôn nhận trạng thái mới nhất từ DB. Cache TTL không tự động làm mới giao diện trình duyệt của khách hàng nếu khách hàng không tải lại trang.
   - Màn hình quản trị sản phẩm tuyệt đối không cache, luôn đọc Database trực tiếp với `Cache-Control: no-store`.
 - **Ranh giới Modular Monolith (AGENTS.md):** Module `catalog` không truy cập trực tiếp các bảng của `ordering`, `inventory`, `promotion` hay `shopping`. Việc kiểm tra ràng buộc giao dịch hoặc dọn dữ liệu liên quan được thực hiện qua Service công khai của các module đó.
 - **Toàn vẹn Transaction & Đồng bộ chống cạnh tranh (AGENTS.md):** 
@@ -433,7 +431,7 @@ Then: sau commit, SP-0001 có mô tả mới và `product_total_score_review` v�
 - Chặn xóa ảnh cuối cùng trong bộ ảnh (gallery) nếu sản phẩm đang ở trạng thái `ACTIVE` (Đang bán); không tự động chuyển trạng thái ngầm (đã chốt 22/11/2026, UC-14-Q7).
 - Quy tắc chỉnh gallery khi sản phẩm đang bán áp dụng cho thao tác chỉnh gallery. Đổi trạng thái không yêu cầu đáp ứng quy tắc này. UC-14, UC-15 và UC-16 dùng chung khóa dòng sản phẩm cha khi ghi.
 - Bảo đảm tính duy nhất nguyên tử của tên sản phẩm lúc ghi trong cùng một Database Transaction (phân biệt tạo mới và sửa giữ nguyên tên chính nó; 2 request gửi đồng thời thì đúng một request thành công và một request báo lỗi E1) (đã chốt 23/11/2026, UC-14-Q9).
-- Sau khi DB commit, gửi `DEL` key theo quy tắc cache. Redis lỗi thì ghi log cảnh báo và báo thành công. Dữ liệu cũ tồn tại tối đa đến hết TTL 1 giờ hoặc lần xóa thành công tiếp theo. Khi DB rollback, bỏ qua `DEL` (dev đổi 03/12/2026).
+- Sau khi DB commit, gửi `DEL` key theo quy tắc cache. Redis lỗi thì thử lại tối đa 3 lần, vẫn lỗi thì ghi log cảnh báo và báo thành công. Dữ liệu cũ tồn tại tối đa đến hết TTL 1 giờ hoặc lần xóa thành công tiếp theo. Khi DB rollback, bỏ qua `DEL` (dev đổi 03/12/2026).
 
 ### Giả định [GD]
 - [GD] Danh sách giới tính và size cố định theo dữ liệu seed, thêm giá trị mới chỉ qua seed.
@@ -470,3 +468,4 @@ Then: sau commit, SP-0001 có mô tả mới và `product_total_score_review` v�
 - v25 (2026-12-10): Bỏ E8 và AC-24 vì UC-15 yêu cầu giá cho biến thể mới. Sửa giá theo size trong khung biến thể.
 - v26 (2026-12-25): Theo BR-008 và BR-011, cập nhật tác động của Ngừng bán lên trang chủ và quy định cập nhật điểm trung bình. Sửa AC-10, AC-26 và thêm AC-39.
 - v27 (2026-12-26): Chuẩn hóa ảnh mới thành WebP, dùng slug tên tệp theo mã sản phẩm và cập nhật AC-33. Giữ URL ảnh cũ.
+- v28 (2026-12-26): thử lại tối đa 3 lần khi xóa key lỗi (GD-134, GD-145) và xóa thêm key trang ưu đãi. Bỏ luồng 8a vì bước 8 không còn điều kiện và E3 đã bỏ.

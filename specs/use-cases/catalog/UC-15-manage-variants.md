@@ -43,7 +43,7 @@ Chỉ được thêm biến thể khi sản phẩm chưa có biến thể nào t
      + Tạo bản ghi biến thể mới trong bảng `catalog.variant` với `variant_sell_price` bằng giá đã nhập. Tồn kho `variant_quantity = 0` và giá vốn `variant_cost_price = 0` theo DEFAULT cột, không tạo dòng tồn kho riêng (developer chốt 06/12/2026).
    - Cập nhật giá đã đổi của size đã có trong cùng transaction.
    - Nếu xảy ra lỗi kỹ thuật, lỗi mạng liên module hoặc vi phạm ràng buộc dữ liệu tại bất kỳ biến thể nào trong lô: chuyển sang Exception E3 (toàn bộ transaction bị rollback, các biến thể đã tồn tại từ trước giữ nguyên không đổi).
-7. Sau khi tạo biến thể hoặc cập nhật giá thành công, hệ thống commit transaction rồi gửi một lần `DEL catalog:products` tới Redis để làm mới storefront. Nếu Redis gặp lỗi, hệ thống ghi log cảnh báo, vẫn trả kết quả thành công và storefront tự làm mới sau TTL dự phòng 1 giờ. Giao diện hiển thị số biến thể mới và số size đổi giá, ghép bằng dấu phẩy khi có cả hai.
+7. Sau khi tạo biến thể hoặc cập nhật giá thành công, hệ thống commit transaction rồi gửi một lần `DEL catalog:products` tới Redis để làm mới storefront và xóa key trang ưu đãi (UC-43). Nếu Redis gặp lỗi, hệ thống thử lại tối đa 3 lần (GD-134, GD-145), nếu vẫn lỗi thì ghi log cảnh báo, vẫn trả kết quả thành công và storefront tự làm mới sau TTL dự phòng 1 giờ. Giao diện hiển thị số biến thể mới và số size đổi giá, ghép bằng dấu phẩy khi có cả hai.
 
 ## Alternative Flows
 
@@ -195,7 +195,7 @@ And: các lượt truy cập storefront tiếp theo gặp cache miss và tải l
 ### AC-24: Xử lý ngoại lệ kỹ thuật Redis khi làm mới cache
 Given: Nhân viên thực hiện tạo biến thể và Database Transaction đã commit thành công vào PostgreSQL
 When: hệ thống gửi `DEL catalog:products` nhưng Redis bị mất kết nối hoặc phản hồi lỗi
-Then: hệ thống ghi nhận log cảnh báo (warning log) về sự cố Redis
+Then: hệ thống thử lại 3 lần, vẫn lỗi thì ghi nhận log cảnh báo (warning log) về sự cố Redis
 And: cơ sở dữ liệu PostgreSQL giữ đúng thay đổi đã commit, tuyệt đối không bị rollback khi gặp lỗi Redis
 And: hệ thống vẫn trả về kết quả thành công cho Nhân viên trên portal quản trị kèm thông báo tương ứng với thao tác
 And: dữ liệu cache cũ trên storefront chỉ được làm mới ở lần truy cập sau khi hết khoảng thời gian TTL dự phòng còn lại tối đa 1 giờ hoặc khi có lần `DEL` thành công tiếp theo
@@ -268,8 +268,8 @@ And: nếu sản phẩm đã nhập kho, chỉ sửa giá M vẫn thành công. 
 - Khi request chọn size đã có biến thể, hệ thống bỏ qua size đó khi tạo mới và vẫn lưu giá nếu có đổi.
 - Xử lý mã SKU trùng do chuẩn hóa hoặc vượt quá 60 ký tự (`varchar(60)`): hệ thống từ chối tạo biến thể đó (rollback toàn bộ lô tạo biến thể nếu tạo hàng loạt), hiển thị thông báo lỗi rõ ràng để kiểm tra lại danh sách size (sửa qua dữ liệu seed, 06/12/2026); không tự ý cắt ngắn chuỗi hay sinh hậu tố ngẫu nhiên (đã chốt 22/11/2026, UC-15-Q6).
 - **Cơ chế invalidation cache Redis và phòng chống stale cache (đã chốt 23/11/2026, UC-15-Q7):**
-  + Gửi `DEL catalog:products` tới Redis ngay sau khi Database Transaction hoàn tất `commit` thành công (sau khi tạo biến thể). Khi đó, lượt đọc danh sách tiếp theo gặp cache miss và tải dữ liệu mới. Nếu DB transaction thất bại/rollback thì tuyệt đối không gửi `DEL`.
-  + Xử lý lỗi Redis: Nếu DB commit thành công nhưng Redis bị lỗi khi gửi `DEL catalog:products`, hệ thống ghi log cảnh báo (log warning) và vẫn trả kết quả thành công cho Nhân viên; dữ liệu storefront sẽ tự làm mới sau khi hết TTL dự phòng (1 giờ).
+  + Gửi `DEL catalog:products` và xóa key trang ưu đãi ngay sau khi Database Transaction hoàn tất `commit` thành công (sau khi tạo biến thể). Khi đó, lượt đọc danh sách tiếp theo gặp cache miss và tải dữ liệu mới. Nếu DB transaction thất bại/rollback thì tuyệt đối không gửi `DEL`.
+  + Xử lý lỗi Redis: Nếu DB commit thành công nhưng Redis bị lỗi khi gửi `DEL catalog:products`, hệ thống thử lại tối đa 3 lần (GD-134, GD-145), nếu vẫn lỗi thì ghi log cảnh báo (log warning) và vẫn trả kết quả thành công cho Nhân viên; dữ liệu storefront sẽ tự làm mới sau khi hết TTL dự phòng (1 giờ).
   + Thêm vào giỏ và đặt hàng đọc lại trạng thái của sản phẩm cha, giá và tồn kho trực tiếp từ DB. Cache storefront và dữ liệu đã mở trong trình duyệt không quyết định điều kiện mua.
 
 ### Câu hỏi mở & Giả định `[GD]` đang chờ chốt
@@ -302,3 +302,4 @@ And: nếu sản phẩm đã nhập kho, chỉ sửa giá M vẫn thành công. 
 - v22 (2026-12-10): dev chốt chuẩn hóa mã size chỉ giữ `A-Z0-9` (bỏ ngoặc, gạch, gạch chéo...), khớp mã seed như `XL5Y`, `OSFABLACK`. Sửa Main 6, E4, AC-2 (thêm scenario), Notes; gỡ [GD] về ký tự đặc biệt.
 - v23 (2026-12-10): Chỉ cho thêm size thuộc loại của danh mục và cập nhật ví dụ SKU theo size chuẩn. Thay thế quyết định 06/12/2026 về sản phẩm thuộc 0..N danh mục.
 - v24 (2026-12-10): Bắt buộc giá khi tạo biến thể, gộp sửa giá vào khung biến thể, bỏ E5 và bổ sung AC-27, AC-28 theo Issue #67.
+- v25 (2026-12-26): thử lại tối đa 3 lần khi xóa key lỗi (GD-134, GD-145) và xóa thêm key trang ưu đãi.

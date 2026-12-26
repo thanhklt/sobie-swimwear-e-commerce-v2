@@ -47,7 +47,7 @@ Trang chủ hiển thị đúng thiết kế mới bằng dữ liệu thật c�
 Áp dụng cho mọi BR bên dưới.
 
 - Theo *Constraints chung* của BR-GIAIDOAN1.
-- **Quản lý nhánh:** đặc tả và mã nguồn giai đoạn 2 nằm trên nhánh `feature/giaidoan2`. Chỉ merge vào `main` khi giai đoạn 2 hoàn thành, để đặc tả trên `main` luôn khớp với hệ thống đang chạy (đã chốt 25/12/2026).
+- **Quản lý nhánh:** đặc tả và mã nguồn giai đoạn 2 làm trực tiếp trên `main` (developer chốt 26/12/2026, thay quyết định dùng nhánh `feature/giaidoan2` ngày 25/12/2026). Vì vậy đặc tả trên `main` có thể đi trước hệ thống đang chạy. Tiến độ từng UC xem tại [TASKS.md](../../docs/TASKS.md).
 - **Giao diện — Kéo ngang:** khối kéo ngang phải dùng được bằng chuột, cảm ứng và bàn phím. Thao tác kéo không được mở nhầm liên kết của thẻ.
 - **Giao diện — Chuyển động:** nội dung tự chuyển động phải tạm dừng khi rê chuột hoặc focus vào, và đứng yên khi người dùng bật giảm chuyển động.
 - **Giao diện — Điện thoại:** thiết kế chỉ có bản máy tính. Bản điện thoại giữ nguyên thứ tự khối, menu thu vào nút mở.
@@ -57,7 +57,7 @@ Trang chủ hiển thị đúng thiết kế mới bằng dữ liệu thật c�
 
 - Khi hai tài liệu khác nhau, áp dụng BR-GIAIDOAN2.
 - Phần không nhắc tới ở đây giữ theo BR-GIAIDOAN1, gồm kiến trúc 3 tầng, chiến lược cache, xác thực, quy tắc giá và khuyến mãi.
-- (GD-134, đã chốt 26/12/2026) Trang ưu đãi dùng Redis theo cơ chế cache-aside. GET key, có thì dùng. Nếu thiếu hoặc Redis lỗi, SELECT PostgreSQL, SET kèm TTL rồi trả dữ liệu. Ghi log HIT hoặc MISS kèm tên key. Chỉ xóa key sau khi PostgreSQL commit. Xóa lỗi thì thử lại tối đa 3 lần, vẫn lỗi thì ghi log cảnh báo, không rollback và chờ TTL. Xóa key khi tạo hoặc ngừng chiến dịch hay ưu đãi, đổi thứ tự voucher trang chủ, đặt hoặc hủy đơn làm đổi lượt hay ngân sách và khi sản phẩm liên quan thay đổi. Khi đặt hàng vẫn kiểm tra giá, lượt và ngân sách trong DB. Outbox table và background worker để giai đoạn 3.
+- (GD-134, đã chốt 26/12/2026) Trang ưu đãi dùng Redis theo cơ chế cache-aside. GET key, có thì dùng. Nếu thiếu hoặc Redis lỗi, SELECT PostgreSQL, SET kèm TTL rồi trả dữ liệu. Ghi log HIT hoặc MISS kèm tên key. Chỉ xóa key sau khi PostgreSQL commit. Xóa lỗi thì thử lại tối đa 3 lần, vẫn lỗi thì ghi log cảnh báo, không rollback và chờ TTL. Xóa key khi tạo hoặc ngừng chiến dịch hay ưu đãi, đổi thứ tự chiến dịch, đổi thứ tự voucher trang chủ, đặt hoặc hủy đơn làm đổi lượt hay ngân sách và khi sản phẩm liên quan thay đổi. Khi đặt hàng vẫn kiểm tra giá, lượt và ngân sách trong DB. Outbox table và background worker để giai đoạn 3.
 - (GD-145, đã chốt 26/12/2026) Key trang ưu đãi, thanh ưu đãi và khối Đánh giá có TTL 5 phút, rút ngắn nếu sắp đến mốc bắt đầu hoặc kết thúc chiến dịch. Các key catalog cũ giữ TTL tối đa 1 giờ. Thử lại tối đa 3 lần khi xóa lỗi áp dụng cho mọi key catalog hiện có.
 
 | Quy tắc giai đoạn 1 | Thay bằng | UC cần cập nhật |
@@ -70,7 +70,7 @@ Trang chủ hiển thị đúng thiết kế mới bằng dữ liệu thật c�
 | Bộ sưu tập: khung trượt, tối đa 5 | Xếp dọc, không giới hạn, kèm sản phẩm | UC-09, UC-17 |
 | Voucher hiển thị mỗi mã một dòng, không giới hạn số mã | Tối đa 3 thẻ, có nút "Lưu mã" | UC-09, UC-30 |
 | Trang bán chạy trong tuần tối đa 10 sản phẩm | Tối đa 15 | UC-11 |
-| Sau đăng nhập chỉ quay lại trang chủ, trang sản phẩm, yêu thích hoặc checkout | Thêm trang đơn hàng của khách | UC-02, UC-21 |
+| Sau đăng nhập chỉ quay lại trang chủ, trang sản phẩm, yêu thích hoặc checkout | Thêm trang đơn hàng của khách và trang ưu đãi | UC-02, UC-21, UC-43 |
 | Trang Chính sách chưa ghi thời hạn đổi trả | 7 ngày, nội dung cố định | UC-13 |
 | Checkout chỉ có COD, QR mờ với nhãn "Sắp ra mắt" | Khách chọn được COD hoặc QR | UC-19, UC-20 |
 | UC-24 chỉ nói hoàn tồn kho và lượt khuyến mãi, chạy mỗi 5 phút | Hoàn cả ngân sách chiến dịch theo BR-004 chốt 19/12/2026, chạy mỗi 1 phút | UC-24 |
@@ -452,7 +452,7 @@ Nhân viên tự đăng, sửa, ẩn, xóa và xếp thứ tự bài viết; kh�
 
 - Bài viết thuộc module mới `content`, có schema riêng. Trang chủ lấy bài viết qua `facade` của module này.
 - Lỗi khi tải bài viết không được làm hỏng các khối khác của trang chủ.
-- Trang danh sách và chi tiết bài viết đọc thẳng DB, hiện ngày tạo. Danh sách dùng cho khối Góc SOBIE trên trang chủ được cache. Xóa cache sau khi lưu thành công thay đổi nội dung, trạng thái hoặc thứ tự bài.
+- Trang chi tiết bài viết đọc thẳng DB và hiện ngày tạo. Trang danh sách và khối Góc SOBIE trên trang chủ đọc chung một danh sách cache ở Redis, thẻ bài không hiện ngày tạo (developer chốt 26/12/2026). Xóa cache sau khi lưu thành công thay đổi nội dung, trạng thái hoặc thứ tự bài.
 
 ### Open Questions
 
@@ -615,3 +615,4 @@ Khách xem được mọi ưu đãi công khai của cửa hàng ở một trang
 - v7 (2026-12-25): developer duyệt giao diện giai đoạn 2. Thêm bảng màu storefront (TT-05), vị trí ba mục mới trong menu portal và liên kết báo cáo giao diện.
 - v8 (2026-12-26): cập nhật cache, khuyến mãi, QR, giao dịch, trang chủ, Góc SOBIE, quên mật khẩu, đánh giá và trang ưu đãi theo quyết định của developer.
 - v9 (2026-12-26): Cập nhật tìm kiếm, đánh giá, ảnh bài viết, thanh toán QR, dữ liệu SePay và thông báo ưu đãi. Nhân viên sắp thứ tự chiến dịch, chốt TTL 5 phút.
+- v10 (2026-12-26): làm giai đoạn 2 trực tiếp trên `main`, chốt danh sách Góc SOBIE đọc Redis, ngày tạo chỉ hiện ở trang bài viết, xóa key khi đổi thứ tự chiến dịch.

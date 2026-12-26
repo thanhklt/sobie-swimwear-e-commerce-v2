@@ -574,7 +574,7 @@ Then: ảnh WebP nằm trong `sobie-collections/bien/` trên R2, trang chủ đ�
 - Thêm/sửa/xóa phân loại và liên kết sản phẩm thành công gửi `DEL catalog:taxa catalog:products` sau commit (dev đổi 03/12/2026, Lượt D).
 - Phân quyền: Chỉ tài khoản vai trò Nhân viên được truy cập và thao tác; Admin và Khách hàng bị chặn (đã chốt 22/11/2026, UC-17-Q5).
 - Kiểm tra toàn vẹn xóa và trùng tên tại thời điểm thực thi trong DB. Khóa ngoại CASCADE dọn các liên kết khi xóa mục. Kiểm tra trùng tên không phân biệt hoa/thường trên chuỗi đã chuẩn hóa phải nguyên tử khi ghi (chốt 22/11/2026).
-- Xử lý lỗi Redis sau khi commit DB: ghi log cảnh báo, không rollback DB, vẫn thông báo thành công (đã chốt 22/11/2026, UC-17-Q6).
+- Xử lý lỗi Redis sau khi commit DB: thử lại tối đa 3 lần (GD-145), vẫn lỗi thì ghi log cảnh báo, không rollback DB, vẫn thông báo thành công (đã chốt 22/11/2026, UC-17-Q6).
 - Trang chủ hiện mô tả đè lên banner ở vị trí như giao diện trước, bỏ trống nếu không có. Tên bộ vẫn nằm trong ảnh. Developer sẽ xem thực tế rồi chỉnh sau. (GD-125, đã chốt 26/12/2026)
 - Đổi tên bộ không cần thay ảnh. Nếu không chọn ảnh mới, lưu tên và giữ ảnh cũ, không nhắc, không chặn. (GD-128, đã chốt 26/12/2026)
 - Ảnh bộ sưu tập trên R2 nằm trong `sobie-collections/<tên bộ không dấu>/`. Đổi tên bộ không chuyển ảnh cũ. (GD-143, đã chốt 26/12/2026)
@@ -622,3 +622,4 @@ Then: ảnh WebP nằm trong `sobie-collections/bien/` trên R2, trang chủ đ�
 - v29 (2026-12-26): Lưu banner WebP trên R2 và dọn ảnh hết tham chiếu khi thay, xóa hoặc lưu thất bại.
 - v30 (2026-12-26): Chốt vị trí lưu ảnh R2, cho đổi tên giữ ảnh cũ và hiện mô tả trên banner. Bổ sung giả định thử lại khi xóa cache lỗi.
 - v31 (2026-12-26): Chốt quy tắc thử lại khi xóa key catalog lỗi.
+- v32 (2026-12-26): đồng bộ quyết định lỗi Redis trong Notes với E4. Developer xác nhận cho xóa bộ sưu tập còn sản phẩm, chỉ gỡ liên kết.

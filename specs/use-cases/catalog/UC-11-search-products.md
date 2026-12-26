@@ -24,7 +24,6 @@ Người dùng bấm biểu tượng tìm kiếm trên header để mở ô nh�
 3. Hệ thống tìm các sản phẩm cha Đang bán (`product_status = 'ACTIVE'`) thỏa các bộ lọc hợp lệ. Khi có từ khóa, tên sản phẩm (`product_name`) hoặc mô tả sản phẩm (`product_description`) phải khớp chuỗi con với từ khóa, không phân biệt chữ hoa, chữ thường và dấu tiếng Việt (tương đương `unaccent` + `ILIKE` với tiếng Việt) (Q1 đã chốt 22/11/2026). Khi thiếu `q` hoặc `q` rỗng sau khi cắt khoảng trắng, hệ thống bỏ điều kiện tìm theo từ khóa.
    - **Quy tắc lọc tập sản phẩm hợp lệ:** Hệ thống loại trừ các sản phẩm cha ACTIVE không có biến thể nào có `variant_sell_price > 0` khỏi tập kết quả tìm kiếm TRƯỚC KHI tính tổng số sản phẩm, tổng số trang và thực hiện phân trang LIMIT/OFFSET (đồng bộ ngày 23/11/2026). Hệ thống không ẩn sản phẩm chỉ vì hết tồn kho. Nếu sau khi loại trừ, tập kết quả rỗng thì chuyển sang Alternative Flow 3a.
    - Với `best_sellers=week`, lấy top 15 qua `facade` của `reporting`, kiểm tra trực tiếp trong DB và giữ tối đa 15 sản phẩm hợp lệ. Loại sản phẩm không hợp lệ, không bù từ ngoài top 15. Áp dụng các tiêu chí khác theo AND trong tập này. Hiện tất cả trên một trang, không phân trang.
-   - Khi Nhân viên xóa danh mục cuối của một sản phẩm theo UC-17, sản phẩm vẫn có thể xuất hiện trong tìm kiếm chung nếu đáp ứng điều kiện ở bước này.
 4. Trước khi phân trang, sản phẩm còn hàng (có biến thể với giá > 0 và tồn kho > 0) đứng trước sản phẩm hết hàng. Trong mỗi nhóm, áp dụng tiêu chí sắp xếp đã chọn và khóa phụ `product_id ASC`. Khi thiếu `sort`, dùng thứ hạng tuần trong tập `best_sellers=week` hoặc `product_created_at DESC` cho các kết quả khác.
 5. Hệ thống hiển thị trang kết quả tìm kiếm gồm:
    - H1 và tiêu đề trình duyệt cố định "Tìm kiếm nâng cao". Breadcrumb hiển thị `Trang chủ / Tìm kiếm nâng cao`.
@@ -58,7 +57,7 @@ Người dùng bấm biểu tượng tìm kiếm trên header để mở ô nh�
   - "Giá giảm dần": sắp xếp theo `effective_min_price DESC, product_id ASC`.
   - "Mới nhất": sắp xếp theo `product_created_at DESC, product_id ASC`.
   - "Tên A–Z" hoặc "Tên Z–A": sắp xếp theo tên đã chuẩn hóa, rồi theo `product_id ASC`.
-  Trong đó `effective_min_price` là mức giá bán thực tế thấp nhất hiển thị (giá sau khuyến mãi theo sản phẩm nếu có, làm tròn `ROUND_HALF_UP`) tính từ các biến thể có `variant_sell_price > 0`. Các tiêu chí sắp xếp đều có `product_id ASC` làm khóa phụ cuối cùng duy nhất để đảm bảo dữ liệu không bị lặp hoặc bỏ sót khi chuyển trang hoặc tải lại trang. Hệ thống giữ nguyên `q`, `exclude_accessories` và các tiêu chí lọc đang chọn rồi quay về trang 1 (Q10 đã chốt 23/11/2026, bổ sung tie-breaker ngày 23/11/2026).
+  Trong đó `effective_min_price` là mức giá bán thực tế thấp nhất hiển thị (giá sau khuyến mãi theo sản phẩm nếu có, làm tròn `ROUND_HALF_UP`) tính từ các biến thể có `variant_sell_price > 0`. Các tiêu chí sắp xếp đều có `product_id ASC` làm khóa phụ cuối cùng duy nhất để đảm bảo dữ liệu không bị lặp hoặc bỏ sót khi chuyển trang hoặc tải lại trang. Hệ thống giữ nguyên `q` và các tiêu chí lọc đang chọn rồi quay về trang 1 (Q10 đã chốt 23/11/2026, bổ sung tie-breaker ngày 23/11/2026).
 - **5e. Chuyển trang:** trừ “Bán chạy trong tuần”, người dùng chọn trang khác. Hệ thống hiển thị sản phẩm của trang đó, giữ nguyên `q`, tiêu chí sắp xếp và các tiêu chí lọc đang chọn trên URL (Q2, Q6 đã chốt 22/11/2026).
 - **3a. Không có kết quả tìm kiếm:** hệ thống hiển thị thông báo "Không có sản phẩm phù hợp", tổng số bằng 0 và ẩn thanh phân trang. URL có `page` vẫn không sinh trang 0.
 
@@ -177,8 +176,8 @@ Then: hệ thống hiển thị dữ liệu của trang 2 (trang cuối cùng)
 ### AC-13: Thông tin hiển thị trên thẻ sản phẩm và phân biệt biến thể
 Given: sản phẩm A Đang bán có:
   - Biến thể 1: size S, chưa có giá, tồn kho = 10
-  - Biến thể 2: trạng thái `ACTIVE`, size M, giá 200.000đ, tồn kho = 0
-  - Biến thể 3: trạng thái `ACTIVE`, size L, giá 250.000đ, tồn kho = 0
+  - Biến thể 2: size M, giá 200.000đ, tồn kho = 0
+  - Biến thể 3: size L, giá 250.000đ, tồn kho = 0
   - Sản phẩm A đang có khuyến mãi theo sản phẩm giảm 10%
 And: sản phẩm B Đang bán có biến thể, size M, giá 300.000đ, tồn kho = 5
 When: người dùng tìm kiếm từ khóa khớp với cả sản phẩm A và B
@@ -264,7 +263,7 @@ Then: mở `/products` ở trang 1, giữ `q` nếu có, xóa các tham số cò
 - **Downstream UC:** UC-12 Xem chi tiết sản phẩm
 - **Internal Services:**
   - Module `promotion`: Service công khai để lấy thông tin khuyến mãi theo sản phẩm đang hiệu lực.
-- **External Systems:** không có
+- **External Systems:** Redis
 
 ### AC-27: Nhân viên thay đổi sản phẩm làm mới danh sách cache
 Given: danh sách sản phẩm đã có trong `catalog:products`
@@ -392,6 +391,7 @@ Không còn giả định chờ duyệt.
 - v18 (2026-12-26): Thêm gợi ý sau 1 giây, bỏ phân trang bán chạy tuần và cập nhật điểm sao.
 - v19 (2026-12-26): Cập nhật khung tìm kiếm và lịch sử từ khóa.
 - v20 (2026-12-26): Chốt 3 từ khóa, ẩn phần gợi ý khi từ khóa gần nhất không khớp.
+- v21 (2026-12-26): bỏ `exclude_accessories` khỏi quy tắc sắp xếp và bỏ trường hợp sản phẩm mất danh mục cuối. AC-13 không còn trạng thái riêng của biến thể.
 
 ### AC-BUDGET — Tag khuyến mãi theo size và ngân sách
 
