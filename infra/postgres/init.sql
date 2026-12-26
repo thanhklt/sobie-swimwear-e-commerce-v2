@@ -314,6 +314,8 @@ CREATE TABLE promotion.campaign (
   campaign_start_date    timestamptz   NOT NULL,
   campaign_end_date      timestamptz   NOT NULL,
   campaign_status        varchar(20)   NOT NULL DEFAULT 'ENABLED' CHECK (campaign_status IN ('ENABLED', 'DISABLED')),
+  -- Thứ tự trên trang ưu đãi do Nhân viên đặt; chiến dịch mới lấy số lớn nhất + 1.
+  campaign_display_order_no int        NOT NULL CHECK (campaign_display_order_no > 0),
   CONSTRAINT campaign_dates_ck CHECK (campaign_end_date > campaign_start_date),
   CONSTRAINT campaign_budget_used_ck CHECK (campaign_used_amount <= campaign_budget_amount)
 );
