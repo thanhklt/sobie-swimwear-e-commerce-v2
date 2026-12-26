@@ -10,7 +10,7 @@
 Nhân viên
 
 ## Trigger
-Nhân viên mở màn hình quản lý khuyến mãi theo sản phẩm để tạo hoặc kết thúc (ngừng) một chương trình khuyến mãi.
+Nhân viên mở màn hình quản lý khuyến mãi theo sản phẩm để tạo hoặc kết thúc (ngừng) một chương trình khuyến mãi, hoặc mở danh sách chiến dịch để sắp thứ tự.
 
 ## Preconditions
 - Nhân viên đã đăng nhập (UC-02).
@@ -27,8 +27,10 @@ Nhân viên mở màn hình quản lý khuyến mãi theo sản phẩm để t�
 7. Trong khoảng thời gian hiệu lực của chiến dịch và khi chiến dịch còn đủ hạn mức ngân sách VND (và chưa bị ngừng), giá sau giảm = giá bán theo size × (100% − phần trăm giảm), làm tròn `ROUND_HALF_UP` về số nguyên VND; giá này được hiển thị trên trang chi tiết sản phẩm (UC-12) và dùng khi tính tiền đơn (UC-31).
 
 ## Alternative Flows
-- **0a. Tạo Chiến dịch khuyến mãi mới:** Nhân viên bấm "+ Tạo chiến dịch", nhập tên chiến dịch, mô tả (tùy chọn), ngày bắt đầu, ngày kết thúc và hạn mức ngân sách (VND > 0) → xác nhận tại popup → hệ thống cấp mã `CD-<4 số>` và lưu chiến dịch. Sau commit, xóa key trang ưu đãi và key thanh ưu đãi.
-- **0b. Ngừng chiến dịch:** Nhân viên bấm "Ngừng chiến dịch". Chiến dịch và mọi ưu đãi con chuyển sang tắt, không bật lại được. [GD-147] Có thể ngừng cả chiến dịch đã qua ngày kết thúc để gỡ khỏi UC-43. Sau commit, xóa `catalog:products`, `catalog:home_vouchers`, key trang ưu đãi và key thanh ưu đãi.
+- **0a. Tạo Chiến dịch khuyến mãi mới:** Nhân viên bấm "+ Tạo chiến dịch", nhập tên chiến dịch, mô tả (tùy chọn), ngày bắt đầu, ngày kết thúc và hạn mức ngân sách (VND > 0) → xác nhận tại popup → hệ thống cấp mã `CD-<4 số>` và lưu chiến dịch ở cuối thứ tự hiển thị. Sau commit, xóa key trang ưu đãi và key thanh ưu đãi.
+- **0b. Ngừng chiến dịch:** Nhân viên bấm "Ngừng chiến dịch". Chiến dịch và mọi ưu đãi con chuyển sang tắt, không bật lại được. Có thể ngừng cả chiến dịch đã qua ngày kết thúc để gỡ khỏi UC-43. Sau commit, xóa `catalog:products`, `catalog:home_vouchers`, key trang ưu đãi và key thanh ưu đãi.
+- **0c. Sắp thứ tự chiến dịch:** Nhân viên kéo thả chiến dịch để đặt thứ tự trên trang ưu đãi (UC-43). Thứ tự chỉ đổi khi Nhân viên sửa. Sau commit, xóa key trang ưu đãi.
+  - [GD-153] Lưu thứ tự bằng cột mới `campaign_display_order_no` của `promotion.campaign`. Danh sách sắp xếp gồm mọi chiến dịch chưa ngừng, có thêm nút Lên/Xuống cho bàn phím và cảm ứng, bấm lưu mới áp dụng. Hai Nhân viên cùng sửa thì người lưu sau được báo thứ tự đã thay đổi và phải tải lại. Dữ liệu mẫu đánh thứ tự theo mã chiến dịch tăng dần.
 - **5a. Hủy tại popup xác nhận:** Nhân viên bấm "Hủy" → hệ thống không lưu, quay lại màn hình nhập với dữ liệu đã nhập.
 - **1a. Kết thúc chương trình lẻ (ngừng khuyến mãi):** Nhân viên chọn một khuyến mãi chưa kết thúc và bấm "Kết thúc chương trình" → chỉ khuyến mãi đó chuyển trạng thái tắt và hết hiệu lực ngay; các khuyến mãi khác trong chiến dịch giữ nguyên. Đơn đã tạo không thay đổi. Sau khi commit, xóa `catalog:products` và key trang ưu đãi.
 - **1b. Xem và lọc danh sách khuyến mãi:** Nhân viên xem danh sách khuyến mãi theo sản phẩm kèm chiến dịch, thời gian chiến dịch và trạng thái: "Sắp diễn ra", "Đang hiệu lực", hoặc "Đã kết thúc"; lọc được theo chiến dịch và khoảng thời gian.
@@ -121,10 +123,25 @@ And: “Chỉ hiện đã chọn” cho phép kiểm tra toàn bộ lựa chọn
 And: Khi có xung đột, giữ popup và mức giảm, đánh dấu và bỏ chọn các sản phẩm xung đột, giữ các sản phẩm hợp lệ để xác nhận lại.
 And: Nếu danh sách trống, trùng mã, sản phẩm không còn bán hoặc vừa có khuyến mãi giao thời gian, báo lỗi và không lưu bất kỳ chương trình nào
 
-### AC-13: Ngừng chiến dịch hết hạn [GD-147]
+### AC-13: Ngừng chiến dịch hết hạn
 Given: CD-0001 kết thúc ngày 25/12, còn hiện trên UC-43
 When: ngày 26/12 Nhân viên bấm "Ngừng chiến dịch" cho CD-0001
 Then: sau commit hệ thống xóa cache theo 0b, UC-43 không còn CD-0001 và các ưu đãi con
+
+### AC-14: Sắp thứ tự chiến dịch
+Given: thứ tự hiện tại là CD-0001, CD-0002, CD-0003, mỗi chiến dịch có ưu đãi công khai
+When: Nhân viên kéo CD-0003 lên đầu và lưu
+Then: sau commit hệ thống xóa key trang ưu đãi, UC-43 hiện CD-0003, CD-0001, CD-0002
+
+### AC-15: Chiến dịch mới nằm cuối
+Given: thứ tự hiện tại là CD-0003, CD-0001, CD-0002
+When: Nhân viên tạo CD-0004 bắt đầu sớm hơn cả ba chiến dịch
+Then: thứ tự là CD-0003, CD-0001, CD-0002, CD-0004
+
+### AC-16: Hai Nhân viên cùng sắp thứ tự [GD-153]
+Given: A và B cùng mở danh sách có thứ tự CD-0001, CD-0002
+When: A đổi thành CD-0002, CD-0001 và lưu, sau đó B lưu thứ tự đang mở
+Then: hệ thống báo B thứ tự đã thay đổi và cần tải lại, giữ CD-0002, CD-0001
 
 ## Dependencies
 - **Upstream UC:** UC-02, UC-14, UC-16
@@ -133,7 +150,7 @@ Then: sau commit hệ thống xóa cache theo 0b, UC-43 không còn CD-0001 và 
 
 ## Notes
 - Theo BR: khuyến mãi theo sản phẩm giảm trực tiếp trên giá sản phẩm và hiển thị trên trang chi tiết sản phẩm; được tính cùng với mức giảm được chọn giữa khuyến mãi hóa đơn và voucher (UC-31).
-- Danh sách quản trị đọc DB. Xóa cache theo UC-43. [GD-145] Áp dụng quy tắc thử lại cho cả các key catalog.
+- Danh sách quản trị đọc DB. Xóa cache theo UC-43. Áp dụng quy tắc thử lại cho cả các key catalog.
 
 **Quyết định đã chốt**
 - Giảm theo phần trăm; không có mức giảm tối đa; tiền làm tròn `ROUND_HALF_UP` về số nguyên VND (đã chốt 15/11/2026, theo ERD).
@@ -148,13 +165,15 @@ Then: sau commit hệ thống xóa cache theo 0b, UC-43 không còn CD-0001 và 
 - Khi tạo khuyến mãi, hệ thống hiển thị popup xác nhận; chỉ lưu khi Nhân viên bấm xác nhận (đã chốt 15/11/2026).
 - Khuyến mãi không có tên, nhận diện bằng mã khuyến mãi `KM-<4 số>` (đã chốt 20/11/2026, data model v2, Q21).
 - Lọc được theo chiến dịch và khoảng thời gian (đã chốt 26/12/2026).
+- Khi xóa key catalog lỗi, thử lại tối đa 3 lần như UC-43. (GD-145, đã chốt 26/12/2026)
+- Nhân viên ngừng được cả chiến dịch đã qua ngày kết thúc để gỡ khỏi trang ưu đãi. (GD-147, đã chốt 26/12/2026)
+- Thứ tự chiến dịch trên trang ưu đãi do Nhân viên kéo thả ở portal. Chiến dịch mới nằm cuối. Chiến dịch bắt đầu, kết thúc hay hết ngân sách không làm đổi vị trí. (GD-131, đã chốt 26/12/2026)
 
 **Quy tắc đã chốt theo data model v2**
 - Phần trăm giảm hợp lệ: lớn hơn 0 và nhỏ hơn 100; database có CHECK constraint tương ứng.
 
 **Giả định [GD]**
-- [GD-145] Khi xóa key catalog lỗi, thử lại tối đa 3 lần như UC-43.
-- [GD-147] Cho ngừng chiến dịch đã qua ngày kết thúc để gỡ khỏi trang ưu đãi.
+- [GD-153] Lưu thứ tự bằng cột mới `campaign_display_order_no` của `promotion.campaign`. Danh sách sắp xếp gồm mọi chiến dịch chưa ngừng, có thêm nút Lên/Xuống cho bàn phím và cảm ứng, bấm lưu mới áp dụng. Hai Nhân viên cùng sửa thì người lưu sau được báo thứ tự đã thay đổi và phải tải lại. Dữ liệu mẫu đánh thứ tự theo mã chiến dịch tăng dần.
 
 ## History
 - v1 (2026-11-15): initial
@@ -171,3 +190,4 @@ Then: sau commit hệ thống xóa cache theo 0b, UC-43 không còn CD-0001 và 
 - v12 (2026-12-12): Tạo theo nhóm với một mức giảm chung, mỗi mã vẫn gắn một sản phẩm.
 - v13 (2026-12-19): Tổ chức theo Chiến dịch khuyến mãi (`CD-<4 số>`): bắt buộc chọn chiến dịch chưa kết thúc khi tạo, kế thừa 100% thời gian & hạn mức ngân sách VND của chiến dịch, cho phép cùng sản phẩm thuộc 2 chiến dịch không giao thời gian.
 - v14 (2026-12-26): chốt hiệu lực theo chiến dịch, cập nhật cache và thêm AC-13.
+- v15 (2026-12-26): thêm sắp thứ tự chiến dịch (0c, AC-14 đến AC-16), chốt ngừng chiến dịch đã hết hạn.

@@ -20,7 +20,7 @@ Nhân viên mở mục quản lý bài viết Góc SOBIE tại portal.
 1. Hệ thống kiểm tra quyền Nhân viên cho mỗi yêu cầu. Portal đọc DB trực tiếp, hiện mọi bài theo thứ tự đã lưu, gồm cả bài Ẩn, không phân trang [GD-117]. Các trang quản lý không cache và trả `Cache-Control: no-store`.
 2. Nhân viên chọn tạo bài, nhập tiêu đề và nội dung, có thể tải ảnh đại diện và chèn ảnh vào nội dung rồi bấm lưu.
 3. Máy chủ cắt khoảng trắng hai đầu tiêu đề, yêu cầu từ 1 đến 255 ký tự.
-4. Máy chủ lọc nội dung trước khi lưu. Chỉ giữ văn bản và 6 loại định dạng gồm đề mục, chữ đậm, chữ nghiêng, danh sách, liên kết và ảnh. Loại script, thuộc tính sự kiện, liên kết `javascript:` và mọi thành phần ngoài danh sách cho phép. Giữ cả ảnh trỏ tới trang web khác. [GD-149] Chỉ giữ địa chỉ ảnh dùng HTTPS.
+4. Máy chủ lọc nội dung trước khi lưu. Chỉ giữ văn bản và 6 loại định dạng gồm đề mục, chữ đậm, chữ nghiêng, danh sách, liên kết và ảnh. Loại script, thuộc tính sự kiện, liên kết `javascript:` và mọi thành phần ngoài danh sách cho phép. Giữ ảnh ngoài trong nội dung bài nếu địa chỉ dùng HTTP hoặc HTTPS. Loại mọi kiểu địa chỉ ảnh ngoài khác, kể cả `javascript:` và `data:`.
 5. Hệ thống yêu cầu nội dung sau lọc có chữ hoặc ảnh. Với tệp tải lên làm ảnh đại diện hoặc ảnh trong bài, hệ thống nhận diện JPEG, PNG hoặc WebP bằng chữ ký tệp, giới hạn 5 MB mỗi ảnh và tải ảnh hợp lệ lên R2.
 6. Trong một transaction, hệ thống sinh địa chỉ duy nhất từ tiêu đề, lưu bài ở trạng thái Ẩn, cuối thứ tự, cùng thời điểm tạo và cập nhật theo UTC. Địa chỉ dùng chữ thường không dấu và số, nối bằng dấu gạch ngang. Nếu trùng, thêm số vào cuối địa chỉ bài sau, kể cả khi ghi đồng thời.
 7. Sau khi PostgreSQL commit, hệ thống xóa cache Redis của danh sách bài Hiển thị, dọn ảnh hết tham chiếu theo 7a và báo thành công. Áp dụng cho tạo, sửa, đổi trạng thái, đổi thứ tự và xóa bài.
@@ -71,15 +71,15 @@ Given: Nhân viên nhập 1 đề mục, 1 đoạn đậm, 1 đoạn nghiêng, 1
 When: Nhân viên lưu rồi mở lại bài
 Then: cả 6 loại còn nguyên
 
-### AC-6: Lọc trên máy chủ [GD-149]
+### AC-6: Lọc trên máy chủ
 Given: yêu cầu gửi trực tiếp chứa chữ "Bơi", script, thuộc tính sự kiện, liên kết `javascript:`, video và ảnh ngoài `https://example.org/boi.jpg`
 When: máy chủ lưu bài
 Then: giữ chữ “Bơi” và ảnh ngoài với nguyên địa chỉ HTTPS, loại script, thuộc tính sự kiện, liên kết `javascript:` và video
 
-### AC-7: Kiểm tra nội dung sau lọc [GD-149]
+### AC-7: Kiểm tra nội dung sau lọc
 Given: tiêu đề hợp lệ
-When: Nhân viên lần lượt gửi nội dung trống, chỉ có script, chỉ có ảnh `http://example.org/a.jpg`, chỉ có ảnh `https://example.org/a.jpg` và chỉ có 1 ảnh hợp lệ tải lên
-Then: 3 lần đầu báo thiếu nội dung, 2 lần cuối lưu được ảnh
+When: Nhân viên lần lượt gửi nội dung trống, chỉ có script, chỉ có ảnh `javascript:alert(1)`, chỉ có ảnh `data:image/png;base64,AA==`, chỉ có ảnh `http://example.org/a.jpg`, chỉ có ảnh `https://example.org/a.jpg` và chỉ có 1 ảnh hợp lệ tải lên
+Then: 4 lần đầu báo thiếu nội dung, 3 lần cuối lưu được ảnh
 
 ### AC-8: Định dạng và dung lượng ảnh
 Given: có 3 tệp JPEG, PNG và WebP đúng chữ ký, mỗi tệp 5 MB
@@ -188,6 +188,7 @@ Then: cả 3 trang không có hẹn giờ đăng, bình luận, chia sẻ, phân
 - **External Systems:** R2, Redis.
 
 ## Notes
+- Ảnh HTTP có thể không hiện khi trang chạy HTTPS.
 ### Quyết định đã chốt
 - Module `content` có schema riêng, lưu tiêu đề, nội dung đã lọc, địa chỉ duy nhất, ảnh, trạng thái, thứ tự và thời điểm tạo, cập nhật. Trang chủ lấy bài qua `facade` của `content` (đã chốt 25/12/2026).
 - Chỉ Nhân viên quản lý bài. Bài có 2 trạng thái Ẩn và Hiển thị. Xóa sau xác nhận là xóa hẳn (đã chốt 25/12/2026).
@@ -197,11 +198,13 @@ Then: cả 3 trang không có hẹn giờ đăng, bình luận, chia sẻ, phân
 - Địa chỉ dùng chữ thường không dấu và số, nối bằng dấu gạch ngang. Khi trùng, thêm số vào cuối địa chỉ bài sau kể cả khi tạo đồng thời. Tiêu đề không có chữ cái hay chữ số nào thì báo lỗi. (GD-115, đã chốt 26/12/2026)
 - Mỗi lần chuyển từ Ẩn sang Hiển thị đều đưa bài xuống cuối, kể cả lần đầu, còn yêu cầu hiện lặp giữ nguyên thứ tự. (GD-116, đã chốt 26/12/2026)
 
+- Giữ ảnh ngoài trong nội dung bài nếu địa chỉ dùng HTTP hoặc HTTPS. Loại mọi kiểu địa chỉ ảnh ngoài khác, kể cả `javascript:` và `data:`. (GD-149, đã chốt 26/12/2026)
+
 ### Giả định [GD]
 - [GD-117] Portal hiện mọi bài trên một trang theo thứ tự đã lưu, cho kéo thả hoặc dùng Lên/Xuống rồi lưu và từ chối danh sách không còn khớp với DB.
 - Ghi chú: chờ giao diện trang Góc SOBIE để chốt số bài.
-- [GD-149] Chỉ nhận địa chỉ ảnh dùng HTTPS.
 
 ## History
 - v1 (2026-12-25): Đặc tả quản lý bài viết Góc SOBIE tại portal.
 - v2 (2026-12-26): Chốt giới hạn tiêu đề, ảnh ngoài, gỡ ảnh đại diện, địa chỉ bài và thứ tự khi hiện lại.
+- v3 (2026-12-26): Chấp nhận ảnh ngoài HTTP và HTTPS trong nội dung bài.

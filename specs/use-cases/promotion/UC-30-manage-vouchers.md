@@ -172,7 +172,7 @@ Then: không xóa key nào cho giao dịch này
 
 ## Notes
 - Lượt dùng được trừ và hoàn theo quy tắc ở UC-31.
-- `catalog:home_vouchers` giữ TTL tới mốc bắt đầu/kết thúc gần nhất của voucher có thứ tự, tối thiểu 1 giây, tối đa 1 giờ. Xóa theo bước 6, 1a, 1d, 7b và khi ngừng chiến dịch. [GD-145] Thử lại khi xóa lỗi như UC-43.
+- `catalog:home_vouchers` giữ TTL tới mốc bắt đầu/kết thúc gần nhất của voucher có thứ tự, tối thiểu 1 giây, tối đa 1 giờ. Xóa theo bước 6, 1a, 1d, 7b và khi ngừng chiến dịch. Thử lại khi xóa lỗi như UC-43.
 
 **Quyết định đã chốt**
 - Trang chủ và thanh tự ẩn voucher hết lượt, hết hạn, đã ngừng hoặc thuộc chiến dịch đã ngừng hay hết ngân sách (GD-121, đã chốt 26/12/2026).
@@ -191,8 +191,9 @@ Then: không xóa key nào cho giao dịch này
 - Lọc theo khoảng thời gian: hiển thị voucher có thời gian hiệu lực giao với khoảng đã chọn, kể cả giao một phần (đã chốt 15/11/2026).
 - Mã voucher lưu đúng như Nhân viên nhập (giữ nguyên hoa/thường); chỉ kiểm tra trùng và tra cứu là không phân biệt hoa thường (đã chốt 05/12/2026)
 
+- Khi xóa key catalog lỗi, thử lại tối đa 3 lần như UC-43. (GD-145, đã chốt 26/12/2026)
+
 **Giả định [GD]**
-- [GD-145] Khi xóa key catalog lỗi, thử lại tối đa 3 lần như UC-43.
 - Mã voucher không phân biệt hoa thường (được ràng buộc bởi unique index trên `lower(code_promotion_code)`).
 
 ## History
@@ -209,4 +210,4 @@ Then: không xóa key nào cho giao dịch này
 - v11 (2026-12-05): chốt lưu mã đúng hoa/thường như Nhân viên nhập, kiểm tra trùng và tra cứu không phân biệt hoa thường.
 - v12 (2026-12-19): gắn voucher CODE vào Chiến dịch (`CD-<4 số>`), kế thừa 100% thời gian và kiểm soát thêm hạn mức ngân sách VND của chiến dịch.
 - v13 (2026-12-25): thêm tiền giảm trên popup, phạm vi công khai mã, giới hạn 3 mã ở UC-09 và xóa cache theo lượt và ngân sách.
-- v14 (2026-12-26): đồng bộ hiển thị ưu đãi và xóa cache sau commit.
+- v14 (2026-12-26): đồng bộ hiển thị ưu đãi và xóa cache sau commit, chốt quy tắc thử lại.

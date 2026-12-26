@@ -23,13 +23,13 @@ Khách bấm "Đánh giá" của một sản phẩm trong chi tiết đơn của
 3. Khách chọn số sao nguyên từ 1 đến 5, có thể nhập nhận xét tối đa 1.000 ký tự, không kèm ảnh. Hệ thống đếm trên nội dung khách gửi, kể cả khoảng trắng đầu và cuối. Trong giới hạn này, chuỗi rỗng hoặc toàn khoảng trắng được coi là không có nhận xét.
 4. Khách gửi. Server kiểm tra lại phiên, các điều kiện ở bước 2 và dữ liệu ở bước 3, kể cả khi khách gửi trực tiếp không qua giao diện.
 5. Hệ thống bảo đảm mỗi cặp đơn và sản phẩm chỉ có một đánh giá, kể cả khi gửi đồng thời. Hệ thống lưu đánh giá ở trạng thái Hiển thị và cập nhật điểm theo quy tắc bên dưới.
-6. Sau commit, đánh giá hiện ngay, không chờ duyệt. Nhận xét là văn bản thuần, không chạy HTML. Trước khi trả HTML công khai, hệ thống chỉ giữ chữ cái đầu của từ đầu kèm dấu chấm và nguyên từ cuối (“Nguyễn Minh Anh” thành “N. Anh”). Tên một từ thì hiện nguyên từ đó [GD-148].
+6. Sau commit, đánh giá hiện ngay, không chờ duyệt. Nhận xét là văn bản thuần, không chạy HTML. Với mọi khách, UC-09 và UC-12 chỉ hiện 8 ký tự đầu của `account_key` người đánh giá, ví dụ “3f9a1c7e”. HTML công khai không chứa họ tên hay `account_key` đầy đủ của người đánh giá. Portal UC-47 vẫn hiện họ tên đầy đủ.
 
 ### Điểm đánh giá dùng chung
 - Điểm trung bình là trung bình số sao của các đánh giá đang hiển thị của sản phẩm. Số lượt là số đánh giá đang hiển thị. Đánh giá ẩn không góp vào hai số này và không có trong danh sách công khai.
 - Khi thêm, ẩn hoặc hiện lại, `review` khóa dòng sản phẩm qua `facade` của `catalog` trước khi tính lại từ các đánh giá đang hiển thị. Qua cùng `facade`, hệ thống lưu điểm vào `product_total_score_review` trong cùng transaction với đánh giá. Không còn lượt nào thì lưu 0.
 - Làm tròn điểm trung bình bằng `ROUND_HALF_UP` khi lưu. Lưu và hiện 1 chữ số thập phân. Với 5, 4, 4 sao, lưu và hiện 4,3.
-- Thẻ trên trang danh sách lấy điểm từ `catalog:products`. Sau commit, xóa `catalog:products` và key khối Đánh giá trang chủ (UC-09) khi thêm, ẩn hoặc hiện lại đánh giá. Xóa key lỗi thì thử lại tối đa 3 lần (áp dụng cho key catalog theo [GD-145]). Nếu vẫn lỗi, ghi log cảnh báo, vẫn báo thành công và không rollback. Điểm cũ có thể còn đến lần xóa thành công hoặc hết TTL. Trang chi tiết sản phẩm và trang yêu thích đọc trực tiếp từ DB.
+- Thẻ trên trang danh sách lấy điểm từ `catalog:products`. Sau commit, xóa `catalog:products` và key khối Đánh giá trang chủ (UC-09) khi thêm, ẩn hoặc hiện lại đánh giá. Xóa key lỗi thì thử lại tối đa 3 lần (áp dụng cho mọi key catalog, GD-145). Nếu vẫn lỗi, ghi log cảnh báo, vẫn báo thành công và không rollback. Điểm cũ có thể còn đến lần xóa thành công hoặc hết TTL. Trang chi tiết sản phẩm và trang yêu thích đọc trực tiếp từ DB.
 - Thẻ chỉ hiện điểm trung bình, không hiện số lượt. Không có đánh giá đang hiển thị thì để trống chỗ điểm sao, không hiện 0.
 
 ## Alternative Flows
@@ -86,10 +86,10 @@ Given: đơn đủ điều kiện
 When: khách gửi 3 sao và 5 dấu cách
 Then: lưu 1 lượt 3 sao không có nhận xét
 
-### AC-8: Bảo vệ tên và nội dung [GD-148]
-Given: Nguyễn Văn Tâm và Lan mỗi người gửi 1 nhận xét “<b>Đẹp</b>”
+### AC-8: Bảo vệ tên và nội dung
+Given: hai khách có tên một từ và nhiều từ, khóa lần lượt bắt đầu bằng “3f9a1c7e” và “ab123456”, mỗi người gửi 1 nhận xét “<b>Đẹp</b>”
 When: người khác xem HTML công khai
-Then: chỉ hiện N. Tâm và Lan, HTML không chứa “Nguyễn Văn Tâm”, cả 2 nhận xét hiện nguyên văn, không tạo thẻ b
+Then: chỉ hiện mã 3f9a1c7e và ab123456, HTML không chứa họ tên hay khóa đầy đủ của hai khách, cả 2 nhận xét hiện nguyên văn, không tạo thẻ b
 
 ### AC-9: Gửi trùng
 Given: A có 2 size trong 1 đơn, chưa có đánh giá
@@ -132,7 +132,7 @@ Then: báo lỗi lưu, lượt cũ vẫn 4 sao, điểm vẫn 4,0 và không g�
 
 ### AC-18: Redis lỗi
 Given: A chưa có đánh giá
-When: gửi 5 sao thành công nhưng DEL catalog:products sau commit bị lỗi cả lần đầu và 3 lần thử lại [GD-145]
+When: gửi 5 sao thành công nhưng DEL catalog:products sau commit bị lỗi cả lần đầu và 3 lần thử lại
 Then: ghi 1 cảnh báo, báo thành công, UC-12 đọc được 1 lượt và 5,0 sao, không rollback
 
 ### AC-19: Làm tròn một lần khi lưu
@@ -160,15 +160,16 @@ Then: lưu 1 lượt 4 sao và điểm 4,0, trang chi tiết A vẫn trả 404 t
 - Làm tròn điểm trung bình bằng `ROUND_HALF_UP` khi lưu. Lưu và hiện 1 chữ số thập phân. (GD-101, đã chốt 26/12/2026)
 - Đếm tối đa 1.000 ký tự trên nhận xét khách gửi, kể cả khoảng trắng đầu và cuối. Nhận xét toàn khoảng trắng trong giới hạn được coi là không có nhận xét. (GD-102, đã chốt 26/12/2026)
 - Khách không được sửa, xóa hay viết lại đánh giá, kể cả khi bị ẩn. Quyết định này thay GD-63, GD-103 hết áp dụng. (GD-104, đã chốt 26/12/2026)
-- Hiện chữ cái đầu của từ đầu kèm dấu chấm và nguyên từ cuối, ví dụ “Nguyễn Minh Anh” thành “N. Anh”. Thay GD-67. (GD-105, đã chốt 26/12/2026)
+- GD-105 đã được thay bởi GD-148.
+- Với mọi khách, UC-09 và UC-12 chỉ hiện 8 ký tự đầu của `account_key` người đánh giá, ví dụ “3f9a1c7e”. HTML công khai không chứa họ tên hay `account_key` đầy đủ của người đánh giá. Portal UC-47 vẫn hiện họ tên đầy đủ. Thay GD-105 và GD-67. (GD-148, đã chốt 26/12/2026)
 - Khách vẫn được đánh giá sản phẩm đã Ngừng bán. (GD-111, đã chốt 26/12/2026)
 - Xóa key khối Đánh giá trang chủ khi có đánh giá mới hoặc Nhân viên ẩn, hiện lại đánh giá. (GD-123, đã chốt 26/12/2026)
 - Sau commit mới xóa key. Xóa lỗi thì thử lại tối đa 3 lần, vẫn lỗi thì ghi log cảnh báo, không rollback và chờ TTL. (GD-134, đã chốt 26/12/2026)
+- Khi xóa key catalog lỗi, thử lại tối đa 3 lần cho mọi key catalog hiện có. (GD-145, đã chốt 26/12/2026)
 
-### Giả định [GD]
-- [GD-148] Tên một từ thì hiện nguyên từ đó.
-- [GD-145] Khi xóa key catalog lỗi, thử lại tối đa 3 lần cho mọi key catalog hiện có.
+Không còn giả định chờ duyệt.
 
 ## History
 - v1 (2026-12-25): Đặc tả đánh giá sản phẩm theo BR-011 và BR-008.
 - v2 (2026-12-26): Bỏ quyền sửa, xóa và viết lại. Cập nhật cách đếm ký tự, hiện tên, lưu điểm và xóa cache.
+- v3 (2026-12-26): Cập nhật cách hiện người đánh giá công khai, chốt quy tắc thử lại khi xóa key.

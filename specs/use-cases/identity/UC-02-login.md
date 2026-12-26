@@ -34,7 +34,7 @@ Người dùng bấm "Đăng nhập", hoặc bị yêu cầu đăng nhập khi t
 - **1f. Đích quay lại không hợp lệ hoặc không đúng phạm vi:** bỏ qua `return_url` và dùng chuyển hướng mặc định ở bước 7, không chuyển tới đích bị từ chối. Chỉ chấp nhận đường dẫn nội bộ đã chuẩn hóa thuộc trang chủ `/`, trang tìm kiếm hoặc duyệt danh mục `/products` (giữ query), trang chi tiết sản phẩm, trang ưu đãi (UC-43), `/account/wishlist`, checkout hoặc trang đơn hàng của khách (danh sách và chi tiết đơn theo UC-21), không có scheme/host và bắt đầu bằng đúng một dấu `/`. Từ chối URL tuyệt đối, dạng `//`, dấu gạch chéo ngược, ký tự điều khiển, đường dẫn khác phạm vi và các biến thể mã hóa dẫn tới đích bị cấm. Chỉ kiểm tra tiền tố `/` là không đủ. Đăng nhập portal quản trị không sử dụng `return_url` của storefront.
 - **1g. Tra cứu đơn hàng từ footer:** khách chưa đăng nhập bấm "Tra cứu đơn hàng" được chuyển đến trang đăng nhập storefront kèm `return_url` trỏ về danh sách "Đơn hàng của tôi". Sau khi khách đăng nhập bằng mật khẩu Sobie hoặc Google, server kiểm tra lại đích theo 1f rồi chuyển khách về danh sách đơn của mình (UC-21) nếu đích hợp lệ.
 - **6a. Gia hạn phiên:** mỗi request có phiên còn hạn thì hệ thống lùi thời điểm hết hạn thêm 30 phút (Khách hàng) hoặc 1 giờ (Nhân viên / Admin) tính từ lúc đó. Lượt tự hỏi trạng thái thanh toán QR không gia hạn phiên.
-- **6b. Phiên hết hạn:** người dùng không thao tác quá hạn phiên; request tiếp theo coi như chưa đăng nhập, trang cần đăng nhập chuyển người dùng tới trang đăng nhập của cổng tương ứng. `[GD-150]` Khi phiên hết hạn, trang QR ngừng tự hỏi trạng thái và mời khách đăng nhập lại.
+- **6b. Phiên hết hạn:** người dùng không thao tác quá hạn phiên; request tiếp theo coi như chưa đăng nhập, trang cần đăng nhập chuyển người dùng tới trang đăng nhập của cổng tương ứng. Hết phiên, trang QR ngừng tự hỏi và mời khách đăng nhập lại. Webhook UC-25 vẫn ghi nhận chuyển khoản khớp và chuyển đơn sang “Đã thanh toán” không phụ thuộc vào phiên đăng nhập. Sau khi đăng nhập lại, khách mở lại đơn để xem trạng thái mới hoặc mã QR nếu đơn còn “Chưa xử lý”, “Chưa thanh toán” và chưa đủ 24 giờ từ lúc đặt.
 
 ## Exceptions
 - **E1. Sai thông tin đăng nhập:** nếu không tìm thấy tài khoản, mật khẩu sai hoặc tài khoản chỉ dùng Google được nhập vào biểu mẫu mật khẩu, hệ thống báo chung "Thông tin đăng nhập không đúng" và không tạo phiên.
@@ -209,7 +209,7 @@ Then: khách quay lại trang ưu đãi, danh sách yêu thích không tự thay
 Given: phiên của khách hết hạn lúc 10:30, trang đang hiện QR
 When: trang tự hỏi trạng thái lúc 10:29:55 và khách không thao tác thêm
 Then: hạn phiên vẫn là 10:30
-And: `[GD-150]` khi phiên hết hạn, trang ngừng tự hỏi và mời khách đăng nhập lại
+And: khi phiên hết hạn, trang ngừng tự hỏi và mời khách đăng nhập lại
 
 ## Dependencies
 - **Upstream UC:** UC-01 Đăng ký tài khoản, UC-06 Admin tạo tài khoản, UC-08 Khóa và mở khóa tài khoản
@@ -240,8 +240,10 @@ And: `[GD-150]` khi phiên hết hạn, trang ngừng tự hỏi và mời khác
 - Trang đơn hàng của khách gồm danh sách đơn và chi tiết đơn (UC-21) (GD-93, đã chốt 26/12/2026).
 - Lượt tự hỏi trạng thái thanh toán QR không gia hạn phiên (GD-82, đã chốt 26/12/2026).
 
+- Hết phiên, trang QR ngừng tự hỏi và mời khách đăng nhập lại. Webhook UC-25 vẫn ghi nhận chuyển khoản khớp và chuyển đơn sang “Đã thanh toán” không phụ thuộc vào phiên đăng nhập. Sau khi đăng nhập lại, khách mở lại đơn để xem trạng thái mới hoặc mã QR nếu đơn còn “Chưa xử lý”, “Chưa thanh toán” và chưa đủ 24 giờ từ lúc đặt. (GD-150, đã chốt 26/12/2026)
+
 ### Giả định [GD]
-- `[GD-150]` Khi phiên hết hạn, trang QR ngừng tự hỏi trạng thái và mời khách đăng nhập lại.
+Không còn giả định chờ duyệt.
 
 ## History
 - v1 (2026-11-15): initial
@@ -260,3 +262,4 @@ And: `[GD-150]` khi phiên hết hạn, trang ngừng tự hỏi và mời khác
 - (2026-12-05): đồng bộ phạm vi đích quay lại trong AC-24 và Notes theo B-7.
 - v13 (2026-12-25): nối luồng quên mật khẩu với UC-42, bổ sung đích quay lại UC-21 và đăng nhập bằng cả hai cách sau khi tạo mật khẩu Sobie. Sửa AC-10, AC-24 và thêm AC-26 đến AC-30. Trang ưu đãi là đích quay lại `[GD-92]`.
 - v14 (2026-12-26): chốt đích quay lại sau đăng nhập và loại lượt tự hỏi trạng thái QR khỏi thao tác gia hạn phiên.
+- v15 (2026-12-26): Làm rõ việc ghi nhận chuyển khoản khi hết phiên.

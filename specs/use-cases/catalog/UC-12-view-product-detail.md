@@ -27,7 +27,7 @@ Người dùng bấm vào một thẻ sản phẩm (từ trang chủ, danh mục
    - Bộ chọn số lượng (mặc định là 1) và nút "Thêm vào giỏ hàng".
    - Khối “Sobie đề xuất cho bạn” hiển thị tối đa bốn sản phẩm Đang bán có ít nhất một biến thể có giá bán hợp lệ. Hệ thống ưu tiên sản phẩm có chung ít nhất một bộ sưu tập với sản phẩm đang xem. Nếu chưa đủ bốn, hệ thống bổ sung sản phẩm cùng giới tính và có chung ít nhất một danh mục với sản phẩm đang xem, sau đó bổ sung sản phẩm cùng giới tính còn lại (không có chung danh mục nào, kể cả sản phẩm chưa thuộc danh mục nào) nếu vẫn còn thiếu. Sản phẩm đang xem chưa thuộc danh mục nào thì bỏ qua mức cùng danh mục [GD]. Mỗi mức sắp theo `product_id`. Hệ thống loại sản phẩm đang xem và chỉ hiển thị mỗi sản phẩm một lần. Khối được ẩn khi không có sản phẩm phù hợp. Nút “Xem thêm” chờ UC-11.
      + Điểm sao trung bình theo quy tắc bên dưới, không kèm số lượt. Nếu không có đánh giá hiển thị thì để trống. Mọi thẻ đều có nút yêu thích (UC-38). Thêm nhanh theo UC-18 1a, thẻ hết hàng không có khung thêm nhanh (UC-18 AC-20).
-   - Hệ thống đọc điểm từ DB và lấy số lượt cùng danh sách đang hiển thị qua `facade` của `review`. Hiện điểm trung bình, số lượt và 3 đánh giá mới nhất. Mỗi dòng có tên theo UC-46 (“Nguyễn Minh Anh” thành “N. Anh”, tên một từ giữ nguyên [GD-148]), số sao, nhận xét dạng văn bản thuần nếu có và ngày gửi theo `Asia/Ho_Chi_Minh`. HTML công khai không chứa họ tên đầy đủ nếu tên có nhiều từ.
+   - Hệ thống đọc điểm từ DB và lấy số lượt cùng danh sách đang hiển thị qua `facade` của `review`. Hiện điểm trung bình, số lượt và 3 đánh giá mới nhất. Mỗi dòng có mã người đánh giá, số sao, nhận xét dạng văn bản thuần nếu có và ngày gửi theo `Asia/Ho_Chi_Minh`. Với mọi khách, UC-09 và UC-12 chỉ hiện 8 ký tự đầu của `account_key` người đánh giá, ví dụ “3f9a1c7e”. HTML công khai không chứa họ tên hay `account_key` đầy đủ của người đánh giá. Portal UC-47 vẫn hiện họ tên đầy đủ.
    - Nếu không có lượt hiển thị, ghi "Chưa có đánh giá nào", không hiện điểm 0. Khách chỉ đọc tại đây, không có nút viết đánh giá. Khách viết đánh giá từ chi tiết đơn “Giao thành công” (UC-21).
 3. Người dùng chọn size. Hệ thống vô hiệu hóa các size chưa có giá bán hợp lệ.
 4. Hệ thống xác định biến thể theo size đã chọn và hiển thị đơn giá của size đó (giá gốc và giá sau giảm nếu có khuyến mãi).
@@ -226,9 +226,9 @@ And: tất cả các nút chọn size, bộ chọn số lượng và nút "Thêm
 And: hiển thị thông báo "Sản phẩm tạm ngừng kinh doanh"
 
 ### AC-24: Đọc đánh giá
-Given: Nguyễn Văn Tâm gửi 5 sao kèm “Đẹp” lúc 18:00 UTC ngày 24/12/2026, An gửi 3 sao không nhận xét và 1 lượt 1 sao bị ẩn
+Given: tài khoản có khóa bắt đầu bằng “3f9a1c7e” gửi 5 sao kèm “Đẹp” lúc 18:00 UTC ngày 24/12/2026, tài khoản có khóa bắt đầu bằng “ab123456” gửi 3 sao không nhận xét và 1 lượt 1 sao bị ẩn
 When: khách đã mua mở trang chi tiết
-Then: hiện 4,0 sao và đúng 2 lượt, gồm N. Tâm (5 sao, “Đẹp”, 25/12/2026) và An [GD-148] (3 sao, không nhận xét). HTML không chứa “Nguyễn Văn Tâm” hay nút viết đánh giá
+Then: hiện 4,0 sao và đúng 2 lượt, gồm 3f9a1c7e (5 sao, “Đẹp”, 25/12/2026) và ab123456 (3 sao, không nhận xét). HTML không chứa họ tên, khóa đầy đủ của người đánh giá hay nút viết đánh giá
 
 ### AC-25: Phân trang
 Given: 11 lượt hiển thị có giờ gửi khác nhau và 1 lượt ẩn mới hơn
@@ -290,14 +290,14 @@ Then: danh sách chỉ còn lượt 5 sao “Đẹp”
 - Xử lý URL trực tiếp khi sản phẩm cha ACTIVE nhưng không còn biến thể có giá > 0: trả về mã trạng thái HTTP 200 (khác Exception E1 trả về HTTP 404 khi sản phẩm cha INACTIVE hoặc không tồn tại); vẫn mở trang chi tiết hiển thị tên, mô tả, bộ ảnh nhưng không hiển thị khoảng giá bán, vô hiệu hóa toàn bộ nút chọn size và mua hàng, đồng thời hiển thị thông báo "Sản phẩm tạm ngừng kinh doanh" (đã chốt 23/11/2026, developer duyệt Phương án 1 tại UC-12-Q9b và làm rõ HTTP 200/cấm lấp giá).
 - Khách viết đánh giá từ nút "Đánh giá" của từng sản phẩm trong chi tiết đơn "Giao thành công" (UC-21). UC-12 chỉ để đọc đánh giá. (GD-79, đã chốt 26/12/2026)
 - Làm tròn điểm trung bình bằng `ROUND_HALF_UP` khi lưu. Lưu và hiện 1 chữ số thập phân. (GD-101, đã chốt 26/12/2026)
-- Hiện chữ cái đầu của từ đầu kèm dấu chấm và nguyên từ cuối, ví dụ “Nguyễn Minh Anh” thành “N. Anh”. Thay GD-67. (GD-105, đã chốt 26/12/2026)
+- GD-105 đã được thay bởi GD-148.
+- Với mọi khách, UC-09 và UC-12 chỉ hiện 8 ký tự đầu của `account_key` người đánh giá, ví dụ “3f9a1c7e”. HTML công khai không chứa họ tên hay `account_key` đầy đủ của người đánh giá. Portal UC-47 vẫn hiện họ tên đầy đủ. Thay GD-105 và GD-67. (GD-148, đã chốt 26/12/2026)
 - Hiện sẵn 3 đánh giá mới nhất. Bấm “Xem thêm” mới hiện bộ lọc số sao, có nhận xét và danh sách 5 đánh giá mỗi trang. (GD-107, đã chốt 26/12/2026)
 - Khi không còn lượt hiển thị, ghi "Chưa có đánh giá nào" và không hiện điểm 0. (GD-108, đã chốt 26/12/2026)
 
 ### Giả định [GD]
 - [GD] Cần xác nhận câu “Sản phẩm chưa có mô tả.” khi `product_description` trống.
 - Khối đề xuất xét cùng danh mục khi hai sản phẩm có cùng `product_category_key`. Ưu tiên chung bộ sưu tập, rồi cùng giới tính và danh mục, rồi cùng giới tính.
-- [GD-148] Tên một từ thì hiện nguyên từ đó.
 
 ## History
 - v1 (2026-11-15): initial
@@ -322,6 +322,7 @@ Then: danh sách chỉ còn lượt 5 sao “Đẹp”
 - v20 (2026-12-10): Chọn hướng dẫn theo mẫu tên sản phẩm, chuyển số đo vòng đầu vào mô tả. Quyết định này thay thế quy tắc 06/12/2026 về sản phẩm thuộc 0..N danh mục.
 - v21 (2026-12-25): Hiển thị đánh giá trên trang chi tiết, bổ sung điểm sao và hai nút trên mọi thẻ.
 - v22 (2026-12-26): Cập nhật điểm, tên người đánh giá và cách xem thêm, lọc đánh giá.
+- v23 (2026-12-26): Cập nhật cách hiện người đánh giá công khai.
 
 ### AC-BUDGET — Tag khuyến mãi theo size và ngân sách
 

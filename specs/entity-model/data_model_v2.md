@@ -1031,6 +1031,7 @@ erDiagram
         timestamptz campaign_start_date "NOT NULL"
         timestamptz campaign_end_date "NOT NULL"
         varchar(20) campaign_status "NOT NULL - DEFAULT ENABLED"
+        int campaign_display_order_no "NOT NULL - > 0"
     }
     PROMOTION {
         uuid promotion_key PK
@@ -1091,6 +1092,7 @@ erDiagram
 | `campaign_start_date` | `timestamptz` |  | NOT NULL | `00:00:00` ngày bắt đầu theo `Asia/Ho_Chi_Minh`, lưu UTC |
 | `campaign_end_date` | `timestamptz` |  | NOT NULL | `00:00:00` ngày kế tiếp ngày kết thúc theo `Asia/Ho_Chi_Minh`, lưu UTC (`CHECK > start_date`) |
 | `campaign_status` | `varchar(20)` |  | NOT NULL DEFAULT `ENABLED` | `CHECK IN ('ENABLED', 'DISABLED')` |
+| `campaign_display_order_no` | `int` |  | NOT NULL | [MOI][GD-153] thứ tự trên trang ưu đãi do Nhân viên đặt, chiến dịch mới lấy số lớn nhất + 1 (`CHECK > 0`) |
 
 **Index / ràng buộc nhiều cột**
 

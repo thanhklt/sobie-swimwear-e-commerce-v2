@@ -1,8 +1,8 @@
 # TASKS: Phụ thuộc giữa các UC
 
-Cập nhật: 25/12/2026. Nguồn: [danh mục UC](../specs/use-cases/README.md), mục *Dependencies* của từng UC và [BR-GIAIDOAN2](../specs/business-requirements/BR-GIAIDOAN2.md).
+Cập nhật: 26/12/2026. Nguồn: [danh mục UC](../specs/use-cases/README.md), mục *Dependencies* của từng UC và [BR-GIAIDOAN2](../specs/business-requirements/BR-GIAIDOAN2.md).
 
-Phần 1 đến 4 là thứ tự làm giai đoạn 2 cho 27 UC. Phần 5 là bảng phụ thuộc của cả 48 UC.
+Phần 1 đến 4 là thứ tự làm giai đoạn 2 cho 28 UC. Phần 5 là bảng phụ thuộc của cả 48 UC.
 
 `[GD-140]` Thứ tự làm do agent suy ra từ đặc tả, chờ developer duyệt. Các ô đánh dấu để trống vì chưa UC nào được nghiệm thu theo đặc tả giai đoạn 2.
 
@@ -41,6 +41,7 @@ flowchart LR
     U44["UC-44<br/>Xem bài viết Góc SOBIE"]
   end
   subgraph G4["Ưu đãi"]
+    U28["UC-28<br/>Quản lý khuyến mãi theo sản phẩm"]
     U29["UC-29<br/>Quản lý khuyến mãi theo giá trị hóa đơn"]
     U30["UC-30<br/>Quản lý voucher"]
     U31["UC-31<br/>Tính mức giảm cho đơn hàng"]
@@ -71,6 +72,7 @@ flowchart LR
   U47 --> U11
   U45 --> U44
   U10 --> U43
+  U28 --> U43
   U30 --> U43
   U31 --> U43
   U11 --> U09
@@ -91,7 +93,7 @@ Các UC cùng lượt không chờ nhau. UC ở lượt sau chỉ bắt đầu k
 
 | Lượt | UC |
 |---|---|
-| 1 | [UC-20](../specs/use-cases/ordering/UC-20-place-order-qr.md), [UC-42](../specs/use-cases/identity/UC-42-reset-forgotten-password.md), [UC-46](../specs/use-cases/review/UC-46-review-product.md), [UC-45](../specs/use-cases/content/UC-45-manage-articles.md), [UC-29](../specs/use-cases/promotion/UC-29-manage-order-promotion.md), [UC-30](../specs/use-cases/promotion/UC-30-manage-vouchers.md), [UC-31](../specs/use-cases/promotion/UC-31-calculate-order-discount.md), [UC-17](../specs/use-cases/catalog/UC-17-manage-taxonomy.md), [UC-13](../specs/use-cases/catalog/UC-13-view-info-pages.md) |
+| 1 | [UC-20](../specs/use-cases/ordering/UC-20-place-order-qr.md), [UC-42](../specs/use-cases/identity/UC-42-reset-forgotten-password.md), [UC-46](../specs/use-cases/review/UC-46-review-product.md), [UC-45](../specs/use-cases/content/UC-45-manage-articles.md), [UC-28](../specs/use-cases/promotion/UC-28-manage-product-promotion.md), [UC-29](../specs/use-cases/promotion/UC-29-manage-order-promotion.md), [UC-30](../specs/use-cases/promotion/UC-30-manage-vouchers.md), [UC-31](../specs/use-cases/promotion/UC-31-calculate-order-discount.md), [UC-17](../specs/use-cases/catalog/UC-17-manage-taxonomy.md), [UC-13](../specs/use-cases/catalog/UC-13-view-info-pages.md) |
 | 2 | [UC-24](../specs/use-cases/ordering/UC-24-auto-cancel-overdue-qr-order.md), [UC-25](../specs/use-cases/payment/UC-25-confirm-bank-transfer.md), [UC-22](../specs/use-cases/ordering/UC-22-cancel-order.md), [UC-27](../specs/use-cases/ordering/UC-27-view-invoice.md), [UC-02](../specs/use-cases/identity/UC-02-login.md), [UC-47](../specs/use-cases/review/UC-47-moderate-reviews.md), [UC-44](../specs/use-cases/content/UC-44-view-articles.md) |
 | 3 | [UC-48](../specs/use-cases/payment/UC-48-search-bank-transactions.md), [UC-21](../specs/use-cases/ordering/UC-21-track-order.md), [UC-23](../specs/use-cases/ordering/UC-23-confirm-order.md), [UC-19](../specs/use-cases/ordering/UC-19-place-order-cod.md), [UC-12](../specs/use-cases/catalog/UC-12-view-product-detail.md), [UC-10](../specs/use-cases/catalog/UC-10-browse-category.md), [UC-38](../specs/use-cases/shopping/UC-38-manage-wishlist.md), [UC-11](../specs/use-cases/catalog/UC-11-search-products.md) |
 | 4 | [UC-21](../specs/use-cases/ordering/UC-21-track-order.md) (nút Đánh giá), [UC-43](../specs/use-cases/promotion/UC-43-view-offers-page.md) |
@@ -153,10 +155,11 @@ Hai UC cùng lượt vẫn có thể sửa chung file. Cần thống nhất trư
 
 | Xong | UC | Việc chính | Cần xong trước | Mở đường cho | Đang chờ |
 |---|---|---|---|---|---|
+| [ ] | [UC-28](../specs/use-cases/promotion/UC-28-manage-product-promotion.md) Quản lý khuyến mãi theo sản phẩm | Kéo thả thứ tự chiến dịch, ngừng chiến dịch đã hết hạn, trạng thái "Sắp diễn ra" | Không | UC-43 | Không |
 | [ ] | [UC-29](../specs/use-cases/promotion/UC-29-manage-order-promotion.md) Quản lý khuyến mãi theo giá trị hóa đơn | Popup ghi số tiền giảm | Không | UC-09 | Không |
 | [ ] | [UC-30](../specs/use-cases/promotion/UC-30-manage-vouchers.md) Quản lý voucher | Popup ghi số tiền giảm, xóa cache voucher | Không | UC-43, UC-09 | Không |
 | [ ] | [UC-31](../specs/use-cases/promotion/UC-31-calculate-order-discount.md) Tính mức giảm cho đơn hàng | Tách báo lỗi "Mã chưa có hiệu lực" và "Mã đã hết hạn" | Không | UC-43 | Không |
-| [ ] | [UC-43](../specs/use-cases/promotion/UC-43-view-offers-page.md) Xem trang ưu đãi | Trang ưu đãi theo chiến dịch | UC-10, UC-30, UC-31 | UC-09 | Không |
+| [ ] | [UC-43](../specs/use-cases/promotion/UC-43-view-offers-page.md) Xem trang ưu đãi | Trang ưu đãi theo chiến dịch, giữ thứ tự Nhân viên đặt | UC-10, UC-28, UC-30, UC-31 | UC-09 | Không |
 
 ### Trang chủ
 
@@ -178,6 +181,7 @@ Hai UC cùng lượt vẫn có thể sửa chung file. Cần thống nhất trư
 | TT-02, TT-07: điều kiện đổi trả, bảo hành, câu trả lời FAQ | UC-13, UC-09 | Developer cung cấp |
 | TT-03, TT-04: mạng xã hội, ảnh | UC-09, UC-17, UC-44, UC-45 | Developer cung cấp |
 | Áp dụng thời gian chiến dịch và trạng thái "Sắp diễn ra" cho khuyến mãi theo sản phẩm | UC-28, UC-43 | Đã chốt 26/12/2026 |
+| Thêm cột thứ tự chiến dịch vào `init.sql`, model và dữ liệu mẫu | UC-28, UC-43 | `[GD-153]` tên cột và cách lưu chờ duyệt |
 
 Mở QR (UC-19) phải xong trước hoặc cùng lúc với trang chủ mới (UC-09), vì trang chủ ghi "Nhiều hình thức" thanh toán.
 
@@ -214,7 +218,7 @@ Bảng lấy từ mục *Dependencies* của từng UC. Quan hệ này gồm c�
 | [UC-25](../specs/use-cases/payment/UC-25-confirm-bank-transfer.md) | Tự đối soát chuyển khoản qua webhook SePay | payment | UC-20 | UC-21, UC-23, UC-24, UC-48 |
 | [UC-26](../specs/use-cases/ordering/UC-26-issue-invoice.md) | Tự xuất hóa đơn | ordering | UC-36 | UC-27, UC-37 |
 | [UC-27](../specs/use-cases/ordering/UC-27-view-invoice.md) | Xem hóa đơn | ordering | UC-21, UC-26 | Không ghi |
-| [UC-28](../specs/use-cases/promotion/UC-28-manage-product-promotion.md) | Quản lý khuyến mãi theo sản phẩm | promotion | UC-02, UC-14, UC-16 | UC-12, UC-31, UC-37 |
+| [UC-28](../specs/use-cases/promotion/UC-28-manage-product-promotion.md) | Quản lý khuyến mãi theo sản phẩm | promotion | UC-02, UC-14, UC-16 | UC-12, UC-31, UC-37, UC-43 |
 | [UC-29](../specs/use-cases/promotion/UC-29-manage-order-promotion.md) | Quản lý khuyến mãi theo giá trị hóa đơn | promotion | UC-02 | UC-09, UC-31, UC-37, UC-43 |
 | [UC-30](../specs/use-cases/promotion/UC-30-manage-vouchers.md) | Quản lý voucher | promotion | UC-02 | UC-09, UC-31, UC-37, UC-43 |
 | [UC-31](../specs/use-cases/promotion/UC-31-calculate-order-discount.md) | Tính mức giảm cho đơn hàng | promotion | UC-18, UC-28, UC-29, UC-30, UC-43 | UC-19, UC-20, UC-22, UC-23, UC-24, UC-37 |

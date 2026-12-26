@@ -408,6 +408,7 @@ Table promotion.campaign {
   campaign_start_date    timestamptz   [not null, note: '00:00:00 ngày bắt đầu theo Asia/Ho_Chi_Minh, lưu UTC']
   campaign_end_date      timestamptz   [not null, note: '00:00:00 ngày kế tiếp ngày kết thúc theo Asia/Ho_Chi_Minh, lưu UTC. CHECK end_date > start_date']
   campaign_status        varchar(20)   [not null, default: 'ENABLED', note: 'CHECK IN (ENABLED, DISABLED)']
+  campaign_display_order_no int        [not null, note: '[MOI][GD] thứ tự trên trang ưu đãi do Nhân viên đặt, chiến dịch mới lấy số lớn nhất + 1. CHECK > 0 (GD-153)']
 
   indexes {
     (campaign_status, campaign_start_date, campaign_end_date) [name: 'campaign_status_dates_idx']
@@ -959,6 +960,9 @@ TableGroup inventory {
 // 121 | promotion.product_promotion   | Bỏ ràng buộc duy nhất toàn cục theo status; cho phép 1 sản phẩm thuộc nhiều
 //     |                               | chiến dịch không giao khoảng thời gian.
 // 122 | TableGroup promotion          | Thêm promotion.campaign.
+//
+// v2.24 — Thứ tự chiến dịch trên trang ưu đãi (developer chốt 26/12/2026; tên cột và cách lưu là [GD-153])
+// 123 | promotion.campaign            | Thêm campaign_display_order_no int NOT NULL CHECK > 0.
 //
 // OPEN QUESTIONS [GD]
 //  Q1. [ĐÃ CHỐT] Bỏ product_supplier_id.

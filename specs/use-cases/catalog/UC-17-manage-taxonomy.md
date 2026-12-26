@@ -105,7 +105,7 @@ Nhân viên mở mục Danh mục hoặc Bộ sưu tập (nằm ngay dưới m�
   - Người dùng có vai trò Admin truy cập chức năng: hệ thống từ chối truy cập và báo "Chức năng chỉ dành cho Nhân viên" (HTTP 403).
   - Người dùng chưa đăng nhập hoặc có vai trò Khách hàng: hệ thống chuyển hướng về trang đăng nhập của portal quản trị (UC-02).
 - **E4. Lỗi kết nối Redis khi làm mới cache:**
-  - Cơ sở dữ liệu đã commit thành công nhưng việc xóa hai key `catalog:taxa` và `catalog:products` bằng `DEL` thất bại (mất kết nối hoặc timeout). [GD-145] Hệ thống thử lại tối đa 3 lần. Nếu vẫn lỗi, ghi log cảnh báo (warning log), không rollback cơ sở dữ liệu, vẫn trả về thông báo thành công cho Nhân viên. Dữ liệu cache cũ trên storefront sẽ tự động làm mới khi hết hạn TTL dự phòng 1 giờ hoặc ở lần cập nhật catalog thành công tiếp theo.
+  - Cơ sở dữ liệu đã commit thành công nhưng việc xóa hai key `catalog:taxa` và `catalog:products` bằng `DEL` thất bại (mất kết nối hoặc timeout). Hệ thống thử lại tối đa 3 lần. Nếu vẫn lỗi, ghi log cảnh báo (warning log), không rollback cơ sở dữ liệu, vẫn trả về thông báo thành công cho Nhân viên. Dữ liệu cache cũ trên storefront sẽ tự động làm mới khi hết hạn TTL dự phòng 1 giờ hoặc ở lần cập nhật catalog thành công tiếp theo.
 - **E5. Mục hoặc sản phẩm không còn tồn tại khi thêm/gỡ:**
   - Mục đã bị xóa bởi request khác: rollback và báo "Không tìm thấy danh mục" hoặc "Không tìm thấy bộ sưu tập". Với Danh mục, chuyển về danh sách, giữ điều kiện lọc hai khung, bỏ khóa đã xóa và đưa khung sản phẩm về trang 1. Với Bộ sưu tập, trả HTTP 404, hiển thị hai khung với cùng bộ lọc và chọn bộ còn phù hợp theo luồng 2c.
   - Có sản phẩm được chọn đã bị xóa: rollback toàn bộ request, không ghi liên kết nào, báo "Có sản phẩm không còn tồn tại, vui lòng tải lại danh sách". [GD-4]
@@ -224,7 +224,7 @@ And: cả hai thứ tự đều giữ bản ghi sản phẩm. Chuyển thành c�
 ### AC-24: Xử lý lỗi Redis sau khi cơ sở dữ liệu đã commit thành công
 Given: kết nối Redis gặp sự cố (mất kết nối hoặc timeout)
 When: Nhân viên thêm danh mục "Kính bơi" và cơ sở dữ liệu đã commit thành công
-Then: [GD-145] hệ thống thử lại 3 lần, nếu vẫn lỗi thì ghi log cảnh báo và vẫn báo thêm thành công cho Nhân viên
+Then: hệ thống thử lại 3 lần, nếu vẫn lỗi thì ghi log cảnh báo và vẫn báo thêm thành công cho Nhân viên
 And: dữ liệu "Kính bơi" đã được lưu vĩnh viễn trong cơ sở dữ liệu; storefront sẽ nhận dữ liệu mới khi hết hạn TTL 1 giờ của Redis
 
 ### AC-25: (bỏ: đổi tên danh mục không còn bị chặn theo phiếu nhập, 06/12/2026)
@@ -579,6 +579,8 @@ Then: ảnh WebP nằm trong `sobie-collections/bien/` trên R2, trang chủ đ�
 - Đổi tên bộ không cần thay ảnh. Nếu không chọn ảnh mới, lưu tên và giữ ảnh cũ, không nhắc, không chặn. (GD-128, đã chốt 26/12/2026)
 - Ảnh bộ sưu tập trên R2 nằm trong `sobie-collections/<tên bộ không dấu>/`. Đổi tên bộ không chuyển ảnh cũ. (GD-143, đã chốt 26/12/2026)
 
+- Khi xóa key catalog lỗi, thử lại tối đa 3 lần cho mọi key catalog hiện có. (GD-145, đã chốt 26/12/2026)
+
 ### Giả định [GD]
 - [GD-2] Tìm theo tên là tìm chuỗi con, không phân biệt hoa/thường, trên tên đã chuẩn hóa khoảng trắng. Danh sách Danh mục không phân trang.
 - [GD-3] Ô tìm ở tab Bộ sưu tập chỉ lọc bảng danh sách, không lọc khối "Hiển thị trên trang chủ".
@@ -587,7 +589,6 @@ Then: ảnh WebP nằm trong `sobie-collections/bien/` trên R2, trang chủ đ�
 - [GD-6] Khi chưa chọn danh mục hoặc danh mục đang chọn không còn trong kết quả lọc, chọn mục đầu tiên của danh sách hiện tại. Khi danh sách rỗng, khung phải hướng dẫn chọn danh mục.
 - [GD-7] Khung sản phẩm của Danh mục mặc định trạng thái "Tất cả" và 10 sản phẩm mỗi trang. Đổi danh mục hoặc bộ lọc sản phẩm đưa trang về 1.
 - [GD-8] Khung trái Bộ sưu tập có 7 bộ mỗi trang, khung phải có 10 sản phẩm mỗi trang. Nếu chưa chọn hoặc bộ đang chọn không còn trong kết quả lọc, mở bộ đầu tiên của trang trái hiện tại.
-- [GD-145] Khi xóa key catalog lỗi, thử lại tối đa 3 lần cho mọi key catalog hiện có.
 
 ## History
 - v1 (2026-11-15): initial
@@ -620,3 +621,4 @@ Then: ảnh WebP nằm trong `sobie-collections/bien/` trên R2, trang chủ đ�
 - v28 (2026-12-25): Theo BR-008, bỏ giới hạn số bộ trên trang chủ, chèn tại vị trí thả, đổi tên bộ phải thay ảnh và tự chọn sản phẩm dưới banner.
 - v29 (2026-12-26): Lưu banner WebP trên R2 và dọn ảnh hết tham chiếu khi thay, xóa hoặc lưu thất bại.
 - v30 (2026-12-26): Chốt vị trí lưu ảnh R2, cho đổi tên giữ ảnh cũ và hiện mô tả trên banner. Bổ sung giả định thử lại khi xóa cache lỗi.
+- v31 (2026-12-26): Chốt quy tắc thử lại khi xóa key catalog lỗi.

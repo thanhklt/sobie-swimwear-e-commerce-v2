@@ -248,7 +248,7 @@ Theo SDD Ebook — Tầng 3: Entity Model trả lời câu hỏi *hệ thống �
 - **Đại diện:** một chiến dịch khuyến mãi gom nhóm và kiểm soát khung thời gian cùng hạn mức ngân sách tiền giảm tối đa (VND) cho các khuyến mãi con.
 - **Bảng:** `promotion.campaign`
 - **Mã:** `CD-<4 số>`
-- **Trường:** name, description (tùy chọn), budget_amount (hạn mức tiền giảm tối đa VND > 0), used_amount (tổng tiền giảm thực tế VND đã dùng), start_date, end_date, status
+- **Trường:** name, description (tùy chọn), budget_amount (hạn mức tiền giảm tối đa VND > 0), used_amount (tổng tiền giảm thực tế VND đã dùng), start_date, end_date, status, display_order_no (thứ tự trên trang ưu đãi, [GD-153])
 - **Trạng thái lưu:** Bật (`ENABLED`) | Tắt (`DISABLED`)
 - **Trạng thái hiển thị (tính ra):** Sắp diễn ra | Đang hiệu lực | Đã kết thúc (kèm cảnh báo Hết hạn mức khi `used_amount >= budget_amount`)
 - **Có nhiều:** Promotion (3 loại `PRODUCT`, `ORDER`, `CODE`)
@@ -365,3 +365,4 @@ Theo SDD Ebook — Tầng 3: Entity Model trả lời câu hỏi *hệ thống �
 - v2.5 (2026-12-06): sản phẩm thuộc 0..N danh mục qua `catalog.product_category` (bỏ `product_category_key`); Giới tính và Size là danh sách cố định theo seed, không có màn hình quản lý.
 - v2.6 (2026-12-06): bỏ Stock (`inventory.stock`); tồn kho và giá vốn quay lại Variant (module catalog), module khác đọc / ghi qua service công khai của catalog (developer chốt 06/12/2026, thay quyết định tách Stock của v2).
 - v2.6 (2026-12-10): mỗi sản phẩm thuộc đúng một danh mục, loại size lưu trên danh mục và bỏ bảng nối sản phẩm–danh mục.
+- v2.7 (2026-12-26): thêm thứ tự chiến dịch trên trang ưu đãi.

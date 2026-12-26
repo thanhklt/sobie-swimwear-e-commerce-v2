@@ -123,6 +123,12 @@ Then: hệ thống báo "Mã chưa có hiệu lực", mức giảm bằng 0đ
 When: khách nhập lại đúng 00:00:00 ngày 01/01/2027 cùng múi giờ
 Then: hệ thống xét và chọn TET10, giảm 50.000đ
 
+### AC-14: Đơn tối thiểu 0đ
+Given: tạm tính 200.000đ, voucher BOI10 và khuyến mãi theo hóa đơn đều giảm 10%, đơn tối thiểu 0đ
+When: khách đặt hàng lần lượt có và không nhập mã BOI10
+Then: khi dùng mã, hiện “Đã áp dụng mã BOI10: Giảm 10% (-20.000đ) cho đơn từ 0đ”
+And: khi không nhập mã, hiện “Đang áp dụng ưu đãi đơn hàng: Giảm 10% (-20.000đ) cho đơn từ 0đ”
+
 ## Dependencies
 - **Upstream UC:** UC-18, UC-28, UC-29, UC-30, [UC-43](UC-43-view-offers-page.md) (nguồn mã khách sao chép)
 - **Downstream UC:** UC-19, UC-22, UC-23, UC-37; UC-20 và UC-24 (giai đoạn 2)
@@ -145,11 +151,12 @@ Then: hệ thống xét và chọn TET10, giảm 50.000đ
 - Khuyến mãi đã tạo không được sửa, chỉ có thể ngừng (đã chốt 15/11/2026). Vì vậy mỗi dòng đơn chỉ lưu đơn giá gốc theo size (`order_detail_unit_price`) và khuyến mãi theo sản phẩm đã áp (`order_detail_product_promotion_id`); đơn giá sau giảm = đơn giá gốc × (100% − phần trăm của khuyến mãi đó), làm tròn `ROUND_HALF_UP`, luôn ổn định sau khi đặt (theo data model v1).
 - Không làm công cụ tính thử ưu đãi riêng cho Nhân viên; popup tạo ưu đãi ghi số tiền giảm (UC-29, UC-30) (đã chốt 25/12/2026).
 - Mẫu câu thông báo ưu đãi ở ngăn giỏ và checkout theo mục **Mẫu câu thông báo ưu đãi** (đã chốt 11/12/2026, issue #73).
+- Thông báo áp dụng voucher hoặc khuyến mãi theo hóa đơn vẫn ghi “cho đơn từ 0đ” khi đơn tối thiểu bằng 0đ. (GD-126, đã chốt 26/12/2026)
 
 **Mẫu câu thông báo ưu đãi**
 - Nguồn là voucher: `Đã áp dụng mã {mã}: Giảm {phần trăm} (-{số tiền giảm}) cho đơn từ {giá trị đơn tối thiểu}`.
 - Nguồn là khuyến mãi theo hóa đơn: `Đang áp dụng ưu đãi đơn hàng: Giảm {phần trăm} (-{số tiền giảm}) cho đơn từ {giá trị đơn tối thiểu}`.
-- Giá trị đơn tối thiểu bằng 0 thì bỏ cụm `cho đơn từ …`.
+- Đơn tối thiểu bằng 0đ vẫn ghi `cho đơn từ 0đ`.
 - Không có ưu đãi (mức giảm = 0) thì không hiện thông báo ưu đãi.
 - Phần trăm bỏ số 0 thừa, dùng dấu phẩy thập phân: `10%`, `12,5%`, `3,33%`.
 - Số tiền dùng dấu chấm ngăn nghìn, liền ký hiệu `đ`, không có khoảng trắng: `78.000đ`.
@@ -173,3 +180,4 @@ Then: hệ thống xét và chọn TET10, giảm 50.000đ
 - v10 (2026-12-19): kiểm tra, trừ và hoàn hạn mức ngân sách VND của Chiến dịch (`campaign_used_amount` / `campaign_budget_amount`) cho tổng tiền giảm sản phẩm + hóa đơn/voucher trên mỗi đơn.
 - v11 (2026-12-25): bỏ công cụ tính thử riêng, phân biệt mã chưa có hiệu lực và mã hết hạn, thêm ca nhập mã từ UC-43.
 - v12 (2026-12-26): bổ sung xóa cache trang và thanh ưu đãi sau commit.
+- v13 (2026-12-26): Giữ cụm “cho đơn từ 0đ” trong thông báo áp dụng ưu đãi.

@@ -58,7 +58,7 @@ Trang chủ hiển thị đúng thiết kế mới bằng dữ liệu thật c�
 - Khi hai tài liệu khác nhau, áp dụng BR-GIAIDOAN2.
 - Phần không nhắc tới ở đây giữ theo BR-GIAIDOAN1, gồm kiến trúc 3 tầng, chiến lược cache, xác thực, quy tắc giá và khuyến mãi.
 - (GD-134, đã chốt 26/12/2026) Trang ưu đãi dùng Redis theo cơ chế cache-aside. GET key, có thì dùng. Nếu thiếu hoặc Redis lỗi, SELECT PostgreSQL, SET kèm TTL rồi trả dữ liệu. Ghi log HIT hoặc MISS kèm tên key. Chỉ xóa key sau khi PostgreSQL commit. Xóa lỗi thì thử lại tối đa 3 lần, vẫn lỗi thì ghi log cảnh báo, không rollback và chờ TTL. Xóa key khi tạo hoặc ngừng chiến dịch hay ưu đãi, đổi thứ tự voucher trang chủ, đặt hoặc hủy đơn làm đổi lượt hay ngân sách và khi sản phẩm liên quan thay đổi. Khi đặt hàng vẫn kiểm tra giá, lượt và ngân sách trong DB. Outbox table và background worker để giai đoạn 3.
-- `[GD-145]` Key trang ưu đãi, thanh ưu đãi và khối Đánh giá có TTL 5 phút, rút ngắn nếu sắp đến mốc bắt đầu hoặc kết thúc chiến dịch. Các key catalog cũ giữ TTL tối đa 1 giờ. Thử lại tối đa 3 lần khi xóa lỗi áp dụng cho mọi key catalog hiện có.
+- (GD-145, đã chốt 26/12/2026) Key trang ưu đãi, thanh ưu đãi và khối Đánh giá có TTL 5 phút, rút ngắn nếu sắp đến mốc bắt đầu hoặc kết thúc chiến dịch. Các key catalog cũ giữ TTL tối đa 1 giờ. Thử lại tối đa 3 lần khi xóa lỗi áp dụng cho mọi key catalog hiện có.
 
 | Quy tắc giai đoạn 1 | Thay bằng | UC cần cập nhật |
 |---|---|---|
@@ -96,7 +96,7 @@ Trang chủ hiển thị đúng thiết kế mới bằng dữ liệu thật c�
 ### Open Questions chung
 
 - [ ]  (TT-01) Hạn hoàn thành và các mốc demo của giai đoạn 2 là khi nào?
-- [ ]  GD-117, GD-118, GD-140 và GD-144 đến GD-151 chờ developer duyệt tại [danh mục UC](../use-cases/README.md#còn-chờ-developer).
+- [ ]  GD-117, GD-118, GD-140, GD-152 và GD-153 chờ developer duyệt tại [danh mục UC](../use-cases/README.md#còn-chờ-developer).
 - [X]  (GD-01) Bốn hạng mục BR-GIAIDOAN1 hẹn sang giai đoạn 2 có làm trong đợt này không? → Làm thanh toán QR, quên mật khẩu và đánh giá sản phẩm. Bỏ công cụ tính thử ưu đãi, xem BR-004 (đã chốt 25/12/2026).
 - [X]  (GD-13) Hai ảnh thiết kế khác nhau thì theo ảnh nào? → Theo ghi chú. Khối Bán chạy hiện 5 sản phẩm cùng lúc (đã chốt 25/12/2026).
 - [X]  (GD-26) Bản điện thoại làm thế nào khi thiết kế chỉ có bản máy tính? → Giữ thứ tự khối, menu thu vào nút mở (đã chốt 25/12/2026).
@@ -129,7 +129,9 @@ Nhân viên biết số tiền khách được giảm trước khi xác nhận t
 - Theo *Constraints chung*.
 - Popup xác nhận của voucher và khuyến mãi theo hóa đơn ghi số tiền giảm tính theo đơn tối thiểu, ví dụ "Đơn 500.000đ được giảm 50.000đ".
 - Khuyến mãi theo sản phẩm có hiệu lực theo thời gian chiến dịch và có trạng thái "Sắp diễn ra".
-- `[GD-147]` Nhân viên ngừng được cả chiến dịch đã qua ngày kết thúc để gỡ khỏi trang ưu đãi.
+- Nhân viên ngừng được cả chiến dịch đã qua ngày kết thúc để gỡ khỏi trang ưu đãi.
+- Thứ tự chiến dịch trên trang ưu đãi do Nhân viên kéo thả ở portal. Chiến dịch mới nằm cuối. Chiến dịch bắt đầu, kết thúc hay hết ngân sách không làm đổi vị trí.
+- [GD-153] Lưu thứ tự bằng cột mới `campaign_display_order_no` của `promotion.campaign`. Danh sách sắp xếp gồm mọi chiến dịch chưa ngừng, có thêm nút Lên/Xuống cho bàn phím và cảm ứng, bấm lưu mới áp dụng. Hai Nhân viên cùng sửa thì người lưu sau được báo thứ tự đã thay đổi và phải tải lại. Dữ liệu mẫu đánh thứ tự theo mã chiến dịch tăng dần.
 - Đơn tối thiểu là 0đ thì ghi ví dụ cho đơn 500.000đ.
 - Số tiền làm tròn `ROUND_HALF_UP` như UC-31.
 - Không làm công cụ tính thử ưu đãi riêng.
@@ -176,11 +178,11 @@ Khách trả tiền bằng cách quét mã QR và đơn tự chuyển "Đã than
 - Theo *Constraints chung*.
 - Chỉ mở QR cho khách khi đã xong cả đặt đơn, đối soát và tự hủy. Khách vẫn chọn được COD.
 - Trang đơn đang hiện mã QR tự chuyển sang "Đã thanh toán" khi tiền về, khách không phải tải lại. Trang ngừng tự cập nhật khi đơn đã thanh toán, đã hủy hoặc quá hạn.
-- Trang hỏi trạng thái mỗi 5 giây, không gia hạn phiên. `[GD-150]` Phiên hết hạn thì trang ngừng tự hỏi và mời đăng nhập lại.
+- Trang hỏi trạng thái mỗi 5 giây, không gia hạn phiên. Hết phiên, trang QR ngừng tự hỏi và mời khách đăng nhập lại. Webhook UC-25 vẫn ghi nhận chuyển khoản khớp và chuyển đơn sang “Đã thanh toán” không phụ thuộc vào phiên đăng nhập. Sau khi đăng nhập lại, khách mở lại đơn để xem trạng thái mới hoặc mã QR nếu đơn còn “Chưa xử lý”, “Chưa thanh toán” và chưa đủ 24 giờ từ lúc đặt.
 - Ảnh QR lỗi thì giữ đơn và hiện thông tin chuyển khoản dạng chữ. Quá 24 giờ, trong lúc chờ tự hủy, ẩn QR và báo quá hạn.
 - Nhân viên có màn hình tra cứu giao dịch: xem mọi giao dịch, lọc khớp hoặc không khớp và tìm theo nội dung. Màn hình chỉ để xem; hoàn tiền làm ngoài hệ thống.
 - Giao dịch mới nhất trước, 10 giao dịch mỗi trang. Tìm một phần nội dung, không phân biệt hoa thường, kết hợp AND với bộ lọc.
-- Portal hiện dữ liệu gốc SePay (`raw_payload`), chỉ xem. Chỉ giao dịch khớp có liên kết sang đơn. `[GD-151]` Dữ liệu gốc nằm trong phần mở rộng của từng giao dịch, mặc định đóng, luôn hiện dưới dạng văn bản đã escape.
+- Portal hiện dữ liệu gốc SePay (`raw_payload`), chỉ xem. Chỉ giao dịch khớp có liên kết sang đơn. Mỗi giao dịch có nút “Dữ liệu gốc”. Phần này mặc định đóng, chỉ khi bấm mới hiện dữ liệu SePay dạng văn bản đã escape, chỉ đọc.
 - Hệ thống nhận ra mã đơn dù ngân hàng thêm chữ trước, sau hoặc đổi hoa thường. Giao dịch không khớp vẫn báo đã nhận để SePay không gửi lại.
 - Tác vụ tự hủy đơn quá hạn chạy mỗi 1 phút. Hàng của đơn quá hạn được trả về kho ở lần chạy kế tiếp.
 - Tự hủy đơn quá hạn phải hoàn tồn kho, lượt khuyến mãi và ngân sách chiến dịch, theo BR-004 (chốt 19/12/2026).
@@ -278,8 +280,11 @@ Khối lấy dữ liệu động mà không có dữ liệu thì ẩn cả khố
 - Menu chỉ gồm Đồ bơi nữ, Đồ bơi nam, Trẻ em, Bộ sưu tập, Góc SOBIE. Ba mục đầu mở trang sản phẩm lọc theo giới tính.
 - Bên phải có tìm kiếm, tài khoản, yêu thích và giỏ hàng. Số lượng trên yêu thích và giỏ hàng giữ như giai đoạn 1.
 - Bấm biểu tượng tìm kiếm thì mở ô nhập từ khóa.
-- Khách ngừng gõ 1 giây thì hiện gợi ý sản phẩm ngay dưới ô tìm kiếm trên header.
-- `[GD-144]` Enter hoặc nút tìm mở trang kết quả. Gợi ý tối đa 5 sản phẩm theo quy tắc khớp từ khóa của UC-11, gồm ảnh, tên, giá, bấm mở chi tiết. Ô trống thì không gợi ý. Không có kết quả thì ghi "Không tìm thấy sản phẩm phù hợp". Gõ tiếp thì bỏ kết quả cũ. Tải lỗi thì ẩn khung gợi ý.
+- Khung tìm kiếm mở từ biểu tượng trên header. Phía trên là các từ khóa chọn nhanh, mỗi dòng có biểu tượng tìm kiếm. Phía dưới là “Sản phẩm gợi ý”, tối đa 8 sản phẩm có ảnh, tên và giá trên một hàng ngang. Giữ chuột kéo hoặc lướt ngón tay để cuộn trái/phải. Kéo không mở chi tiết.
+- Ngừng gõ 1 giây thì hiện tên danh mục và bộ sưu tập khớp chữ đang gõ cùng sản phẩm khớp theo UC-11. Gõ tiếp thì bỏ kết quả cũ. Nếu không có sản phẩm khớp, hiện “Không tìm thấy sản phẩm phù hợp”.
+- Ô trống hiện các từ khóa vừa tìm trong `localStorage` và sản phẩm khớp từ khóa gần nhất. Khách chưa từng tìm thì không hiện từ khóa, hiện tối đa 8 sản phẩm bán chạy trong tuần.
+- Bấm từ khóa mở kết quả của từ khóa đó. Bấm sản phẩm mở chi tiết. Enter hoặc nút tìm mở trang kết quả kể cả khi ô trống. Tải lỗi thì ẩn phần gợi ý, vẫn tìm được bằng Enter.
+- [GD-152] Hiện tối đa 5 từ khóa. Khi khách gửi tìm kiếm có nội dung, `localStorage` giữ 5 từ khóa gần nhất, đưa từ trùng lên đầu. Nếu không dùng được `localStorage`, coi như khách mới. Nếu từ khóa gần nhất không khớp sản phẩm nào khi ô trống, hiện sản phẩm bán chạy trong tuần.
 - "Bộ sưu tập" mở menu danh sách bộ sưu tập như hiện nay.
 - Khách lọc theo danh mục tại trang sản phẩm.
 - Nút "Khám phá ngay" trên banner đầu trang mở trang ưu đãi (BR-012).
@@ -289,7 +294,7 @@ Khối lấy dữ liệu động mà không có dữ liệu thì ẩn cả khố
 - Hiển thị tối đa 3 voucher đang hiệu lực, còn lượt, chiến dịch còn ngân sách và có thứ tự trang chủ. Có nhiều hơn 3 thì lấy 3 voucher có thứ tự nhỏ nhất. Điều kiện chọn giữ theo UC-09 và UC-30.
 - "Giảm giá đơn" trong ghi chú là voucher có mã (loại CODE). Khuyến mãi theo hóa đơn (loại ORDER) tự áp dụng nên không có mã để lưu.
 - "Lưu mã" sao chép mã vào bộ nhớ tạm, chỉ báo đã sao chép khi thành công. Sao chép thất bại thì không báo gì, mã vẫn hiện trên thẻ. Hệ thống không lưu mã vào tài khoản.
-- Đơn tối thiểu 0đ vẫn ghi "cho đơn từ 0đ".
+- Khi đơn tối thiểu là 0đ, thẻ, thanh ưu đãi và thông báo áp dụng khuyến mãi lúc đặt hàng vẫn ghi “cho đơn từ 0đ”.
 - Khách vãng lai bấm "Lưu mã" được ngay, không bị chuyển trang. Đặt hàng vẫn cần tài khoản như giai đoạn 1.
 
 **Bán chạy nhất**
@@ -425,7 +430,7 @@ Nhân viên tự đăng, sửa, ẩn, xóa và xếp thứ tự bài viết; kh�
 
 - Bắt buộc có tiêu đề tối đa 255 ký tự và nội dung. Nhân viên gỡ được ảnh đại diện. Bài không có ảnh đại diện thì dùng ảnh mặc định của Sobie. Hệ thống lưu thời điểm tạo và cập nhật.
 - Nội dung hỗ trợ đề mục, chữ đậm, chữ nghiêng, danh sách, liên kết và ảnh. Máy chủ lọc nội dung trước khi lưu để không chạy được mã lạ trên trang của khách.
-- Giữ ảnh trỏ tới trang web khác trong nội dung bài. `[GD-149]` Chỉ nhận địa chỉ ảnh HTTPS.
+- Giữ ảnh ngoài trong nội dung bài nếu địa chỉ dùng HTTP hoặc HTTPS. Loại mọi kiểu địa chỉ ảnh ngoài khác, kể cả `javascript:` và `data:`. Ảnh HTTP có thể không hiện khi trang chạy HTTPS.
 - Ảnh tải lên lưu trên R2, theo cùng quy tắc với ảnh sản phẩm: JPEG, PNG hoặc WebP, tối đa 5 MB.
 - Địa chỉ bài viết sinh từ tiêu đề, không trùng nhau và đổi theo khi sửa tiêu đề. Địa chỉ cũ trả trang 404.
 
@@ -538,7 +543,7 @@ Khách đã mua đánh giá được sản phẩm, và người xem đọc đư�
 - Trang chi tiết sản phẩm hiện điểm trung bình, số lượt và danh sách đánh giá. Thẻ sản phẩm hiện điểm trung bình.
 - Trang sản phẩm hiện sẵn 3 đánh giá mới nhất. Bấm "Xem thêm" mới hiện bộ lọc theo số sao, có nhận xét và danh sách 5 đánh giá mỗi trang.
 - Chưa có đánh giá thì trang chi tiết ghi "Chưa có đánh giá nào", không hiện điểm 0.
-- Hiện chữ cái đầu của từ đầu và nguyên từ cuối, ví dụ "Nguyễn Minh Anh" → "N. Anh". Thay GD-67. `[GD-148]` Tên một từ thì hiện nguyên từ đó.
+- Với mọi khách, UC-09 và UC-12 chỉ hiện 8 ký tự đầu của `account_key` người đánh giá, ví dụ “3f9a1c7e”. HTML công khai không chứa họ tên hay `account_key` đầy đủ của người đánh giá. Portal UC-47 vẫn hiện họ tên đầy đủ.
 - Điểm trung bình chỉ tính đánh giá đang hiển thị, lưu ở `product_total_score_review` và cập nhật cùng transaction với đánh giá. Điểm trung bình làm tròn theo `ROUND_HALF_UP`, lưu và hiện 1 chữ số thập phân.
 - Đánh giá thuộc module mới `review`, có schema riêng. Module này hỏi `ordering` về đơn đã giao và cập nhật điểm qua `facade` của `catalog`.
 
@@ -549,7 +554,7 @@ Khách đã mua đánh giá được sản phẩm, và người xem đọc đư�
 - [X]  (GD-64) Một đánh giá gồm những gì? → Bắt buộc 1 đến 5 sao; nhận xét tùy chọn, tối đa 1.000 ký tự, không kèm ảnh (đã chốt 25/12/2026).
 - [X]  (GD-65) Khi nào đánh giá hiện lên trang sản phẩm? → Hiện ngay. Nhân viên ẩn và hiện lại được, không sửa nội dung (đã chốt 25/12/2026).
 - [X]  (GD-66) Điểm sao hiện ở đâu? → Trang chi tiết và thẻ sản phẩm (đã chốt 25/12/2026).
-- [X]  GD-67 đã được thay bởi GD-105 (26/12/2026). "Nguyễn Minh Anh" hiện là "N. Anh".
+- [X]  GD-67 và GD-105 đã được thay bởi GD-148 (26/12/2026).
 - [X]  (GD-68) Đánh giá bị ẩn có tính vào điểm trung bình không? → Không (đã chốt 25/12/2026).
 - [X]  (GD-69) Đánh giá nằm trong module nào? → Module mới `review` (đã chốt 25/12/2026).
 
@@ -578,14 +583,14 @@ Khách xem được mọi ưu đãi công khai của cửa hàng ở một trang
 
 - Theo *Constraints chung*.
 - Mọi người xem được, không cần đăng nhập.
-- Trang thuộc module `promotion`, nhóm ưu đãi theo chiến dịch. Chiến dịch đang diễn ra xếp trước theo ngày kết thúc gần nhất, rồi đến chiến dịch sắp diễn ra theo ngày bắt đầu gần nhất. Cùng ngày thì xét mã. Chiến dịch sắp diễn ra ghi rõ ngày bắt đầu.
+- Trang thuộc module `promotion`, nhóm ưu đãi theo chiến dịch. Chiến dịch xếp theo thứ tự Nhân viên đặt ở UC-28, không tự đổi vị trí. Chiến dịch sắp diễn ra ghi rõ ngày bắt đầu.
 - Khách chưa đăng nhập bấm tim trên trang ưu đãi thì đăng nhập xong quay lại trang này.
 - Trang ưu đãi vẫn hiện mờ ưu đãi hết lượt, hết hạn hoặc thuộc chiến dịch hết ngân sách với nhãn "Đã hết". Chỉ ẩn khi Nhân viên ngừng ưu đãi hoặc chiến dịch. Chỉ công khai voucher có thứ tự trang chủ.
-- `[GD-146]` Trong chiến dịch, mục "Đã hết" xếp sau mục còn dùng được và không có nút "Lưu mã". Sản phẩm hết khuyến mãi hiện giá gốc. Chiến dịch hết hạn xếp cuối trang, mới kết thúc trước. Không hiện chiến dịch không có ưu đãi.
+- Mục "Đã hết" và chiến dịch hết hạn giữ nguyên vị trí, chỉ hiện mờ. Mục "Đã hết" không có nút "Lưu mã". Sản phẩm hết khuyến mãi hiện giá gốc. Không hiện chiến dịch không có ưu đãi.
 - Hiện hết, không phân trang, giữ thứ tự từng loại theo UC-43. Trang đọc qua Redis theo GD-134. Nếu Redis không có dữ liệu hoặc lỗi và DB cũng lỗi thì hiện trang lỗi chung của hệ thống.
 - Mỗi chiến dịch hiện voucher, khuyến mãi theo hóa đơn và sản phẩm được giảm giá.
 - Chỉ hiện voucher Nhân viên đã chọn lên trang chủ, không giới hạn 3. Voucher khác không hiện ở đây, để cửa hàng giữ được mã chỉ gửi cho một số khách.
-- Voucher có nút "Lưu mã" như trên trang chủ, áp dụng cùng quy tắc sao chép. `[GD-146]` Mục "Đã hết" không có nút này. Khuyến mãi theo hóa đơn ghi "Tự động áp dụng". Đơn tối thiểu 0đ vẫn ghi "cho đơn từ 0đ".
+- Voucher có nút "Lưu mã" như trên trang chủ, áp dụng cùng quy tắc sao chép. Mục "Đã hết" không có nút này. Khuyến mãi theo hóa đơn ghi "Tự động áp dụng". Đơn tối thiểu 0đ vẫn ghi "cho đơn từ 0đ".
 - Voucher của chiến dịch sắp diễn ra vẫn hiện mã. Khách nhập mã trước ngày bắt đầu thì hệ thống báo mã chưa có hiệu lực, theo UC-31.
 - Sản phẩm của chiến dịch sắp diễn ra hiện giá gốc và ghi mức giảm cùng ngày bắt đầu, ví dụ "Giảm 10% từ 01/01".
 - Nhân viên luôn duy trì ít nhất một chiến dịch đang chạy. Hệ thống không tạo chiến dịch mặc định; khi không có chiến dịch nào, trang báo "Hiện chưa có ưu đãi".
@@ -608,3 +613,4 @@ Khách xem được mọi ưu đãi công khai của cửa hàng ở một trang
 - v6 (2026-12-25): thay "UC mới" bằng mã UC-42 đến UC-48, bổ sung UC bị ảnh hưởng (UC-14, UC-21, UC-38) vào bảng *Quan hệ với giai đoạn 1*. Thêm TT-07 và câu hỏi về các giả định GD-79 trở đi. Không đổi yêu cầu.
 - v7 (2026-12-25): developer duyệt giao diện giai đoạn 2. Thêm bảng màu storefront (TT-05), vị trí ba mục mới trong menu portal và liên kết báo cáo giao diện.
 - v8 (2026-12-26): cập nhật cache, khuyến mãi, QR, giao dịch, trang chủ, Góc SOBIE, quên mật khẩu, đánh giá và trang ưu đãi theo quyết định của developer.
+- v9 (2026-12-26): Cập nhật tìm kiếm, đánh giá, ảnh bài viết, thanh toán QR, dữ liệu SePay và thông báo ưu đãi. Nhân viên sắp thứ tự chiến dịch, chốt TTL 5 phút.

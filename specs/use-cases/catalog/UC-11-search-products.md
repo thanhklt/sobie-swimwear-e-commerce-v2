@@ -16,7 +16,10 @@ Người dùng bấm biểu tượng tìm kiếm trên header để mở ô nh�
 - Không có.
 
 ## Main Flow
-1. Khách bấm biểu tượng tìm kiếm trên header để mở ô nhập. Khi khách ngừng gõ 1 giây, hệ thống hiện gợi ý sản phẩm ngay dưới ô. [GD-144] Áp dụng quy tắc khớp từ khóa ở bước 2–3, hiện tối đa 5 sản phẩm gồm ảnh, tên, giá. Khách có thể gửi cả ô trống bằng Enter hoặc nút tìm để mở trang kết quả.
+1. Khung tìm kiếm mở từ biểu tượng trên header. Phía trên là các từ khóa chọn nhanh, mỗi dòng có biểu tượng tìm kiếm. Phía dưới là “Sản phẩm gợi ý”, tối đa 8 sản phẩm có ảnh, tên và giá trên một hàng ngang. Giữ chuột kéo hoặc lướt ngón tay để cuộn trái/phải. Kéo không mở chi tiết.
+   - Ngừng gõ 1 giây thì hiện tên danh mục và bộ sưu tập khớp chữ đang gõ cùng sản phẩm khớp theo bước 2–3. Gõ tiếp thì bỏ kết quả cũ. Nếu không có sản phẩm khớp, hiện “Không tìm thấy sản phẩm phù hợp”.
+   - [GD-152] Hiện tối đa 5 từ khóa. Khi khách gửi tìm kiếm có nội dung, `localStorage` giữ 5 từ khóa gần nhất, đưa từ trùng lên đầu. Nếu không dùng được `localStorage`, coi như khách mới. Nếu từ khóa gần nhất không khớp sản phẩm nào khi ô trống, hiện sản phẩm bán chạy trong tuần.
+   - Bấm từ khóa mở kết quả của từ khóa đó. Bấm sản phẩm mở chi tiết. Enter hoặc nút tìm mở trang kết quả kể cả khi ô trống.
 2. Hệ thống cắt khoảng trắng ở hai đầu `q` nếu có. Nếu từ khóa sau khi cắt dài hơn 100 ký tự, hệ thống tự động lấy 100 ký tự đầu tiên để tìm kiếm (Q4 đã chốt 22/11/2026).
 3. Hệ thống tìm các sản phẩm cha Đang bán (`product_status = 'ACTIVE'`) thỏa các bộ lọc hợp lệ. Khi có từ khóa, tên sản phẩm (`product_name`) hoặc mô tả sản phẩm (`product_description`) phải khớp chuỗi con với từ khóa, không phân biệt chữ hoa, chữ thường và dấu tiếng Việt (tương đương `unaccent` + `ILIKE` với tiếng Việt) (Q1 đã chốt 22/11/2026). Khi thiếu `q` hoặc `q` rỗng sau khi cắt khoảng trắng, hệ thống bỏ điều kiện tìm theo từ khóa.
    - **Quy tắc lọc tập sản phẩm hợp lệ:** Hệ thống loại trừ các sản phẩm cha ACTIVE không có biến thể nào có `variant_sell_price > 0` khỏi tập kết quả tìm kiếm TRƯỚC KHI tính tổng số sản phẩm, tổng số trang và thực hiện phân trang LIMIT/OFFSET (đồng bộ ngày 23/11/2026). Hệ thống không ẩn sản phẩm chỉ vì hết tồn kho. Nếu sau khi loại trừ, tập kết quả rỗng thì chuyển sang Alternative Flow 3a.
@@ -46,7 +49,7 @@ Người dùng bấm biểu tượng tìm kiếm trên header để mở ô nh�
 - Thẻ chỉ hiện điểm trung bình, không hiện số lượt. Không có đánh giá đang hiển thị thì để trống chỗ điểm sao, không hiện 0.
 
 ## Alternative Flows
-- **1a. Gợi ý [GD-144]:** Bấm sản phẩm gợi ý mở chi tiết. Ô trống không gợi ý. Không có kết quả thì ghi “Không tìm thấy sản phẩm phù hợp”. Khách gõ tiếp thì bỏ kết quả của từ khóa cũ.
+- **1a. Ô trống:** Ô trống hiện các từ khóa vừa tìm trong `localStorage` và sản phẩm khớp từ khóa gần nhất. Khách chưa từng tìm thì không hiện từ khóa, hiện tối đa 8 sản phẩm bán chạy trong tuần.
 - **5a. Lọc kết quả tìm kiếm (kết hợp bộ lọc):** thay đổi checkbox Danh mục hoặc Bộ sưu tập tự gửi form về cùng trang tìm kiếm, với một `category` hoặc `collection` theo tên cho mỗi mục đã chọn. Giới tính và khoảng giá áp dụng khi bấm "Áp dụng bộ lọc". Các tiêu chí kết hợp theo AND. Bỏ chọn hết mục trong một tiêu chí thì áp dụng các tiêu chí còn lại. Hệ thống giữ `q`, `best_sellers`, thứ tự sắp xếp và quay về trang 1.
 - **5b. Lọc theo size:** sản phẩm được hiển thị khi có ít nhất một biến thể thuộc size đã chọn, không xét còn hàng hay hết hàng và không tự thêm điều kiện ACTIVE cho bộ lọc size (Q8 đã chốt 22/11/2026, xác nhận lại ngày 23/11/2026).
 - **5c. Bỏ lọc:** người dùng có thể bỏ từng tiêu chí. Chip "Bán chạy trong tuần" có nút bỏ riêng, giữ các tiêu chí khác và quay về trang 1. "Xóa bộ lọc" giữ `q`, xóa các tiêu chí khác và quay về trang 1.
@@ -63,7 +66,7 @@ Người dùng bấm biểu tượng tìm kiếm trên header để mở ô nh�
 - **E1. Đã bỏ.** Từ khóa rỗng hiển thị toàn bộ sản phẩm hợp lệ theo bộ lọc (AC-10). Từ khóa dài hơn 100 ký tự được tự cắt theo bước 2.
 - **E2. Số trang yêu cầu vượt quá tổng số trang:** khi kết quả tìm kiếm có sản phẩm (tổng số trang ≥ 1), nếu người dùng yêu cầu số trang lớn hơn tổng số trang kết quả thì hệ thống hiển thị trang kết quả cuối cùng (Q6 đã chốt 22/11/2026). Trường hợp kết quả tìm kiếm là 0 sản phẩm (0 trang) thì áp dụng theo 3a.
 - **E3. Giá trị lọc không tồn tại:** hệ thống bỏ qua từng tên danh mục, bộ sưu tập, giới tính, size không tồn tại. Nếu không còn giá trị hợp lệ trong một tiêu chí, bỏ tiêu chí đó và tiếp tục theo từ khóa cùng các tiêu chí hợp lệ khác.
-- **E4. Tải gợi ý lỗi [GD-144]:** Ẩn khung gợi ý.
+- **E4. Lỗi tải gợi ý:** Tải lỗi thì ẩn phần gợi ý, vẫn tìm được bằng Enter.
 
 ## Postconditions
 - Hệ thống hiển thị kết quả theo từ khóa và bộ lọc nếu có, theo thứ tự sắp xếp đã chọn hoặc mặc định. Dữ liệu sản phẩm trong cơ sở dữ liệu không thay đổi.
@@ -284,10 +287,10 @@ Given: cả 15 sản phẩm hợp lệ, hạng 1 rẻ nhất nhưng hết hàng,
 When: khách xem danh sách theo mặc định rồi chọn Giá tăng dần
 Then: hạng 1 luôn đứng cuối danh sách, 14 sản phẩm còn hàng xếp theo hạng tuần khi mặc định và theo giá khi chọn Giá tăng dần
 
-### AC-31: Mở ô rồi gửi tìm kiếm [GD-144]
+### AC-31: Mở ô rồi gửi tìm kiếm
 Given: có 1 sản phẩm khớp “bikini”
 When: khách bấm biểu tượng tìm kiếm, nhập “bikini” và thử riêng Enter, nút tìm trong ô
-Then: bấm biểu tượng chỉ mở ô, mỗi cách gửi đều mở trang kết quả có đúng 1 sản phẩm
+Then: bấm biểu tượng mở khung tìm kiếm, mỗi cách gửi đều mở trang kết quả có đúng 1 sản phẩm
 
 ### AC-32: Thẻ có điểm
 Given: A còn hàng, có 5, 4, 4 sao hiển thị và 1 lượt 1 sao bị ẩn
@@ -304,16 +307,28 @@ Given: A có 1 lượt 5 sao và điểm trong cache là 5,0
 When: khách gửi thêm 3 sao, DB commit và cache được làm mới
 Then: tải lại kết quả tìm kiếm và bán chạy tuần thấy thẻ A hiện 4,0 sao
 
-### AC-35: Gợi ý dưới ô tìm [GD-144]
-Given: có 6 sản phẩm hợp lệ có tên chứa “Đồ bơi”
-When: khách gõ “do boi” trên header rồi ngừng gõ 1 giây
-Then: ngay dưới ô hiện 5 sản phẩm có ảnh, tên, giá. Bấm sản phẩm đầu mở chi tiết sản phẩm đó
+### AC-35: Gợi ý dưới ô tìm
+Given: “áo bơi” khớp danh mục “Áo bơi nữ”, bộ sưu tập “Áo bơi hè” và 9 sản phẩm theo UC-11
+When: khách gõ “áo bơi” rồi ngừng 1 giây
+Then: phía trên hiện 2 tên khớp, mỗi dòng có biểu tượng tìm kiếm. Phía dưới, “Sản phẩm gợi ý” có 8 sản phẩm trên một hàng ngang, mỗi sản phẩm có ảnh, tên và giá
+And: kéo chuột hoặc lướt ngón tay chỉ cuộn ngang, bấm sản phẩm đầu mở chi tiết, bấm “Áo bơi hè” mở kết quả cho “Áo bơi hè”
 
-### AC-36: Thay từ khóa và lỗi gợi ý [GD-144]
+### AC-36: Thay từ khóa và lỗi gợi ý
 Given: “bikini” có 2 kết quả, “bikinix” không có kết quả
 When: khách gõ thêm “x” trước khi nhận kết quả cũ rồi ngừng 1 giây
 Then: chỉ hiện “Không tìm thấy sản phẩm phù hợp”, bỏ 2 kết quả cũ
-And: xóa hết chữ thì không có gợi ý, nhập lại “bikini” nhưng tải lỗi thì ẩn khung
+And: nhập lại “bikini” nhưng tải lỗi thì ẩn phần gợi ý, Enter vẫn mở trang có 2 kết quả
+
+### AC-37: Mở khung khi ô trống
+Given: có 10 sản phẩm bán chạy tuần và 3 sản phẩm khớp “bikini”
+When: khách mở khung lần đầu rồi tìm “bikini” và mở lại khung với ô trống
+Then: lần đầu không có từ khóa và hiện 8 sản phẩm bán chạy, lần sau hiện “bikini” và 3 sản phẩm khớp
+
+### AC-38: Lịch sử tìm kiếm [GD-152]
+Given: khách lần lượt gửi “áo”, “quần”, “mũ”, “kính”, “váy”, “bikini”, “mũ”, rồi gửi ô trống. “mũ” không khớp sản phẩm nào
+When: khách mở lại khung với ô trống
+Then: chỉ lưu và hiện “mũ”, “bikini”, “váy”, “kính”, “quần” theo thứ tự này cùng sản phẩm bán chạy trong tuần
+And: nếu không dùng được `localStorage`, không hiện từ khóa và vẫn hiện sản phẩm bán chạy trong tuần
 
 ## Notes
 - Thẻ kết quả tìm kiếm, gồm danh sách bán chạy trong tuần, có khung thêm nhanh theo UC-18 1a.
@@ -346,11 +361,12 @@ And: xóa hết chữ thì không có gợi ý, nhập lại “bikini” nhưng
 - Lọc theo size: sản phẩm có ít nhất một biến thể size đó, không xét còn hàng hay hết hàng và không tự thêm điều kiện ACTIVE cho bộ lọc size (Q8 đã chốt 22/11/2026, xác nhận ngày 23/11/2026).
 - Bỏ qua từng giá trị lọc không tồn tại trên URL. Chỉ bỏ cả tiêu chí khi tiêu chí đó không còn giá trị hợp lệ (Q9 đã chốt 22/11/2026).
 - Làm tròn điểm trung bình bằng `ROUND_HALF_UP` khi lưu. Lưu và hiện 1 chữ số thập phân. (GD-101, đã chốt 26/12/2026)
-- Khách ngừng gõ 1 giây thì hiện gợi ý sản phẩm ngay dưới ô tìm trên header. (GD-109, đã chốt 26/12/2026)
+- Sau 1 giây ngừng gõ, hiện danh mục, bộ sưu tập và sản phẩm khớp trong khung tìm kiếm. (GD-109, đã chốt 26/12/2026)
+- Khung tìm kiếm có từ khóa chọn nhanh và tối đa 8 sản phẩm cuộn ngang. Ô trống dùng lịch sử tìm kiếm hoặc sản phẩm bán chạy trong tuần. (GD-144, đã chốt 26/12/2026)
 - Bán chạy trong tuần hiện tối đa 15 sản phẩm trên một trang, không phân trang. Các danh sách khác vẫn 12 sản phẩm mỗi trang. (GD-110, đã chốt 26/12/2026)
 
 ### Giả định [GD]
-- [GD-144] Enter hoặc nút tìm mở trang kết quả. Gợi ý khớp theo bước 2–3, tối đa 5 sản phẩm có ảnh, tên, giá, bấm mở chi tiết. Ô trống không gợi ý, không khớp ghi “Không tìm thấy sản phẩm phù hợp”, gõ tiếp bỏ kết quả cũ, tải lỗi ẩn khung.
+- [GD-152] Hiện tối đa 5 từ khóa. Khi khách gửi tìm kiếm có nội dung, `localStorage` giữ 5 từ khóa gần nhất, đưa từ trùng lên đầu. Nếu không dùng được `localStorage`, coi như khách mới. Nếu từ khóa gần nhất không khớp sản phẩm nào khi ô trống, hiện sản phẩm bán chạy trong tuần.
 
 ## History
 - v1 (2026-11-15): initial
@@ -374,6 +390,7 @@ And: xóa hết chữ thì không có gợi ý, nhập lại “bikini” nhưng
 - v16 (2026-12-10): Dùng danh mục duy nhất và bỏ qua tham số URL ngoài hợp đồng tìm kiếm. Quyết định này thay thế quy tắc 06/12/2026 về sản phẩm thuộc 0..N danh mục.
 - v17 (2026-12-25): Mở ô tìm kiếm từ biểu tượng và nâng giới hạn bán chạy tuần lên 15, bổ sung điểm sao và hai nút trên mọi thẻ.
 - v18 (2026-12-26): Thêm gợi ý sau 1 giây, bỏ phân trang bán chạy tuần và cập nhật điểm sao.
+- v19 (2026-12-26): Cập nhật khung tìm kiếm và lịch sử từ khóa.
 
 ### AC-BUDGET — Tag khuyến mãi theo size và ngân sách
 

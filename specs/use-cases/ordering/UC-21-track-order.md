@@ -23,7 +23,7 @@ Khách mở trang "Đơn hàng của tôi" hoặc bấm "Tra cứu đơn hàng" 
 ## Alternative Flows
 - **0a. Chưa đăng nhập:** khi khách bấm "Tra cứu đơn hàng" ở footer hoặc mở thẳng "Đơn hàng của tôi", hệ thống chuyển sang [UC-02](../identity/UC-02-login.md). Sau khi đăng nhập thành công, khách quay về "Đơn hàng của tôi" ở bước 1. Nếu khách mở thẳng chi tiết một đơn thì quay về đơn đó (UC-02 AC-29), vẫn áp dụng E1.
 - **3a. Đơn QR:** chỉ hiện mã QR và hạn thanh toán khi đơn "Chưa xử lý", "Chưa thanh toán" và chưa đủ 24 giờ kể từ lúc đặt (UC-20). Trang đang hiện mã QR hỏi trạng thái đơn mỗi 5 giây. Khi UC-25 ghi nhận tiền khớp, trang tự hiện "Đã thanh toán" mà khách không phải tải lại. Khi đơn đã thanh toán, đã hủy hoặc đủ 24 giờ kể từ lúc đặt, trang ẩn mã QR và ngừng tự cập nhật. Từ lúc đủ 24 giờ đến khi UC-24 chạy (tối đa 1 phút), trang ẩn mã QR và báo đơn đã quá hạn thanh toán.
-  - Lượt tự hỏi trạng thái thanh toán QR không gia hạn phiên. `[GD-150]` Khi phiên hết hạn, trang QR ngừng tự hỏi trạng thái và mời khách đăng nhập lại.
+  - Lượt tự hỏi trạng thái thanh toán QR không gia hạn phiên. Hết phiên, trang QR ngừng tự hỏi và mời khách đăng nhập lại. Webhook UC-25 vẫn ghi nhận chuyển khoản khớp và chuyển đơn sang “Đã thanh toán” không phụ thuộc vào phiên đăng nhập. Sau khi đăng nhập lại, khách mở lại đơn để xem trạng thái mới hoặc mã QR nếu đơn còn “Chưa xử lý”, “Chưa thanh toán” và chưa đủ 24 giờ từ lúc đặt.
 - **3b. Đơn "Chưa xử lý":** chi tiết hiển thị nút "Hủy đơn" (UC-22).
 - **3c. Đơn "Giao thành công":** chi tiết hiển thị liên kết xem hóa đơn (UC-27). Mỗi sản phẩm có một nút "Đánh giá", kể cả khi khách mua nhiều size của cùng sản phẩm vì mỗi đơn chỉ cho một đánh giá trên mỗi sản phẩm. Nút dẫn sang [UC-46](../review/UC-46-review-product.md) để viết đánh giá, kể cả khi sản phẩm đã ngừng bán. Khách không được sửa hoặc xóa đánh giá đã tạo. Đơn ở trạng thái khác không có nút này.
 - **3d. Đơn giao không thành công:** tiến trình đánh dấu các bước đã qua và hiển thị bước cuối “Giao không thành công” kèm thời điểm chuyển trạng thái nếu có.
@@ -35,6 +35,7 @@ Khách mở trang "Đơn hàng của tôi" hoặc bấm "Tra cứu đơn hàng" 
 
 ## Postconditions
 - Việc xem đơn không thay đổi dữ liệu đơn hàng. Lượt tự hỏi trạng thái thanh toán QR không gia hạn phiên.
+- UC-25 vẫn cập nhật thanh toán khi phiên đã hết hạn.
 
 ## Acceptance Criteria
 
@@ -94,7 +95,7 @@ Then: trang ẩn QR, ngừng hỏi trạng thái và báo quá hạn cho đến 
 Given: phiên của khách hết hạn lúc 10:30, trang đang hiện QR
 When: trang tự hỏi trạng thái lúc 10:29:55 và khách không thao tác thêm
 Then: hạn phiên vẫn là 10:30
-And: `[GD-150]` khi phiên hết hạn, trang ngừng tự hỏi và mời khách đăng nhập lại
+And: khi phiên hết hạn, trang ngừng tự hỏi và mời khách đăng nhập lại
 
 ### AC-12: Đánh giá từng sản phẩm
 Given: đơn "Giao thành công" có hai sản phẩm khác nhau
@@ -115,6 +116,12 @@ Then: không có nút "Đánh giá"
 Given: đơn "Giao thành công" có sản phẩm A đã ngừng bán
 When: khách mở chi tiết đơn và chọn "Đánh giá" cho A
 Then: khách được viết đánh giá cho A theo UC-46 và không được sửa hoặc xóa sau khi tạo
+
+### AC-16: Chuyển khoản 5 giây trước khi hết phiên
+Given: đơn QR 250.000đ đặt lúc 10:00, phiên hết hạn lúc 10:30
+When: khách chuyển đúng số tiền và nội dung lúc 10:29:55, UC-25 nhận webhook khớp lúc 10:30:02
+Then: lúc 10:30 trang ngừng tự hỏi và mời đăng nhập lại. UC-25 vẫn chuyển đơn sang “Đã thanh toán”
+And: đăng nhập lại và mở đơn lúc 10:31, khách thấy “Đã thanh toán”, không còn mã QR
 
 ## Dependencies
 - **Upstream UC:** UC-02 Đăng nhập, UC-19 Đặt hàng thanh toán COD, UC-20 Đặt hàng thanh toán chuyển khoản QR, UC-24 Tự hủy đơn chuyển khoản quá hạn, UC-25 Tự đối soát chuyển khoản qua webhook SePay, UC-23 Xác nhận đơn hàng, UC-40 Bàn giao đơn cho vận chuyển, UC-36 Cập nhật trạng thái giao hàng
@@ -138,8 +145,10 @@ Then: khách được viết đánh giá cho A theo UC-46 và không được s�
 - Khách không được sửa hoặc xóa đánh giá đã tạo (GD-104, đã chốt 26/12/2026).
 - Khách vẫn được đánh giá sản phẩm đã ngừng bán (GD-111, đã chốt 26/12/2026).
 
+- Hết phiên, trang QR ngừng tự hỏi và mời khách đăng nhập lại. Webhook UC-25 vẫn ghi nhận chuyển khoản khớp và chuyển đơn sang “Đã thanh toán” không phụ thuộc vào phiên đăng nhập. Sau khi đăng nhập lại, khách mở lại đơn để xem trạng thái mới hoặc mã QR nếu đơn còn “Chưa xử lý”, “Chưa thanh toán” và chưa đủ 24 giờ từ lúc đặt. (GD-150, đã chốt 26/12/2026)
+
 ### Giả định [GD]
-- `[GD-150]` Khi phiên hết hạn, trang QR ngừng tự hỏi trạng thái và mời khách đăng nhập lại.
+Không còn giả định chờ duyệt.
 
 ## History
 - v1 (2026-11-15): initial
@@ -154,3 +163,4 @@ Then: khách được viết đánh giá cho A theo UC-46 và không được s�
 - v9 (2026-12-13): Dev quyết định thống nhất một nhãn cho mỗi trạng thái đơn và tách tab “Đang xử lý” thành “Đã xác nhận” và “Chờ lấy hàng”.
 - v10 (2026-12-25): bổ sung tra cứu từ footer, tự cập nhật thanh toán QR, nút đánh giá và AC-6–AC-14.
 - v11 (2026-12-26): chốt đích quay lại, theo dõi QR và viết đánh giá từ chi tiết đơn đã giao.
+- v12 (2026-12-26): Làm rõ việc ghi nhận chuyển khoản khi hết phiên.

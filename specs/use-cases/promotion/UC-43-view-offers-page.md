@@ -20,9 +20,9 @@ Khách bấm "Xem chi tiết" trên thanh ưu đãi, bấm "Khám phá ngay" tr�
 1. Hệ thống hiển thị header, thanh ưu đãi và footer chung theo UC-09. HTML trả `Cache-Control: private, no-cache`, không có `ETag`.
 2. Module `promotion` đọc key trang ưu đãi qua Redis theo cơ chế cache-aside ở Notes. Khi lấy dữ liệu từ PostgreSQL, lấy thông tin sản phẩm qua `facade` của `catalog`.
 3. Ẩn chiến dịch và ưu đãi đã ngừng. Ưu đãi hết lượt, hết hạn hoặc thuộc chiến dịch hết ngân sách vẫn hiện mờ với nhãn "Đã hết".
-4. Xếp chiến dịch đang diễn ra trước theo ngày kết thúc gần nhất, rồi chiến dịch sắp diễn ra theo ngày bắt đầu gần nhất. Cùng ngày thì xếp theo mã chiến dịch tăng dần. [GD-146] Chiến dịch hết hạn xếp cuối trang, mới kết thúc trước. Mỗi chiến dịch hiện tên, mô tả nếu có và khoảng ngày áp dụng. Chiến dịch sắp diễn ra ghi rõ ngày bắt đầu.
-5. Hiện hết, không phân trang. [GD-146] Trong mỗi chiến dịch, xếp mục "Đã hết" sau mục còn dùng được. Giữ thứ tự từng loại như sau. Voucher và khuyến mãi theo hóa đơn ghi phần trăm giảm và "cho đơn từ …", kể cả "cho đơn từ 0đ".
-   - **Voucher:** Chỉ đưa vào trang các mã có thứ tự trang chủ (UC-30), kể cả mã sắp diễn ra. Không giới hạn 3 mã. Xếp theo thứ tự trang chủ rồi `promotion_id` tăng dần. Thẻ hiện mã và nút "Lưu mã". [GD-146] Mục "Đã hết" không có nút này. Mã không có thứ tự không được xuất hiện ở bất cứ đâu trong HTML, kể cả dữ liệu nhúng.
+4. Xếp chiến dịch theo thứ tự Nhân viên đặt ở portal (UC-28). Chiến dịch bắt đầu, kết thúc hay hết ngân sách vẫn giữ nguyên vị trí. Mỗi chiến dịch hiện tên, mô tả nếu có và khoảng ngày áp dụng. Chiến dịch sắp diễn ra ghi rõ ngày bắt đầu.
+5. Hiện hết, không phân trang. Mục "Đã hết" giữ nguyên vị trí. Thứ tự từng loại như sau. Voucher và khuyến mãi theo hóa đơn ghi phần trăm giảm và "cho đơn từ …", kể cả "cho đơn từ 0đ".
+   - **Voucher:** Chỉ đưa vào trang các mã có thứ tự trang chủ (UC-30), kể cả mã sắp diễn ra. Không giới hạn 3 mã. Xếp theo thứ tự trang chủ rồi `promotion_id` tăng dần. Thẻ hiện mã và nút "Lưu mã". Mục "Đã hết" không có nút này. Mã không có thứ tự không được xuất hiện ở bất cứ đâu trong HTML, kể cả dữ liệu nhúng.
    - **Khuyến mãi theo hóa đơn:** Ghi "Tự động áp dụng", không có nút "Lưu mã". Xếp theo đơn tối thiểu rồi `promotion_id` tăng dần.
    - **Sản phẩm:** Chỉ lấy sản phẩm Đang bán có biến thể giá > 0. Xếp còn hàng trước, sau đó theo `product_created_at DESC, product_id ASC`. Thẻ theo UC-09 có tên, ảnh đại diện hoặc ảnh mặc định, yêu thích, thêm nhanh và điểm trung bình của các đánh giá đang hiển thị. Hiện điểm đã lưu với một chữ số thập phân, để trống nếu bằng 0. Nếu mọi size có giá dương đều hết hàng, hiện "Hết hàng" và không có khung thêm nhanh (UC-18 AC-20).
 6. Với chiến dịch đang diễn ra, lấy giá gốc thấp nhất trong các size có giá dương, kể cả size hết hàng. Theo AC-BUDGET của UC-09, xét từng size bằng cách so số dư với giá gốc trừ giá sau giảm một đơn vị đã làm tròn `ROUND_HALF_UP` về VND nguyên. Nếu đủ ở giá thấp nhất, hiện giá gốc, giá sau giảm và nhãn giảm. Nếu chỉ đủ ở size khác, giữ giá gốc không gạch và ghi "Giảm theo size". Nếu không đủ ở bất kỳ size nào, chỉ hiện giá gốc, không gắn nhãn giảm.
@@ -30,9 +30,9 @@ Khách bấm "Xem chi tiết" trên thanh ưu đãi, bấm "Khám phá ngay" tr�
 
 ## Alternative Flows
 - **4a. Mốc hiệu lực:** Lưu UTC, hiển thị theo `Asia/Ho_Chi_Minh`. Chiến dịch đang diễn ra khi `start <= now < end`. Mốc bắt đầu là 00:00 ngày đầu. Ngày kết thúc hiển thị là ngày cuối còn hiệu lực, mốc hết hiệu lực là 00:00 ngày kế tiếp.
-- **5a. Không có nội dung:** Ẩn từng phần trống. [GD-146] Ẩn chiến dịch không còn phần nào. Nếu không còn chiến dịch để hiện, báo "Hiện chưa có ưu đãi".
+- **5a. Không có nội dung:** Ẩn từng phần trống. Ẩn chiến dịch không còn phần nào. Nếu không còn chiến dịch để hiện, báo "Hiện chưa có ưu đãi".
 - **6a. Chiến dịch sắp diễn ra:** Thẻ hiện giá gốc kèm phần trăm giảm và ngày bắt đầu, ví dụ "Giảm 10% từ 01/01". Chưa hiện giá sau giảm.
-- **6b. Sản phẩm hết khuyến mãi [GD-146]:** Hiện giá gốc.
+- **6b. Sản phẩm hết khuyến mãi:** Hiện giá gốc.
 - **7a. Chọn sản phẩm:** Bấm thẻ mở UC-12. Yêu thích theo UC-38, thêm nhanh theo UC-18. Khách vãng lai bấm tim thì sau đăng nhập quay lại trang ưu đãi.
 - **7b. Nhập mã sớm:** Khách nhập mã trước ngày bắt đầu thì UC-31 E2 báo "Mã chưa có hiệu lực".
 
@@ -51,9 +51,10 @@ When: khách lần lượt bấm "Xem chi tiết", "Khám phá ngay" và mở tr
 Then: cả ba cách đều mở cùng trang ưu đãi có header, thanh ưu đãi và footer theo UC-09, không qua đăng nhập
 
 ### AC-2: Thứ tự chiến dịch
-Given: ngày 25/12, CD-0001 kết thúc 31/12, CD-0003 và CD-0002 kết thúc 28/12, CD-0004 bắt đầu 27/12 và CD-0005 bắt đầu 26/12, mỗi chiến dịch có một mã công khai còn lượt và ngân sách
-When: khách mở trang ưu đãi
-Then: nhóm đang diễn ra theo thứ tự CD-0002, CD-0003, CD-0001 rồi nhóm sắp diễn ra CD-0005, CD-0004, mỗi mã nằm đúng chiến dịch
+Given: Nhân viên xếp CD-0003, CD-0001, CD-0002. Ngày 25/12, CD-0003 chưa bắt đầu, CD-0001 đang diễn ra, CD-0002 kết thúc hết ngày 25/12, mỗi chiến dịch có một mã công khai
+When: khách mở trang ngày 25/12 và ngày 26/12
+Then: cả hai lần đều hiện CD-0003, CD-0001, CD-0002, mỗi mã nằm đúng chiến dịch
+And: ngày 26/12 CD-0002 hiện mờ với nhãn "Đã hết"
 
 ### AC-3: Thông tin chiến dịch
 Given: chiến dịch "Đầu năm" có mô tả "Tuần đầu tháng", hiệu lực 01–07/01/2027 và chỉ có mã TET10 công khai
@@ -180,12 +181,12 @@ Given: SP-0001 đang bán nhưng hết hàng
 When: khách bấm thẻ SP-0001
 Then: mở chi tiết SP-0001 theo UC-12
 
-### AC-28: Thứ tự mục đã hết [GD-146]
-Given: CD-0001 đang chạy có A10 hết lượt thứ tự 1 và B10 còn 2 lượt thứ tự 2, CD-0002 và CD-0003 đã hết hạn ngày 20 và 22/12, mỗi chiến dịch có sản phẩm giá 300.000đ, CD-0004 trống
+### AC-28: Vị trí mục đã hết
+Given: Nhân viên xếp CD-0002, CD-0001, CD-0003, CD-0004. CD-0002 đã hết hạn ngày 20/12 và có sản phẩm giá 300.000đ, CD-0001 và CD-0003 đang chạy, CD-0001 có A10 hết lượt thứ tự 1 và B10 còn 2 lượt thứ tự 2, CD-0003 có một mã công khai, CD-0004 trống
 When: khách mở trang ngày 26/12
-Then: hiện CD-0001, CD-0003, CD-0002, B10 đứng trước A10, A10 không có "Lưu mã", hai sản phẩm hết khuyến mãi hiện giá gốc 300.000đ
+Then: hiện CD-0002, CD-0001, CD-0003, A10 vẫn đứng trước B10 và không có "Lưu mã", sản phẩm của CD-0002 hiện giá gốc 300.000đ, không hiện CD-0004
 
-### AC-29: Đọc cache [GD-145]
+### AC-29: Đọc cache
 Given: Redis thiếu key trang ưu đãi, CD-0001 bắt đầu sau 2 phút và là mốc gần nhất
 When: khách mở trang hai lần cách nhau 10 giây
 Then: lần đầu ghi MISS, đọc PostgreSQL và SET với TTL 2 phút, lần sau ghi HIT và dùng dữ liệu Redis, cả hai log đều có tên key
@@ -209,8 +210,8 @@ Then: khách trở lại trang ưu đãi
 - Chốt địa chỉ trang khi lập kế hoạch theo quy tắc route của AGENTS.md.
 - Nhân viên duy trì ít nhất một chiến dịch đang chạy theo quy trình vận hành.
 - Đọc cache-aside: GET key Redis. Có dữ liệu thì dùng ngay. Nếu thiếu hoặc Redis lỗi, SELECT PostgreSQL, thử SET kèm TTL rồi trả dữ liệu vừa đọc. Ghi log HIT hoặc MISS kèm tên key.
-- [GD-145] TTL 5 phút, rút ngắn tới mốc bắt đầu hoặc kết thúc chiến dịch gần nhất nếu còn dưới 5 phút.
-- Sau khi PostgreSQL commit mới xóa key trang ưu đãi khi tạo hoặc ngừng chiến dịch hay ưu đãi, đổi thứ tự voucher trang chủ, đặt hoặc hủy đơn làm đổi lượt hoặc ngân sách, hoặc thay đổi sản phẩm liên quan. Xóa lỗi thì thử lại tối đa 3 lần. Vẫn lỗi thì ghi log cảnh báo, không rollback, chờ TTL. [GD-145] Áp dụng quy tắc thử lại cho mọi key catalog hiện có.
+- TTL 5 phút, rút ngắn tới mốc bắt đầu hoặc kết thúc chiến dịch gần nhất nếu còn dưới 5 phút.
+- Sau khi PostgreSQL commit mới xóa key trang ưu đãi khi tạo hoặc ngừng chiến dịch hay ưu đãi, đổi thứ tự chiến dịch, đổi thứ tự voucher trang chủ, đặt hoặc hủy đơn làm đổi lượt hoặc ngân sách, hoặc thay đổi sản phẩm liên quan. Xóa lỗi thì thử lại tối đa 3 lần. Vẫn lỗi thì ghi log cảnh báo, không rollback, chờ TTL. Áp dụng quy tắc thử lại cho mọi key catalog hiện có.
 - Lúc đặt hàng vẫn kiểm tra giá, lượt và ngân sách trong DB. Bảng outbox và worker chạy nền để giai đoạn 3.
 
 **Quyết định đã chốt**
@@ -220,16 +221,17 @@ Then: khách trở lại trang ưu đãi
 - Thanh chỉ hiện voucher dùng được (GD-121, đã chốt 26/12/2026).
 - Sao chép lỗi giữ mã, không thông báo (GD-124, đã chốt 26/12/2026).
 - Ghi cả "cho đơn từ 0đ" (GD-126, đã chốt 26/12/2026).
-- Đang diễn ra trước theo ngày kết thúc gần nhất, rồi sắp diễn ra theo ngày bắt đầu gần nhất, cùng ngày xét mã (GD-131, đã chốt 26/12/2026).
+- Thứ tự chiến dịch trên trang ưu đãi do Nhân viên kéo thả ở portal. Chiến dịch mới nằm cuối. Chiến dịch bắt đầu, kết thúc hay hết ngân sách không làm đổi vị trí. (GD-131, đã chốt 26/12/2026, thay cách xếp theo ngày)
 - Giữ mục hết lượt, hết ngân sách hoặc hết hạn với nhãn "Đã hết", ẩn khi ngừng (GD-132, đã chốt 26/12/2026).
 - Hiện hết, giữ thứ tự từng loại ở bước 5 (GD-133, đã chốt 26/12/2026).
 - Dùng Redis cache-aside và xóa key sau commit theo Notes (GD-134, đã chốt 26/12/2026).
 - Không tải được ưu đãi thì hiện trang lỗi chung (GD-135, đã chốt 26/12/2026).
+- Key trang ưu đãi, thanh ưu đãi và khối Đánh giá có TTL 5 phút, rút ngắn nếu sắp đến mốc bắt đầu hoặc kết thúc chiến dịch. Các key catalog cũ giữ TTL tối đa 1 giờ. Thử lại tối đa 3 lần khi xóa lỗi áp dụng cho mọi key catalog hiện có. (GD-145, đã chốt 26/12/2026)
+- Mục "Đã hết" và chiến dịch hết hạn giữ nguyên vị trí, chỉ hiện mờ. Mục "Đã hết" không có nút "Lưu mã". Sản phẩm hết khuyến mãi hiện giá gốc. Không hiện chiến dịch không có ưu đãi. (GD-146, đã chốt 26/12/2026)
 
-**Giả định [GD]** (chờ developer quyết định)
-- [GD-145] TTL 5 phút hoặc ngắn hơn theo mốc chiến dịch. Thử lại xóa tối đa 3 lần cho mọi key catalog hiện có.
-- [GD-146] Xếp mục "Đã hết" sau mục còn dùng được, bỏ nút "Lưu mã", hiện giá gốc. Chiến dịch hết hạn xếp cuối, mới kết thúc trước. Ẩn chiến dịch trống.
+Không còn giả định chờ duyệt.
 
 ## History
 - v1 (2026-12-25): đặc tả trang ưu đãi theo chiến dịch (BR-012).
 - v2 (2026-12-26): cập nhật mục đã hết, thứ tự, sao chép, đăng nhập và cache Redis.
+- v3 (2026-12-26): thứ tự chiến dịch do Nhân viên đặt, mục đã hết giữ nguyên vị trí, chốt TTL 5 phút.

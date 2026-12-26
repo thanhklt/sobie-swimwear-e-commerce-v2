@@ -22,7 +22,7 @@ Nhân viên mở trang tra cứu giao dịch chuyển khoản trên portal quả
 1. Hệ thống kiểm tra phiên đăng nhập và vai trò Nhân viên.
 2. Hệ thống chọn bộ lọc "Tất cả" và để trống từ khóa. Mỗi lần tra cứu, hệ thống đọc trực tiếp từ DB, không cache kết quả.
 3. Hệ thống hiển thị cả giao dịch "Khớp" và "Không khớp" do [UC-25](UC-25-confirm-bank-transfer.md) ghi nhận, mới nhất trước theo thời điểm nhận webhook, 10 giao dịch mỗi trang, bắt đầu từ trang 1.
-4. Mỗi dòng hiện mã giao dịch SePay, mã tham chiếu, ngân hàng, số tài khoản nhận, số tiền, nội dung chuyển khoản, thời điểm giao dịch, thời điểm nhận webhook và kết quả "Khớp" hoặc "Không khớp". Nhân viên được xem dữ liệu gốc SePay gửi về (`raw_payload`), không được sửa. `[GD-151]` Mỗi giao dịch có phần mở rộng mặc định đóng, luôn hiển thị dữ liệu gốc dưới dạng văn bản đã escape.
+4. Mỗi dòng hiện mã giao dịch SePay, mã tham chiếu, ngân hàng, số tài khoản nhận, số tiền, nội dung chuyển khoản, thời điểm giao dịch, thời điểm nhận webhook và kết quả "Khớp" hoặc "Không khớp". Nhân viên được xem dữ liệu gốc SePay gửi về (`raw_payload`), không được sửa. Mỗi giao dịch có nút “Dữ liệu gốc”. Phần này mặc định đóng, chỉ khi bấm mới hiện dữ liệu SePay dạng văn bản đã escape, chỉ đọc.
    - Hiện số tiền bằng số nguyên VND, hai thời điểm theo múi giờ `Asia/Ho_Chi_Minh`. Ngân hàng để trống thì hiện "—". Nội dung chuyển khoản hiển thị dạng chữ thuần.
    - Với giao dịch "Khớp", module payment lấy mã đơn qua `facade` của ordering và hiện mã đơn dưới dạng liên kết.
 5. Nhân viên xem kết quả. Trang chỉ cho tra cứu, không có thao tác sửa, xóa, gắn giao dịch vào đơn bằng tay, xác nhận thanh toán hay hoàn tiền.
@@ -121,9 +121,10 @@ Given: Nhân viên vừa tra cứu và UC-25 sau đó lưu thêm giao dịch th�
 When: Nhân viên tra cứu lại cùng điều kiện
 Then: hệ thống đọc trực tiếp từ DB, kết quả có giao dịch mới và phản hồi có `Cache-Control: no-store`
 
-### AC-13: Xem dữ liệu gốc SePay `[GD-151]`
+### AC-13: Xem dữ liệu gốc SePay
 Given: giao dịch 14.000đ có `raw_payload` chứa `<b>ao boi</b>`
-When: Nhân viên mở phần dữ liệu gốc mặc định đóng của giao dịch này
+And: trước khi bấm, phần dữ liệu gốc đang đóng
+When: Nhân viên bấm nút “Dữ liệu gốc” của giao dịch này
 Then: hệ thống hiện dữ liệu gốc chỉ đọc, đoạn `<b>ao boi</b>` hiện nguyên văn, không in đậm
 
 ## Dependencies
@@ -142,9 +143,12 @@ Then: hệ thống hiện dữ liệu gốc chỉ đọc, đoạn `<b>ao boi</b>
 - Hiện mã giao dịch SePay, mã tham chiếu, ngân hàng, số tài khoản nhận, số tiền, nội dung, thời điểm giao dịch, thời điểm nhận và kết quả "Khớp" hoặc "Không khớp". Chỉ giao dịch khớp có thêm mã đơn dẫn sang UC-23. Nhân viên được xem dữ liệu gốc SePay gửi về (`raw_payload`), không được sửa (GD-89, đã chốt 26/12/2026).
 - Tìm một phần nội dung, không phân biệt hoa thường, bỏ khoảng trắng hai đầu từ khóa và kết hợp AND với bộ lọc kết quả (GD-90, đã chốt 26/12/2026).
 
+- Mỗi giao dịch có nút “Dữ liệu gốc”. Phần này mặc định đóng, chỉ khi bấm mới hiện dữ liệu SePay dạng văn bản đã escape, chỉ đọc. (GD-151, đã chốt 26/12/2026)
+
 ### Giả định [GD]
-- `[GD-151]` Dữ liệu gốc nằm trong phần mở rộng của từng giao dịch, mặc định đóng, luôn hiển thị dạng văn bản đã escape.
+Không còn giả định chờ duyệt.
 
 ## History
 - v1 (2026-12-25): tạo use case tra cứu giao dịch chuyển khoản trên portal theo BR-006 của BR-GIAIDOAN2.
 - v2 (2026-12-26): chốt phân trang, tìm lọc và liên kết đơn, cho xem dữ liệu gốc SePay và thêm AC-13.
+- v3 (2026-12-26): Làm rõ nút “Dữ liệu gốc” của từng giao dịch.

@@ -133,7 +133,7 @@ Chưa xử lý ──(UC-23 xác nhận)──► Đã xác nhận ──(UC-40 
 | Xác thực | Website SSR nên dùng phiên phía server lưu ở `identity.session`, không dùng JWT; cookie `HttpOnly`, `Secure`, `SameSite=Lax`, kiểm tra header `Origin` ở mọi request ghi; hạn phiên Khách hàng 30 phút, Nhân viên / Admin 1 giờ, tính từ lần thao tác cuối; rate limit theo IP: đăng nhập 5 lần/phút (21/11/2026) | UC-02, UC-03 |
 | Kết thúc phiên | Đổi vai trò, khóa, đổi mật khẩu xóa mọi `identity.session` của tài khoản → mọi phiên kết thúc ngay (đổi mật khẩu kết thúc cả phiên hiện tại); đăng xuất xóa phiên hiện tại, có hiệu lực ngay (21/11/2026) | UC-03, UC-05, UC-07, UC-08 |
 | Cache | Không phải danh sách nào cũng cache. Chỉ dữ liệu công khai cache ở Redis (cache dữ liệu, không cache HTML): danh mục, thuộc tính, danh sách sản phẩm theo danh mục, trang chủ (TTL tối đa 1 giờ, xóa key sau khi commit theo BR-GIAIDOAN1), khuyến mãi, trang ưu đãi, thanh ưu đãi, khối Đánh giá và khối bán chạy. Theo GD-134, GET key, có thì dùng, thiếu hoặc Redis lỗi thì SELECT PostgreSQL, SET kèm TTL rồi trả dữ liệu. Ghi log HIT hoặc MISS kèm tên key. Không cache: kết quả tìm kiếm, mọi trang / danh sách cần đăng nhập (kể cả portal quản trị), dashboard. Header: không trang HTML nào `public`; trang công khai `private, no-cache`, không dùng `ETag`; trang cần đăng nhập `no-store`; `Vary: HX-Request`; file tĩnh không đặt `Cache-Control`, không đánh phiên bản, chỉ dùng `ETag`/`Last-Modified` mặc định (21/11/2026, cập nhật cho SSR; file tĩnh cập nhật 07/12/2026 theo BR-GIAIDOAN1 v52) | Mọi UC có danh sách |
-| Lỗi Redis sau khi DB commit | Chỉ xóa key sau khi PostgreSQL commit. Xóa lỗi thì thử lại tối đa 3 lần, vẫn lỗi thì ghi log cảnh báo, giữ kết quả đã commit và chờ TTL (GD-134). `[GD-145]` Key trang ưu đãi, thanh ưu đãi và khối Đánh giá có TTL 5 phút, rút ngắn nếu sắp đến mốc bắt đầu hoặc kết thúc chiến dịch. Các key catalog cũ giữ TTL tối đa 1 giờ. Thử lại tối đa 3 lần khi xóa lỗi áp dụng cho mọi key catalog hiện có. | UC dùng cache |
+| Lỗi Redis sau khi DB commit | Chỉ xóa key sau khi PostgreSQL commit. Xóa lỗi thì thử lại tối đa 3 lần, vẫn lỗi thì ghi log cảnh báo, giữ kết quả đã commit và chờ TTL (GD-134). Key trang ưu đãi, thanh ưu đãi và khối Đánh giá có TTL 5 phút, rút ngắn nếu sắp đến mốc bắt đầu hoặc kết thúc chiến dịch. Các key catalog cũ giữ TTL tối đa 1 giờ. Thử lại tối đa 3 lần khi xóa lỗi áp dụng cho mọi key catalog hiện có. (GD-145) | UC dùng cache |
 | Chặn mua từ dữ liệu storefront cũ | UC-18 kiểm tra trạng thái sản phẩm cha, giá và tồn kho size trực tiếp từ DB. UC-19 và UC-20 (giai đoạn 2) kiểm tra lại dưới khóa sản phẩm cha. Nếu sản phẩm đã Ngừng bán, hệ thống từ chối toàn bộ yêu cầu đặt đơn và giữ nguyên giỏ, tồn kho và lượt ưu đãi. | UC-18, UC-19; UC-20 (giai đoạn 2) |
 | Các khối trang chủ | 10 khối theo BR-008. Bỏ khối Hàng mới. Bộ sưu tập Nhân viên chọn, không giới hạn số bộ, mỗi bộ tối đa 4 sản phẩm hợp lệ: còn hàng trước, sau đó mới nhất. Khối động không có dữ liệu thì ẩn (25/12/2026, thay quyết định 22/11/2026) | UC-09, UC-17 |
 | Khối bán chạy trang chủ | Tối đa 10 sản phẩm hợp lệ trong top 15 theo tổng số lượng bán, tính đơn chuyển sang "Giao thành công" trong 168 giờ UTC, còn hàng trước. Trang bán chạy trong tuần hiện tối đa 15. Không lấy ngoài top 15. Lọc hiển thị không đổi thống kê reporting (25/12/2026, thay quyết định 22/11/2026) | UC-09, UC-11 |
@@ -182,7 +182,7 @@ Chưa xử lý ──(UC-23 xác nhận)──► Đã xác nhận ──(UC-40 
 | Giá nhập | Số nguyên VND ≥ 0 (21/11/2026) | UC-33 |
 | Phiếu nhập | Không lưu người / thời điểm xác nhận | UC-34 |
 | Phiếu nhập — xử lý đồng thời | Sửa/hủy/xác nhận cùng khóa dòng phiếu rồi kiểm tra lại DRAFT trong transaction; xác nhận khóa sản phẩm rồi biến thể qua Service Catalog (khóa dòng biến thể bao gồm tồn kho/giá vốn trên `catalog.variant`, bỏ `inventory.stock` 06/12/2026) và tăng phiên bản cache catalog sau commit thành công (22/11/2026) | UC-33, UC-34 |
-| Phiếu nhập — lỗi cache sau commit | Vẫn báo xác nhận thành công, giữ dữ liệu đã commit, ghi log lỗi cache kèm mã phiếu; `[GD-145]` thử lại khi xóa key catalog theo GD-134 | UC-34 |
+| Phiếu nhập — lỗi cache sau commit | Vẫn báo xác nhận thành công, giữ dữ liệu đã commit, ghi log lỗi cache kèm mã phiếu; thử lại khi xóa key catalog theo GD-134 và GD-145 | UC-34 |
 | Phiếu nhập — NCC ngừng hợp tác | Chặn chọn/lưu với NCC ngừng hợp tác; vẫn cho xác nhận phiếu nháp đã lưu trước khi NCC ngừng hợp tác (22/11/2026) | UC-33, UC-34 |
 | Tiền nhập hàng theo NCC | Theo ngày tạo phiếu, chỉ tính phiếu đã xác nhận tại thời điểm xem; xác nhận muộn có thể làm tăng số liệu kỳ cũ (22/11/2026) | UC-34, UC-37 |
 | Hàng hoàn | Khóa và kiểm tra trạng thái đơn để chống cộng tồn hai lần; cộng tồn, đổi trạng thái và ghi lịch sử cùng transaction. Hàng ngừng bán vẫn được cộng tồn; lỗi đã xác định không commit thì rollback và cho gửi lại. Kết quả commit chưa xác định phải kiểm tra lại Database; lỗi cache sau commit chỉ thử lại cache, giữ kết quả nghiệp vụ thành công (22/11/2026) | UC-35 |
@@ -326,11 +326,11 @@ Mỗi dòng là một giả định đang có trong mục *Notes* của UC, ch�
 | GD-102 | UC-46 | Đếm tối đa 1.000 ký tự trên nhận xét khách gửi, kể cả khoảng trắng đầu và cuối. |
 | GD-103 | UC-46 | Hết áp dụng vì khách không được sửa hay xóa đánh giá (GD-104). |
 | GD-104 | UC-46 | Khách không được sửa, xóa hay viết lại đánh giá đã tạo, kể cả khi bị ẩn. Thay GD-63. |
-| GD-105 | UC-46, UC-12 | Hiện chữ cái đầu của từ đầu và nguyên từ cuối, ví dụ "Nguyễn Minh Anh" → "N. Anh". Thay GD-67. |
+| GD-105 | UC-46, UC-12, UC-09 | GD-105 đã được thay bởi GD-148. |
 | GD-106 | UC-47 | Trang Đánh giá trên portal có danh sách chính là sản phẩm, danh sách con là đánh giá của sản phẩm đang chọn. Mỗi trang 10 dòng, đánh giá mới nhất trước. Lọc theo số sao, trạng thái, sản phẩm và ngày gửi. |
 | GD-107 | UC-12 | Trang sản phẩm hiện sẵn 3 đánh giá mới nhất. Bấm "Xem thêm" mới hiện bộ lọc theo số sao, có nhận xét và danh sách 5 đánh giá mỗi trang. |
 | GD-108 | UC-12 | Chưa có đánh giá thì ghi "Chưa có đánh giá nào", không hiện điểm 0. |
-| GD-109 | UC-11 | Khách ngừng gõ 1 giây thì hiện gợi ý sản phẩm ngay dưới ô tìm kiếm trên header. |
+| GD-109 | UC-09, UC-11 | Sau 1 giây ngừng gõ, hiện danh mục, bộ sưu tập và sản phẩm khớp trong khung tìm kiếm. Xem GD-144. |
 | GD-110 | UC-11 | Trang "Bán chạy trong tuần" hiện tối đa 15 sản phẩm trên một trang, không phân trang. Các danh sách sản phẩm khác vẫn 12 sản phẩm mỗi trang. |
 | GD-111 | UC-46 | Vẫn đánh giá được sản phẩm đã ngừng bán. |
 | GD-112 | UC-45 | Tiêu đề bài viết tối đa 255 ký tự. |
@@ -344,15 +344,23 @@ Mỗi dòng là một giả định đang có trong mục *Notes* của UC, ch�
 | GD-123 | UC-09 | Khối Đánh giá trang chủ đọc qua Redis theo GD-134. Xóa key khi có đánh giá mới hoặc Nhân viên ẩn hay hiện lại đánh giá. Tải lỗi thì chỉ ẩn khối này. |
 | GD-124 | UC-09, UC-43 | Sao chép thất bại thì không báo gì, mã vẫn hiện trên thẻ. |
 | GD-125 | UC-09, UC-17 | Tên bộ nằm trong ảnh. "Mô tả banner" hiện đè lên ảnh trên trang chủ ở vị trí như giao diện trước, thiếu mô tả thì để trống. Developer sẽ xem thực tế rồi chỉnh sau. |
-| GD-126 | UC-09, UC-43 | Đơn tối thiểu 0đ vẫn ghi "cho đơn từ 0đ". |
+| GD-126 | UC-09, UC-43, UC-31 | Khi đơn tối thiểu là 0đ, thẻ, thanh ưu đãi và thông báo áp dụng khuyến mãi lúc đặt hàng vẫn ghi “cho đơn từ 0đ”. |
 | GD-127 | UC-09, UC-13 | Footer giữ liên kết Giới thiệu, FAQ và Chính sách. |
 | GD-128 | UC-17 | Đổi tên bộ sưu tập mà không chọn ảnh mới thì vẫn lưu, giữ ảnh cũ, không nhắc, không chặn. |
-| GD-131 | UC-43 | Chiến dịch đang diễn ra xếp trước theo ngày kết thúc gần nhất, rồi đến chiến dịch sắp diễn ra theo ngày bắt đầu gần nhất. Cùng ngày thì xét mã. |
+| GD-131 | UC-43, UC-28 | Thứ tự chiến dịch trên trang ưu đãi do Nhân viên kéo thả ở portal. Chiến dịch mới nằm cuối. Chiến dịch bắt đầu, kết thúc hay hết ngân sách không làm đổi vị trí. |
 | GD-132 | UC-43 | Trang ưu đãi vẫn hiện mờ ưu đãi hết lượt, hết hạn hoặc thuộc chiến dịch hết ngân sách với nhãn "Đã hết". Chỉ ẩn khi Nhân viên ngừng ưu đãi hoặc chiến dịch. Chỉ công khai voucher có thứ tự trang chủ. |
 | GD-133 | UC-43 | Hiện hết ưu đãi trong mỗi chiến dịch, không phân trang; thứ tự từng loại ghi trong UC. |
 | GD-134 | UC-09, UC đặt và hủy đơn, UC-28 đến UC-31, UC-43, UC-46, UC-47 | Trang ưu đãi dùng Redis theo cơ chế cache-aside. GET key, có thì dùng. Nếu thiếu hoặc Redis lỗi, SELECT PostgreSQL, SET kèm TTL rồi trả dữ liệu. Ghi log HIT hoặc MISS kèm tên key. Chỉ xóa key sau khi PostgreSQL commit. Xóa lỗi thì thử lại tối đa 3 lần, vẫn lỗi thì ghi log cảnh báo, không rollback và chờ TTL. Xóa key khi tạo hoặc ngừng chiến dịch hay ưu đãi, đổi thứ tự voucher trang chủ, đặt hoặc hủy đơn làm đổi lượt hay ngân sách và khi sản phẩm liên quan thay đổi. Khi đặt hàng vẫn kiểm tra giá, lượt và ngân sách trong DB. Outbox table và background worker để giai đoạn 3. |
 | GD-135 | UC-43 | Nếu Redis không có dữ liệu hoặc lỗi và DB cũng lỗi thì hiện trang lỗi chung của hệ thống. |
 | GD-143 | UC-17 | Ảnh bộ sưu tập lưu trên R2 tại `sobie-collections/<tên bộ không dấu>/`. Đổi tên bộ không chuyển ảnh cũ. |
+| GD-144 | UC-09, UC-11 | Khung tìm kiếm có từ khóa chọn nhanh và tối đa 8 sản phẩm cuộn ngang. Ô trống dùng lịch sử tìm kiếm hoặc sản phẩm bán chạy trong tuần. Bấm từ khóa mở kết quả của từ khóa đó. Bấm sản phẩm mở chi tiết. Enter hoặc nút tìm mở trang kết quả kể cả khi ô trống. Tải lỗi thì ẩn phần gợi ý, vẫn tìm được bằng Enter. |
+| GD-145 | UC-43, UC-09, catalog | Key trang ưu đãi, thanh ưu đãi và khối Đánh giá có TTL 5 phút, rút ngắn nếu sắp đến mốc bắt đầu hoặc kết thúc chiến dịch. Các key catalog cũ giữ TTL tối đa 1 giờ. Thử lại tối đa 3 lần khi xóa lỗi áp dụng cho mọi key catalog hiện có. |
+| GD-146 | UC-43 | Mục "Đã hết" và chiến dịch hết hạn giữ nguyên vị trí, chỉ hiện mờ. Mục "Đã hết" không có nút "Lưu mã". Sản phẩm hết khuyến mãi hiện giá gốc. Không hiện chiến dịch không có ưu đãi. |
+| GD-147 | UC-28 | Nhân viên ngừng được cả chiến dịch đã qua ngày kết thúc để gỡ khỏi trang ưu đãi. |
+| GD-148 | UC-46, UC-12, UC-09, UC-47 | Với mọi khách, UC-09 và UC-12 chỉ hiện 8 ký tự đầu của `account_key` người đánh giá, ví dụ “3f9a1c7e”. HTML công khai không chứa họ tên hay `account_key` đầy đủ của người đánh giá. Portal UC-47 vẫn hiện họ tên đầy đủ. Thay GD-105 và GD-67. |
+| GD-149 | UC-45 | Giữ ảnh ngoài trong nội dung bài nếu địa chỉ dùng HTTP hoặc HTTPS. Loại mọi kiểu địa chỉ ảnh ngoài khác, kể cả `javascript:` và `data:`. |
+| GD-150 | UC-02, UC-20, UC-21, UC-25 | Hết phiên, trang QR ngừng tự hỏi và mời khách đăng nhập lại. Webhook UC-25 vẫn ghi nhận chuyển khoản khớp và chuyển đơn sang “Đã thanh toán” không phụ thuộc vào phiên đăng nhập. Sau khi đăng nhập lại, khách mở lại đơn để xem trạng thái mới hoặc mã QR nếu đơn còn “Chưa xử lý”, “Chưa thanh toán” và chưa đủ 24 giờ từ lúc đặt. |
+| GD-151 | UC-48 | Mỗi giao dịch có nút “Dữ liệu gốc”. Phần này mặc định đóng, chỉ khi bấm mới hiện dữ liệu SePay dạng văn bản đã escape, chỉ đọc. |
 
 ### Còn chờ developer
 
@@ -363,16 +371,13 @@ GD-117 và GD-118 chờ giao diện trang Góc SOBIE để chốt số bài.
 | `[GD-117]` | UC-45 | Portal hiện mọi bài trên một trang, kéo thả hoặc Lên/Xuống rồi bấm lưu. |
 | `[GD-118]` | UC-44 | 12 bài mỗi trang; chưa có bài thì báo "Chưa có bài viết". |
 | `[GD-140]` | UC giai đoạn 2 | Thứ tự làm và các UC phải xong trước ghi trong [docs/TASKS.md](../../docs/TASKS.md). |
-| `[GD-144]` | UC-11 | Enter hoặc nút tìm mở trang kết quả. Gợi ý tối đa 5 sản phẩm theo quy tắc khớp từ khóa của UC-11, gồm ảnh, tên, giá, bấm mở chi tiết. Ô trống thì không gợi ý. Không có kết quả thì ghi "Không tìm thấy sản phẩm phù hợp". Gõ tiếp thì bỏ kết quả cũ. Tải lỗi thì ẩn khung gợi ý. |
-| `[GD-145]` | UC-43, UC-09, catalog | Key trang ưu đãi, thanh ưu đãi và khối Đánh giá có TTL 5 phút, rút ngắn nếu sắp đến mốc bắt đầu hoặc kết thúc chiến dịch. Các key catalog cũ giữ TTL tối đa 1 giờ. Thử lại tối đa 3 lần khi xóa lỗi áp dụng cho mọi key catalog hiện có. |
-| `[GD-146]` | UC-43 | Trong chiến dịch, mục "Đã hết" xếp sau mục còn dùng được và không có nút "Lưu mã". Sản phẩm hết khuyến mãi hiện giá gốc. Chiến dịch hết hạn xếp cuối trang, mới kết thúc trước. Không hiện chiến dịch không có ưu đãi. |
-| `[GD-147]` | UC-28 | Nhân viên ngừng được cả chiến dịch đã qua ngày kết thúc để gỡ khỏi trang ưu đãi. |
-| `[GD-148]` | UC-46, UC-12, UC-09 | Tên một từ thì hiện nguyên từ đó. |
-| `[GD-149]` | UC-45 | Chỉ nhận địa chỉ ảnh HTTPS. |
-| `[GD-150]` | UC-20, UC-21 | Phiên hết hạn thì trang ngừng tự hỏi và mời đăng nhập lại. |
-| `[GD-151]` | UC-48 | Dữ liệu gốc nằm trong phần mở rộng của từng giao dịch, mặc định đóng, luôn hiện dưới dạng văn bản đã escape. |
+| `[GD-152]` | UC-09, UC-11 | Hiện tối đa 5 từ khóa. Khi khách gửi tìm kiếm có nội dung, `localStorage` giữ 5 từ khóa gần nhất, đưa từ trùng lên đầu. Nếu không dùng được `localStorage`, coi như khách mới. Nếu từ khóa gần nhất không khớp sản phẩm nào khi ô trống, hiện sản phẩm bán chạy trong tuần. |
+| `[GD-153]` | UC-28 | Lưu thứ tự bằng cột mới `campaign_display_order_no` của `promotion.campaign`. Danh sách sắp xếp gồm mọi chiến dịch chưa ngừng, có thêm nút Lên/Xuống cho bàn phím và cảm ứng, bấm lưu mới áp dụng. Hai Nhân viên cùng sửa thì người lưu sau được báo thứ tự đã thay đổi và phải tải lại. Dữ liệu mẫu đánh thứ tự theo mã chiến dịch tăng dần. |
 
 ## Câu hỏi mở (từ BR-GIAIDOAN1)
 
 - Chung: phạm vi constraint cache — đã chốt 21/11/2026, cập nhật cho SSR (xem bảng quyết định, dòng "Cache"): danh sách quản trị không cache; không dùng `ETag`.
 - Chung `[GD]`: cách gom In Scope thành 7 BR; Success Metric của từng BR suy ra từ metric tổng.
+
+## History
+- v1 (2026-12-26): Cập nhật quyết định bổ sung, giả định GD-152 và GD-153.
