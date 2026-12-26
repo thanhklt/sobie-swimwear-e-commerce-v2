@@ -248,7 +248,7 @@ Theo SDD Ebook — Tầng 3: Entity Model trả lời câu hỏi *hệ thống �
 - **Đại diện:** một chiến dịch khuyến mãi gom nhóm và kiểm soát khung thời gian cùng hạn mức ngân sách tiền giảm tối đa (VND) cho các khuyến mãi con.
 - **Bảng:** `promotion.campaign`
 - **Mã:** `CD-<4 số>`
-- **Trường:** name, description (tùy chọn), budget_amount (hạn mức tiền giảm tối đa VND > 0), used_amount (tổng tiền giảm thực tế VND đã dùng), start_date, end_date, status, display_order_no (thứ tự trên trang ưu đãi, [GD-153])
+- **Trường:** name, description (tùy chọn), budget_amount (hạn mức tiền giảm tối đa VND > 0), used_amount (tổng tiền giảm thực tế VND đã dùng), start_date, end_date, status, display_order_no (thứ tự trên trang ưu đãi)
 - **Trạng thái lưu:** Bật (`ENABLED`) | Tắt (`DISABLED`)
 - **Trạng thái hiển thị (tính ra):** Sắp diễn ra | Đang hiệu lực | Đã kết thúc (kèm cảnh báo Hết hạn mức khi `used_amount >= budget_amount`)
 - **Có nhiều:** Promotion (3 loại `PRODUCT`, `ORDER`, `CODE`)

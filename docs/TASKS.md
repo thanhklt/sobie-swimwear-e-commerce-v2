@@ -181,7 +181,7 @@ Hai UC cùng lượt vẫn có thể sửa chung file. Cần thống nhất trư
 | TT-02, TT-07: điều kiện đổi trả, bảo hành, câu trả lời FAQ | UC-13, UC-09 | Developer cung cấp |
 | TT-03, TT-04: mạng xã hội, ảnh | UC-09, UC-17, UC-44, UC-45 | Developer cung cấp |
 | Áp dụng thời gian chiến dịch và trạng thái "Sắp diễn ra" cho khuyến mãi theo sản phẩm | UC-28, UC-43 | Đã chốt 26/12/2026 |
-| Thêm cột thứ tự chiến dịch vào `init.sql`, model và dữ liệu mẫu | UC-28, UC-43 | `[GD-153]` tên cột và cách lưu chờ duyệt |
+| Thêm cột thứ tự chiến dịch vào `init.sql`, model và dữ liệu mẫu | UC-28, UC-43 | Đã chốt 26/12/2026 (GD-153) |
 
 Mở QR (UC-19) phải xong trước hoặc cùng lúc với trang chủ mới (UC-09), vì trang chủ ghi "Nhiều hình thức" thanh toán.
 

@@ -361,6 +361,8 @@ Mỗi dòng là một giả định đang có trong mục *Notes* của UC, ch�
 | GD-149 | UC-45 | Giữ ảnh ngoài trong nội dung bài nếu địa chỉ dùng HTTP hoặc HTTPS. Loại mọi kiểu địa chỉ ảnh ngoài khác, kể cả `javascript:` và `data:`. |
 | GD-150 | UC-02, UC-20, UC-21, UC-25 | Hết phiên, trang QR ngừng tự hỏi và mời khách đăng nhập lại. Webhook UC-25 vẫn ghi nhận chuyển khoản khớp và chuyển đơn sang “Đã thanh toán” không phụ thuộc vào phiên đăng nhập. Sau khi đăng nhập lại, khách mở lại đơn để xem trạng thái mới hoặc mã QR nếu đơn còn “Chưa xử lý”, “Chưa thanh toán” và chưa đủ 24 giờ từ lúc đặt. |
 | GD-151 | UC-48 | Mỗi giao dịch có nút “Dữ liệu gốc”. Phần này mặc định đóng, chỉ khi bấm mới hiện dữ liệu SePay dạng văn bản đã escape, chỉ đọc. |
+| GD-152 | UC-09, UC-11 | Hiện tối đa 3 từ khóa chọn nhanh. Khi khách gửi tìm kiếm có nội dung, `localStorage` giữ 3 từ khóa gần nhất, đưa từ trùng lên đầu. Nếu không dùng được `localStorage`, coi như khách mới. Khi ô trống mà từ khóa gần nhất không khớp sản phẩm nào, ẩn phần “Sản phẩm gợi ý”, chỉ hiện từ khóa. |
+| GD-153 | UC-28 | Danh sách sắp xếp gồm mọi chiến dịch chưa ngừng, có thêm nút Lên/Xuống cho bàn phím và cảm ứng, bấm Lưu mới áp dụng. Khi lưu, hệ thống khóa các chiến dịch trong danh sách bằng `SELECT ... FOR UPDATE`, so với thứ tự lúc Nhân viên mở trang rồi mới ghi, tất cả trong một transaction. Nếu thứ tự đã đổi thì không ghi, báo Nhân viên tải lại. Tên cột mới là `campaign_display_order_no` trong `promotion.campaign`. Dữ liệu mẫu đánh thứ tự theo mã chiến dịch tăng dần. |
 
 ### Còn chờ developer
 
@@ -371,8 +373,6 @@ GD-117 và GD-118 chờ giao diện trang Góc SOBIE để chốt số bài.
 | `[GD-117]` | UC-45 | Portal hiện mọi bài trên một trang, kéo thả hoặc Lên/Xuống rồi bấm lưu. |
 | `[GD-118]` | UC-44 | 12 bài mỗi trang; chưa có bài thì báo "Chưa có bài viết". |
 | `[GD-140]` | UC giai đoạn 2 | Thứ tự làm và các UC phải xong trước ghi trong [docs/TASKS.md](../../docs/TASKS.md). |
-| `[GD-152]` | UC-09, UC-11 | Hiện tối đa 5 từ khóa. Khi khách gửi tìm kiếm có nội dung, `localStorage` giữ 5 từ khóa gần nhất, đưa từ trùng lên đầu. Nếu không dùng được `localStorage`, coi như khách mới. Nếu từ khóa gần nhất không khớp sản phẩm nào khi ô trống, hiện sản phẩm bán chạy trong tuần. |
-| `[GD-153]` | UC-28 | Lưu thứ tự bằng cột mới `campaign_display_order_no` của `promotion.campaign`. Danh sách sắp xếp gồm mọi chiến dịch chưa ngừng, có thêm nút Lên/Xuống cho bàn phím và cảm ứng, bấm lưu mới áp dụng. Hai Nhân viên cùng sửa thì người lưu sau được báo thứ tự đã thay đổi và phải tải lại. Dữ liệu mẫu đánh thứ tự theo mã chiến dịch tăng dần. |
 
 ## Câu hỏi mở (từ BR-GIAIDOAN1)
 
@@ -380,4 +380,4 @@ GD-117 và GD-118 chờ giao diện trang Góc SOBIE để chốt số bài.
 - Chung `[GD]`: cách gom In Scope thành 7 BR; Success Metric của từng BR suy ra từ metric tổng.
 
 ## History
-- v1 (2026-12-26): Cập nhật quyết định bổ sung, giả định GD-152 và GD-153.
+- v1 (2026-12-26): Cập nhật quyết định bổ sung, GD-152 và GD-153.

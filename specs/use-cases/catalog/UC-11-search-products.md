@@ -18,7 +18,7 @@ Người dùng bấm biểu tượng tìm kiếm trên header để mở ô nh�
 ## Main Flow
 1. Khung tìm kiếm mở từ biểu tượng trên header. Phía trên là các từ khóa chọn nhanh, mỗi dòng có biểu tượng tìm kiếm. Phía dưới là “Sản phẩm gợi ý”, tối đa 8 sản phẩm có ảnh, tên và giá trên một hàng ngang. Giữ chuột kéo hoặc lướt ngón tay để cuộn trái/phải. Kéo không mở chi tiết.
    - Ngừng gõ 1 giây thì hiện tên danh mục và bộ sưu tập khớp chữ đang gõ cùng sản phẩm khớp theo bước 2–3. Gõ tiếp thì bỏ kết quả cũ. Nếu không có sản phẩm khớp, hiện “Không tìm thấy sản phẩm phù hợp”.
-   - [GD-152] Hiện tối đa 5 từ khóa. Khi khách gửi tìm kiếm có nội dung, `localStorage` giữ 5 từ khóa gần nhất, đưa từ trùng lên đầu. Nếu không dùng được `localStorage`, coi như khách mới. Nếu từ khóa gần nhất không khớp sản phẩm nào khi ô trống, hiện sản phẩm bán chạy trong tuần.
+   - Hiện tối đa 3 từ khóa chọn nhanh. Khi khách gửi tìm kiếm có nội dung, `localStorage` giữ 3 từ khóa gần nhất, đưa từ trùng lên đầu. Nếu không dùng được `localStorage`, coi như khách mới. Khi ô trống mà từ khóa gần nhất không khớp sản phẩm nào, ẩn phần “Sản phẩm gợi ý”, chỉ hiện từ khóa.
    - Bấm từ khóa mở kết quả của từ khóa đó. Bấm sản phẩm mở chi tiết. Enter hoặc nút tìm mở trang kết quả kể cả khi ô trống.
 2. Hệ thống cắt khoảng trắng ở hai đầu `q` nếu có. Nếu từ khóa sau khi cắt dài hơn 100 ký tự, hệ thống tự động lấy 100 ký tự đầu tiên để tìm kiếm (Q4 đã chốt 22/11/2026).
 3. Hệ thống tìm các sản phẩm cha Đang bán (`product_status = 'ACTIVE'`) thỏa các bộ lọc hợp lệ. Khi có từ khóa, tên sản phẩm (`product_name`) hoặc mô tả sản phẩm (`product_description`) phải khớp chuỗi con với từ khóa, không phân biệt chữ hoa, chữ thường và dấu tiếng Việt (tương đương `unaccent` + `ILIKE` với tiếng Việt) (Q1 đã chốt 22/11/2026). Khi thiếu `q` hoặc `q` rỗng sau khi cắt khoảng trắng, hệ thống bỏ điều kiện tìm theo từ khóa.
@@ -324,10 +324,10 @@ Given: có 10 sản phẩm bán chạy tuần và 3 sản phẩm khớp “bikin
 When: khách mở khung lần đầu rồi tìm “bikini” và mở lại khung với ô trống
 Then: lần đầu không có từ khóa và hiện 8 sản phẩm bán chạy, lần sau hiện “bikini” và 3 sản phẩm khớp
 
-### AC-38: Lịch sử tìm kiếm [GD-152]
+### AC-38: Lịch sử tìm kiếm
 Given: khách lần lượt gửi “áo”, “quần”, “mũ”, “kính”, “váy”, “bikini”, “mũ”, rồi gửi ô trống. “mũ” không khớp sản phẩm nào
 When: khách mở lại khung với ô trống
-Then: chỉ lưu và hiện “mũ”, “bikini”, “váy”, “kính”, “quần” theo thứ tự này cùng sản phẩm bán chạy trong tuần
+Then: chỉ lưu và hiện “mũ”, “bikini”, “váy” theo thứ tự này, không có phần “Sản phẩm gợi ý”
 And: nếu không dùng được `localStorage`, không hiện từ khóa và vẫn hiện sản phẩm bán chạy trong tuần
 
 ## Notes
@@ -364,9 +364,9 @@ And: nếu không dùng được `localStorage`, không hiện từ khóa và v�
 - Sau 1 giây ngừng gõ, hiện danh mục, bộ sưu tập và sản phẩm khớp trong khung tìm kiếm. (GD-109, đã chốt 26/12/2026)
 - Khung tìm kiếm có từ khóa chọn nhanh và tối đa 8 sản phẩm cuộn ngang. Ô trống dùng lịch sử tìm kiếm hoặc sản phẩm bán chạy trong tuần. (GD-144, đã chốt 26/12/2026)
 - Bán chạy trong tuần hiện tối đa 15 sản phẩm trên một trang, không phân trang. Các danh sách khác vẫn 12 sản phẩm mỗi trang. (GD-110, đã chốt 26/12/2026)
+- Hiện tối đa 3 từ khóa chọn nhanh. Khi khách gửi tìm kiếm có nội dung, `localStorage` giữ 3 từ khóa gần nhất, đưa từ trùng lên đầu. Nếu không dùng được `localStorage`, coi như khách mới. Khi ô trống mà từ khóa gần nhất không khớp sản phẩm nào, ẩn phần “Sản phẩm gợi ý”, chỉ hiện từ khóa. (GD-152, đã chốt 26/12/2026)
 
-### Giả định [GD]
-- [GD-152] Hiện tối đa 5 từ khóa. Khi khách gửi tìm kiếm có nội dung, `localStorage` giữ 5 từ khóa gần nhất, đưa từ trùng lên đầu. Nếu không dùng được `localStorage`, coi như khách mới. Nếu từ khóa gần nhất không khớp sản phẩm nào khi ô trống, hiện sản phẩm bán chạy trong tuần.
+Không còn giả định chờ duyệt.
 
 ## History
 - v1 (2026-11-15): initial
@@ -391,6 +391,7 @@ And: nếu không dùng được `localStorage`, không hiện từ khóa và v�
 - v17 (2026-12-25): Mở ô tìm kiếm từ biểu tượng và nâng giới hạn bán chạy tuần lên 15, bổ sung điểm sao và hai nút trên mọi thẻ.
 - v18 (2026-12-26): Thêm gợi ý sau 1 giây, bỏ phân trang bán chạy tuần và cập nhật điểm sao.
 - v19 (2026-12-26): Cập nhật khung tìm kiếm và lịch sử từ khóa.
+- v20 (2026-12-26): Chốt 3 từ khóa, ẩn phần gợi ý khi từ khóa gần nhất không khớp.
 
 ### AC-BUDGET — Tag khuyến mãi theo size và ngân sách
 

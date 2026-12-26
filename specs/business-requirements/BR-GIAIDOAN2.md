@@ -96,7 +96,7 @@ Trang chủ hiển thị đúng thiết kế mới bằng dữ liệu thật c�
 ### Open Questions chung
 
 - [ ]  (TT-01) Hạn hoàn thành và các mốc demo của giai đoạn 2 là khi nào?
-- [ ]  GD-117, GD-118, GD-140, GD-152 và GD-153 chờ developer duyệt tại [danh mục UC](../use-cases/README.md#còn-chờ-developer).
+- [ ]  GD-117, GD-118 và GD-140 chờ developer duyệt tại [danh mục UC](../use-cases/README.md#còn-chờ-developer).
 - [X]  (GD-01) Bốn hạng mục BR-GIAIDOAN1 hẹn sang giai đoạn 2 có làm trong đợt này không? → Làm thanh toán QR, quên mật khẩu và đánh giá sản phẩm. Bỏ công cụ tính thử ưu đãi, xem BR-004 (đã chốt 25/12/2026).
 - [X]  (GD-13) Hai ảnh thiết kế khác nhau thì theo ảnh nào? → Theo ghi chú. Khối Bán chạy hiện 5 sản phẩm cùng lúc (đã chốt 25/12/2026).
 - [X]  (GD-26) Bản điện thoại làm thế nào khi thiết kế chỉ có bản máy tính? → Giữ thứ tự khối, menu thu vào nút mở (đã chốt 25/12/2026).
@@ -131,7 +131,8 @@ Nhân viên biết số tiền khách được giảm trước khi xác nhận t
 - Khuyến mãi theo sản phẩm có hiệu lực theo thời gian chiến dịch và có trạng thái "Sắp diễn ra".
 - Nhân viên ngừng được cả chiến dịch đã qua ngày kết thúc để gỡ khỏi trang ưu đãi.
 - Thứ tự chiến dịch trên trang ưu đãi do Nhân viên kéo thả ở portal. Chiến dịch mới nằm cuối. Chiến dịch bắt đầu, kết thúc hay hết ngân sách không làm đổi vị trí.
-- [GD-153] Lưu thứ tự bằng cột mới `campaign_display_order_no` của `promotion.campaign`. Danh sách sắp xếp gồm mọi chiến dịch chưa ngừng, có thêm nút Lên/Xuống cho bàn phím và cảm ứng, bấm lưu mới áp dụng. Hai Nhân viên cùng sửa thì người lưu sau được báo thứ tự đã thay đổi và phải tải lại. Dữ liệu mẫu đánh thứ tự theo mã chiến dịch tăng dần.
+- Danh sách sắp xếp gồm mọi chiến dịch chưa ngừng, có thêm nút Lên/Xuống cho bàn phím và cảm ứng, bấm Lưu mới áp dụng. Khi lưu, hệ thống khóa các chiến dịch trong danh sách bằng `SELECT ... FOR UPDATE`, so với thứ tự lúc Nhân viên mở trang rồi mới ghi, tất cả trong một transaction. Nếu thứ tự đã đổi thì không ghi, báo Nhân viên tải lại.
+- Tên cột mới là `campaign_display_order_no` trong `promotion.campaign`. Dữ liệu mẫu đánh thứ tự theo mã chiến dịch tăng dần.
 - Đơn tối thiểu là 0đ thì ghi ví dụ cho đơn 500.000đ.
 - Số tiền làm tròn `ROUND_HALF_UP` như UC-31.
 - Không làm công cụ tính thử ưu đãi riêng.
@@ -284,7 +285,7 @@ Khối lấy dữ liệu động mà không có dữ liệu thì ẩn cả khố
 - Ngừng gõ 1 giây thì hiện tên danh mục và bộ sưu tập khớp chữ đang gõ cùng sản phẩm khớp theo UC-11. Gõ tiếp thì bỏ kết quả cũ. Nếu không có sản phẩm khớp, hiện “Không tìm thấy sản phẩm phù hợp”.
 - Ô trống hiện các từ khóa vừa tìm trong `localStorage` và sản phẩm khớp từ khóa gần nhất. Khách chưa từng tìm thì không hiện từ khóa, hiện tối đa 8 sản phẩm bán chạy trong tuần.
 - Bấm từ khóa mở kết quả của từ khóa đó. Bấm sản phẩm mở chi tiết. Enter hoặc nút tìm mở trang kết quả kể cả khi ô trống. Tải lỗi thì ẩn phần gợi ý, vẫn tìm được bằng Enter.
-- [GD-152] Hiện tối đa 5 từ khóa. Khi khách gửi tìm kiếm có nội dung, `localStorage` giữ 5 từ khóa gần nhất, đưa từ trùng lên đầu. Nếu không dùng được `localStorage`, coi như khách mới. Nếu từ khóa gần nhất không khớp sản phẩm nào khi ô trống, hiện sản phẩm bán chạy trong tuần.
+- Hiện tối đa 3 từ khóa chọn nhanh. Khi khách gửi tìm kiếm có nội dung, `localStorage` giữ 3 từ khóa gần nhất, đưa từ trùng lên đầu. Nếu không dùng được `localStorage`, coi như khách mới. Khi ô trống mà từ khóa gần nhất không khớp sản phẩm nào, ẩn phần “Sản phẩm gợi ý”, chỉ hiện từ khóa.
 - "Bộ sưu tập" mở menu danh sách bộ sưu tập như hiện nay.
 - Khách lọc theo danh mục tại trang sản phẩm.
 - Nút "Khám phá ngay" trên banner đầu trang mở trang ưu đãi (BR-012).

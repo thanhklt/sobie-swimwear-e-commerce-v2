@@ -43,7 +43,7 @@ Người dùng truy cập địa chỉ gốc của website (`/`).
 - Khung tìm kiếm mở từ biểu tượng trên header. Phía trên là các từ khóa chọn nhanh, mỗi dòng có biểu tượng tìm kiếm. Phía dưới là “Sản phẩm gợi ý”, tối đa 8 sản phẩm có ảnh, tên và giá trên một hàng ngang. Giữ chuột kéo hoặc lướt ngón tay để cuộn trái/phải. Kéo không mở chi tiết.
 - Ngừng gõ 1 giây thì hiện tên danh mục và bộ sưu tập khớp chữ đang gõ cùng sản phẩm khớp theo UC-11. Gõ tiếp thì bỏ kết quả cũ. Nếu không có sản phẩm khớp, hiện “Không tìm thấy sản phẩm phù hợp”.
 - Ô trống hiện các từ khóa vừa tìm trong `localStorage` và sản phẩm khớp từ khóa gần nhất. Khách chưa từng tìm thì không hiện từ khóa, hiện tối đa 8 sản phẩm bán chạy trong tuần.
-- [GD-152] Hiện tối đa 5 từ khóa. Khi khách gửi tìm kiếm có nội dung, `localStorage` giữ 5 từ khóa gần nhất, đưa từ trùng lên đầu. Nếu không dùng được `localStorage`, coi như khách mới. Nếu từ khóa gần nhất không khớp sản phẩm nào khi ô trống, hiện sản phẩm bán chạy trong tuần.
+- Hiện tối đa 3 từ khóa chọn nhanh. Khi khách gửi tìm kiếm có nội dung, `localStorage` giữ 3 từ khóa gần nhất, đưa từ trùng lên đầu. Nếu không dùng được `localStorage`, coi như khách mới. Khi ô trống mà từ khóa gần nhất không khớp sản phẩm nào, ẩn phần “Sản phẩm gợi ý”, chỉ hiện từ khóa.
 - Bấm từ khóa mở kết quả của từ khóa đó. Bấm sản phẩm mở chi tiết. Enter hoặc nút tìm mở trang kết quả kể cả khi ô trống.
 - Trên điện thoại, menu thu vào nút mở và thứ tự khối không đổi. Cả Bán chạy và Đánh giá đều kéo ngang được bằng chuột, cảm ứng và bàn phím. Kéo không mở liên kết trên thẻ.
 
@@ -586,10 +586,10 @@ Given: có 10 sản phẩm bán chạy tuần và 3 sản phẩm khớp “bikin
 When: khách mở khung lần đầu rồi tìm “bikini” và mở lại khung với ô trống
 Then: lần đầu không có từ khóa và hiện 8 sản phẩm bán chạy, lần sau hiện “bikini” và 3 sản phẩm khớp
 
-### AC-94: Lịch sử tìm kiếm [GD-152]
+### AC-94: Lịch sử tìm kiếm
 Given: khách lần lượt gửi “áo”, “quần”, “mũ”, “kính”, “váy”, “bikini”, “mũ”, rồi gửi ô trống. “mũ” không khớp sản phẩm nào
 When: khách mở lại khung với ô trống
-Then: chỉ lưu và hiện “mũ”, “bikini”, “váy”, “kính”, “quần” theo thứ tự này cùng sản phẩm bán chạy trong tuần
+Then: chỉ lưu và hiện “mũ”, “bikini”, “váy” theo thứ tự này, không có phần “Sản phẩm gợi ý”
 And: nếu không dùng được `localStorage`, không hiện từ khóa và vẫn hiện sản phẩm bán chạy trong tuần
 
 ## Dependencies
@@ -666,10 +666,9 @@ And: nếu không dùng được `localStorage`, không hiện từ khóa và v�
 - Đổi tên bộ không cần thay ảnh (GD-128, đã chốt 26/12/2026).
 
 - Key thanh ưu đãi và khối Đánh giá có TTL 5 phút hoặc ngắn hơn theo mốc chiến dịch. Thử lại xóa tối đa 3 lần cho mọi key catalog hiện có. (GD-145, đã chốt 26/12/2026)
+- Hiện tối đa 3 từ khóa chọn nhanh. Khi khách gửi tìm kiếm có nội dung, `localStorage` giữ 3 từ khóa gần nhất, đưa từ trùng lên đầu. Nếu không dùng được `localStorage`, coi như khách mới. Khi ô trống mà từ khóa gần nhất không khớp sản phẩm nào, ẩn phần “Sản phẩm gợi ý”, chỉ hiện từ khóa. (GD-152, đã chốt 26/12/2026)
 
-### Giả định [GD]
-Các câu hỏi mở chờ developer xác nhận:
-- [GD-152] Hiện tối đa 5 từ khóa. Khi khách gửi tìm kiếm có nội dung, `localStorage` giữ 5 từ khóa gần nhất, đưa từ trùng lên đầu. Nếu không dùng được `localStorage`, coi như khách mới. Nếu từ khóa gần nhất không khớp sản phẩm nào khi ô trống, hiện sản phẩm bán chạy trong tuần.
+Không còn giả định chờ duyệt.
 
 ## History
 - v1 (2026-11-15): initial
@@ -693,6 +692,7 @@ Các câu hỏi mở chờ developer xác nhận:
 - v18 (2026-12-25): Bộ màu theo bảng màu đã chốt ở BR-008, thay cho TT-05. Không đổi luồng.
 - v19 (2026-12-26): cập nhật header, ưu đãi, banner, trang tuần, đánh giá và cache.
 - v20 (2026-12-26): Cập nhật khung tìm kiếm và lịch sử từ khóa. Cập nhật cách hiện người đánh giá công khai.
+- v21 (2026-12-26): Chốt 3 từ khóa, ẩn phần gợi ý khi từ khóa gần nhất không khớp.
 
 ### AC-BUDGET — Tag khuyến mãi theo size và ngân sách
 
