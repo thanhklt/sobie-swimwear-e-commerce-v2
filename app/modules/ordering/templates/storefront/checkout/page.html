@@ -1,5 +1,4 @@
 {% extends "layouts/storefront.html" %}
-{% from "components/order_icons.html" import order_icon %}
 
 {% block title %}Thanh toán · Sobie{% endblock %}
 
@@ -17,10 +16,10 @@
   ("ward", "Phường/xã", 100, "text"),
   ("city", "Tỉnh/thành phố", 255, "text")
 ] %}
-<section class="co-page rise">
+<section class="co-page">
   <header class="co-head">
     <a class="co-back" href="{{ request.url_for('root').path }}" aria-label="Quay lại">‹</a>
-    <h1>Thanh toán</h1>
+    <h1 class="store-heading">Thanh toán</h1>
   </header>
 
   {% if flash_error %}
@@ -32,7 +31,7 @@
   {% if quote.has_blocked_lines %}
   <div class="co-card co-empty" role="alert">
     <p>Giỏ hàng có sản phẩm không thể đặt.</p>
-    <button type="button" class="co-btn co-btn--ghost" id="checkout-edit-cart">Quay lại giỏ hàng để sửa</button>
+    <button type="button" class="co-btn co-btn--ghost store-button store-button--outline" id="checkout-edit-cart">Quay lại giỏ hàng để sửa</button>
   </div>
   {% endif %}
 
@@ -40,28 +39,25 @@
   <section class="co-card">
     <div class="co-empty">
       <p>Giỏ hàng trống.</p>
-      <a class="co-btn co-btn--primary" href="{{ request.url_for('root').path }}">Tiếp tục mua sắm</a>
+      <a class="co-btn co-btn--primary store-button" href="{{ request.url_for('root').path }}">Tiếp tục mua sắm</a>
     </div>
   </section>
   {% else %}
   <div class="co-layout">
     <div class="co-main">
       <section class="co-card">
-        <h2 class="co-card__title">
-          <span class="co-card__ico" aria-hidden="true">{{ order_icon('pin') }}</span>
-          Địa chỉ giao hàng
-        </h2>
+        <h2 class="store-heading store-heading--wave">Thông tin nhận hàng</h2>
         <div class="co-receiver-fields">
           {% for field, label, limit, kind in receiver_fields %}
           <label>
-            {{ label }}
-            <input type="{{ kind }}" name="{{ field }}" maxlength="{{ limit }}" required
+            <input placeholder=" " type="{{ kind }}" name="{{ field }}" maxlength="{{ limit }}" required
               form="place-form" value="{{ shipping.get(field, '') }}"
               {% if field == "phone" %}pattern="\+?[0-9]{8,15}"{% endif %}>
+            <span>{{ label }}</span>
           </label>
           {% endfor %}
         </div>
-        <button id="checkout-use-profile" type="button" class="co-btn co-btn--ghost" hidden>
+        <button id="checkout-use-profile" type="button" class="co-btn co-btn--ghost store-button store-button--outline" hidden>
           Sử dụng thông tin hồ sơ
         </button>
       </section>
@@ -87,17 +83,14 @@
           </div>
           <p id="checkout-profile-error" class="banner err" role="alert" hidden></p>
           <div class="co-profile-actions">
-            <button type="button" class="co-btn co-btn--ghost" id="checkout-close-profile">Tiếp tục nhập tay</button>
-            <button type="submit" class="co-btn co-btn--primary">Lưu hồ sơ</button>
+            <button type="button" class="co-btn co-btn--ghost store-button store-button--outline" id="checkout-close-profile">Tiếp tục nhập tay</button>
+            <button type="submit" class="co-btn co-btn--primary store-button">Lưu hồ sơ</button>
           </div>
         </form>
       </dialog>
 
       <section class="co-card">
-        <h2 class="co-card__title">
-          <span class="co-card__ico" aria-hidden="true">{{ order_icon('truck') }}</span>
-          Phương thức vận chuyển
-        </h2>
+        <h2 class="store-heading store-heading--wave">Phương thức vận chuyển</h2>
         <label class="co-option co-option--ship is-selected">
           <input type="radio" name="ship_method" value="standard" checked>
           <span class="co-option__body">
@@ -109,10 +102,7 @@
       </section>
 
       <section class="co-card">
-        <h2 class="co-card__title">
-          <span class="co-card__ico" aria-hidden="true">{{ order_icon('card') }}</span>
-          Phương thức thanh toán
-        </h2>
+        <h2 class="store-heading store-heading--wave">Phương thức thanh toán</h2>
         <form method="post" id="place-form" class="co-pay-form"
               action="{{ request.url_for('checkout_qr' if qr_payment_enabled and payment_method == 'qr' else 'checkout_cod').path }}">
           <input type="hidden" name="voucher_code" id="place-voucher" value="{{ quote.voucher_code }}">
@@ -122,16 +112,21 @@
           <input type="hidden" name="quoted_source" value="{{ quote.selected_source }}">
           <label class="co-option">
             <input type="radio" name="pay_method" value="cod"{% if not qr_payment_enabled or payment_method == "cod" %} checked{% endif %}>
+            <svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round">
+              <path d="M14 22V10l7-7h16v22l-6 6h-8M14 10h17l6-7m-6 7v21M23 3l-7 7M3 25l7-3h9a3 3 0 010 6h-5 10a3 3 0 012 5l-6 4H9l-6-2z"/>
+            </svg>
             <span class="co-option__body">
               <strong>Thanh toán khi nhận hàng (COD)</strong>
-              <span class="muted">Thanh toán bằng tiền mặt khi nhận hàng</span>
             </span>
           </label>
           <label class="co-option{% if not qr_payment_enabled %} co-option--disabled{% endif %}">
             <input type="radio" name="pay_method" value="qr"{% if not qr_payment_enabled %} disabled{% elif payment_method == "qr" %} checked{% endif %}>
+            <svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round">
+              <path d="M3 3h13v13H3zM24 3h13v13H24zM3 24h13v13H3zM8 9h3m18 0h3M8 30h3m12-6h4v4h-4zm10 0h3m-6 6h2m-9 6h4v-4m7 4h3v-4"/>
+            </svg>
             <span class="co-option__body">
-              <strong>Thanh toán online</strong>
-              <span class="muted">{{ "Chuyển khoản QR / ví điện tử" if qr_payment_enabled else "Sắp ra mắt" }}</span>
+              <strong>Chuyển khoản QR</strong>
+              {% if not qr_payment_enabled %}<span class="muted">Sắp ra mắt</span>{% endif %}
             </span>
           </label>
         </form>
@@ -139,19 +134,12 @@
     </div>
 
     <aside class="co-card co-summary">
-      <h2 class="co-card__title">
-        Đơn hàng của bạn
-        <span class="muted" style="font-weight:500;text-transform:none;font-size:.88rem">
-          ({{ quote.item_count }} sản phẩm)
-        </span>
-      </h2>
+      <h2 class="store-heading store-heading--wave">Tóm tắt đơn hàng</h2>
       <div class="co-summary__lines">
         {% for item in quote.lines %}
         <article class="co-line">
           {% if item.image_url %}
           <img src="{{ item.image_url }}" alt="" loading="lazy">
-          {% else %}
-          <div class="co-line__ph" aria-hidden="true"></div>
           {% endif %}
           <div class="co-line__info">
             <p class="co-line__name">{{ item.name }}</p>
@@ -179,19 +167,19 @@
         <div class="co-voucher__row">
           <input id="checkout-voucher" name="voucher" type="text" maxlength="50"
                  value="{{ quote.voucher_code }}" placeholder="Nhập mã voucher" autocomplete="off">
-          <button type="submit" class="co-btn co-btn--ghost">Áp dụng</button>
+          <button type="submit" class="co-btn co-btn--ghost store-button store-button--outline">Áp dụng</button>
         </div>
-        {% set has_voucher_notice = quote.discount_notice or quote.discount_amount > 0 %}
-        {% set notice_cls = 'is-mixed' if (quote.discount_notice and quote.discount_amount > 0) else ('is-error' if quote.discount_notice else ('is-applied' if quote.discount_amount > 0 else '')) %}
-        <p class="co-voucher__notice{% if notice_cls %} {{ notice_cls }}{% endif %}" id="checkout-voucher-notice" role="status"
-          {% if not has_voucher_notice %}hidden{% endif %}>
-          {% if quote.discount_notice and quote.discount_amount > 0 %}
-            <span class="co-voucher__warn">{{ quote.discount_notice }}</span>
-            <span class="co-voucher__applied">{{ quote.discount_label }}</span>
-          {% else %}
-            {{ quote.discount_notice or (quote.discount_label if quote.discount_amount > 0 else "") }}
-          {% endif %}
-        </p>
+        <div class="co-voucher__notice" id="checkout-voucher-notice" role="status">
+          <p class="co-voucher__warn">{{ quote.discount_notice or "" }}</p>
+          {% set discount_label = quote.discount_label or "" %}
+          <div class="store-ticket"{% if quote.discount_amount <= 0 %} hidden{% endif %}>
+            <div>
+              <strong>{{ quote.voucher_code if quote.selected_source == "CODE" else "" }}</strong>
+              <span>{{ discount_label.split(": ", 1)[-1] if quote.discount_amount > 0 else "" }}</span>
+            </div>
+            <b><i aria-hidden="true">✓</i> Đã áp dụng</b>
+          </div>
+        </div>
       </form>
 
       <ul class="co-totals">
@@ -355,34 +343,14 @@
         document.getElementById("checkout-discount").textContent = "-" + currency.format(quote.discount_amount);
         document.getElementById("checkout-discount-row").hidden = quote.discount_amount <= 0;
         document.getElementById("checkout-total").textContent = currency.format(quote.total_price);
-        const noticeText = quote.discount_notice || "";
-        const appliedText = quote.discount_amount > 0 ? (quote.discount_label || "") : "";
-        notice.replaceChildren();
-        notice.classList.remove("is-applied", "is-error", "is-mixed");
-        if (noticeText && appliedText) {
-          notice.classList.add("is-mixed");
-          const warnSpan = document.createElement("span");
-          warnSpan.className = "co-voucher__warn";
-          warnSpan.textContent = noticeText;
-          const appliedSpan = document.createElement("span");
-          appliedSpan.className = "co-voucher__applied";
-          appliedSpan.textContent = appliedText;
-          notice.append(warnSpan, appliedSpan);
-        } else if (noticeText) {
-          notice.classList.add("is-error");
-          notice.textContent = noticeText;
-        } else if (appliedText) {
-          notice.classList.add("is-applied");
-          notice.textContent = appliedText;
-        }
-        notice.hidden = !notice.textContent;
+        notice.querySelector(".co-voucher__warn").textContent = quote.discount_notice || "";
+        const ticket = notice.querySelector(".store-ticket");
+        ticket.hidden = quote.discount_amount <= 0;
+        ticket.querySelector("strong").textContent = quote.selected_source === "CODE" ? quote.voucher_code : "";
+        ticket.querySelector("span").textContent = (quote.discount_label || "").replace(/^[^:]+: /, "");
         rememberVoucher(quote.voucher_code);
       } catch {
-        notice.replaceChildren();
-        notice.classList.remove("is-applied", "is-mixed");
-        notice.classList.add("is-error");
-        notice.textContent = "Không thể kiểm tra voucher. Vui lòng thử lại.";
-        notice.hidden = false;
+        notice.querySelector(".co-voucher__warn").textContent = "Không thể kiểm tra voucher. Vui lòng thử lại.";
       } finally {
         applyingVoucher = false;
       }

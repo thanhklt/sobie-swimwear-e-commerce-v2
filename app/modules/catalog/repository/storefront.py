@@ -68,7 +68,7 @@ async def read_products_for_home(
     )
     query = (
         select(
-            product.product_key, product.product_id, product.product_name,
+            product.product_key, product.product_id, product.product_name, product.product_total_score_review,
             variants.c.min_price, variants.c.max_price, variants.c.variant_keys, variants.c.variant_prices, image.label("image_url"),
         )
         .join(variants, true())
@@ -114,7 +114,7 @@ async def read_products_for_storefront(db: AsyncSession):
     )
     query = (
         select(
-            product.product_key, product.product_id, product.product_name,
+            product.product_key, product.product_id, product.product_name, product.product_total_score_review,
             product.product_description, product.product_created_at,
             product.product_gender_key, models.Gender.gender_name,
             variants.c.min_price, variants.c.max_price, variants.c.variant_keys, variants.c.variant_prices, variants.c.size_keys,

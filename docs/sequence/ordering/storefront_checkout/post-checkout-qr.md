@@ -21,6 +21,7 @@ sequenceDiagram
     participant Redis
 
     Browser->>Router: checkout_qr() — POST /checkout/qr
+    Note over Router: catalog.facade.load_promo_bar(request, session_factory) — xem docs/sequence/catalog/_shared/load-promo-bar.md
     Note over Router: _PAGE_DEPENDENCIES chạy trước. CheckoutPlaceForm sai trả 422
     Router->>Router: _place_checkout_order(session_factory, request, form, payment_method="qr")
     Router->>Router: _require_customer(request)

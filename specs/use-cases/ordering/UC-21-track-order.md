@@ -3,17 +3,17 @@
 ## Metadata
 - **ID:** UC-21
 - **Module:** ordering
-- **Liên quan tới BR:** BR-003
+- **Liên quan tới BR:** BR-003, BR-006, BR-008, BR-011 (BR-GIAIDOAN2)
 - **Status:** draft
 
 ## Actor
 Khách hàng
 
 ## Trigger
-Khách mở trang "Đơn hàng của tôi".
+Khách mở trang "Đơn hàng của tôi" hoặc bấm "Tra cứu đơn hàng" ở footer.
 
 ## Preconditions
-- Khách đã đăng nhập.
+- Khách cần đăng nhập để xem đơn hàng. Nếu chưa đăng nhập, áp dụng 0a.
 
 ## Main Flow
 1. Hệ thống hiển thị danh sách đơn của khách, mới nhất trước, 10 đơn/trang: mã đơn, ngày đặt, tổng thanh toán, phương thức thanh toán, trạng thái đơn, trạng thái thanh toán. Các tab theo thứ tự “Tất cả”, “Chưa xử lý”, “Đã xác nhận”, “Chờ lấy hàng”, “Đang giao”, “Giao thành công”, “Giao không thành công”, “Đã hủy” hiển thị số đơn tương ứng; phân trang giữ tab đang chọn. Số trang thiếu hoặc không hợp lệ về trang 1; số trang vượt giới hạn về trang cuối.
@@ -21,9 +21,11 @@ Khách mở trang "Đơn hàng của tôi".
 3. Hệ thống hiển thị chi tiết: các dòng hàng (tên, size, số lượng, đơn giá), tạm tính, mức giảm, phí vận chuyển, tổng thanh toán, thông tin nhận hàng, trạng thái đơn hiện tại.
 
 ## Alternative Flows
-- **3a. Giai đoạn 2 — đơn QR chưa thanh toán, còn hạn:** chỉ hiển thị mã QR và hạn thanh toán khi đơn ở "Chưa xử lý", "Chưa thanh toán" và còn hạn (UC-20); đơn đã hủy không hiển thị QR.
+- **0a. Chưa đăng nhập:** khi khách bấm "Tra cứu đơn hàng" ở footer hoặc mở thẳng "Đơn hàng của tôi", hệ thống chuyển sang [UC-02](../identity/UC-02-login.md). Sau khi đăng nhập thành công, khách quay về "Đơn hàng của tôi" ở bước 1. Nếu khách mở thẳng chi tiết một đơn thì quay về đơn đó `[GD-93]` (UC-02 AC-29), vẫn áp dụng E1.
+- **3a. Đơn QR:** chỉ hiện mã QR và hạn thanh toán khi đơn "Chưa xử lý", "Chưa thanh toán" và chưa đủ 24 giờ kể từ lúc đặt (UC-20). Trang đang hiện mã QR hỏi trạng thái đơn mỗi 5 giây `[GD-81]`. Khi UC-25 ghi nhận tiền khớp, trang tự hiện "Đã thanh toán" mà khách không phải tải lại. Khi đơn đã thanh toán, đã hủy hoặc đủ 24 giờ kể từ lúc đặt, trang ẩn mã QR và ngừng tự cập nhật. Từ lúc đủ 24 giờ đến khi UC-24 chạy (tối đa 1 phút), trang ẩn mã QR và báo đơn đã quá hạn thanh toán `[GD-84]`.
+  - Mỗi lần hỏi là một request bình thường, gia hạn phiên còn hiệu lực theo UC-02 luồng 6a. Nếu phiên đã hết hạn, trang ngừng tự cập nhật và yêu cầu đăng nhập lại ở thao tác tiếp theo `[GD-82]`.
 - **3b. Đơn "Chưa xử lý":** chi tiết hiển thị nút "Hủy đơn" (UC-22).
-- **3c. Đơn "Giao thành công":** chi tiết hiển thị liên kết xem hóa đơn (UC-27).
+- **3c. Đơn "Giao thành công":** chi tiết hiển thị liên kết xem hóa đơn (UC-27). Mỗi sản phẩm có một nút "Đánh giá" `[GD-79]`, kể cả khi khách mua nhiều size của cùng sản phẩm vì mỗi đơn chỉ cho một đánh giá trên mỗi sản phẩm. Nút dẫn sang [UC-46](../review/UC-46-review-product.md) để viết, sửa hoặc xóa đánh giá. Đơn ở trạng thái khác không có nút này.
 - **3d. Đơn giao không thành công:** tiến trình đánh dấu các bước đã qua và hiển thị bước cuối “Giao không thành công” kèm thời điểm chuyển trạng thái nếu có.
 - **1a. Chưa có đơn nào:** hiển thị "Bạn chưa có đơn hàng nào".
 
@@ -31,7 +33,7 @@ Khách mở trang "Đơn hàng của tôi".
 - **E1. Xem đơn của người khác:** khách mở đơn không thuộc tài khoản mình → hệ thống từ chối, báo không tìm thấy đơn.
 
 ## Postconditions
-- Không thay đổi dữ liệu.
+- Việc xem đơn không thay đổi dữ liệu đơn hàng.
 
 ## Acceptance Criteria
 
@@ -60,17 +62,76 @@ Given: đơn ở trạng thái "Đã xác nhận"
 When: khách mở chi tiết đơn
 Then: không có nút "Hủy đơn"
 
+### AC-6: Tra cứu từ footer khi chưa đăng nhập
+Given: khách chưa đăng nhập
+When: khách bấm "Tra cứu đơn hàng" ở footer
+Then: hệ thống chuyển sang UC-02 và sau khi đăng nhập thành công đưa khách về danh sách đơn của mình
+
+### AC-7: Tra cứu khi đã đăng nhập
+Given: khách có phiên còn hạn
+When: khách bấm "Tra cứu đơn hàng" ở footer
+Then: trang mở ngay danh sách đơn của khách
+
+### AC-8: Cập nhật khi tiền về
+Given: đơn QR "Chưa xử lý", "Chưa thanh toán" còn hạn
+When: khách mở chi tiết đơn
+Then: trang hiện mã QR và hạn thanh toán, hỏi trạng thái mỗi 5 giây `[GD-81]`
+When: UC-25 ghi nhận thanh toán khớp
+Then: lần hỏi kế tiếp tự hiện "Đã thanh toán", ẩn QR và ngừng hỏi mà không cần tải lại
+
+### AC-9: Đơn bị hủy khi đang xem QR
+Given: chi tiết đơn đang hiện mã QR
+When: đơn bị hủy trước hạn
+Then: trang ẩn QR, ngừng hỏi trạng thái và không hiện lại QR khi mở lại đơn
+
+### AC-10: Đúng hạn thanh toán
+Given: chi tiết đơn chưa thanh toán còn hiện QR sau 23 giờ 59 phút
+When: đơn vừa đủ 24 giờ và UC-24 chưa chạy
+Then: trang ẩn QR, ngừng hỏi trạng thái và báo quá hạn cho đến khi tự hủy `[GD-84]`
+
+### AC-11: Phiên khi tự cập nhật `[GD-82]`
+Given: trang đang hiện mã QR
+When: trang hỏi trạng thái với phiên còn hạn
+Then: phiên được gia hạn 30 phút tính từ lần hỏi theo UC-02 luồng 6a
+When: trang hỏi khi phiên đã hết hạn
+Then: trang ngừng tự cập nhật và thao tác tiếp theo yêu cầu đăng nhập lại
+
+### AC-12: Đánh giá từng sản phẩm `[GD-79]`
+Given: đơn "Giao thành công" có hai sản phẩm khác nhau
+When: khách mở chi tiết đơn
+Then: mỗi sản phẩm có nút "Đánh giá" dẫn đến UC-46 cho đúng đơn và sản phẩm
+
+### AC-13: Nhiều size cùng sản phẩm `[GD-79]`
+Given: đơn "Giao thành công" có size M và L của cùng một sản phẩm
+When: khách mở chi tiết đơn
+Then: sản phẩm chỉ có một nút "Đánh giá"
+
+### AC-14: Đơn chưa giao thành công `[GD-79]`
+Given: đơn ở bất kỳ trạng thái nào khác "Giao thành công"
+When: khách mở chi tiết đơn
+Then: không có nút "Đánh giá"
+
 ## Dependencies
-- **Upstream UC:** UC-19 Đặt hàng thanh toán COD, UC-20 Đặt hàng thanh toán chuyển khoản QR (giai đoạn 2), UC-23 Xác nhận đơn hàng, UC-40 Bàn giao đơn cho vận chuyển, UC-36 Cập nhật trạng thái giao hàng
-- **Downstream UC:** UC-22 Hủy đơn hàng, UC-27 Xem hóa đơn
-- **External Systems:** Không có
+- **Upstream UC:** UC-02 Đăng nhập, UC-19 Đặt hàng thanh toán COD, UC-20 Đặt hàng thanh toán chuyển khoản QR, UC-24 Tự hủy đơn chuyển khoản quá hạn, UC-25 Tự đối soát chuyển khoản qua webhook SePay, UC-23 Xác nhận đơn hàng, UC-40 Bàn giao đơn cho vận chuyển, UC-36 Cập nhật trạng thái giao hàng
+- **Downstream UC:** UC-22 Hủy đơn hàng, UC-27 Xem hóa đơn, [UC-46 Đánh giá sản phẩm](../review/UC-46-review-product.md)
+- **External Systems:** `img.vietqr.io` (ảnh VietQR theo UC-20)
 
 ## Notes
 - Áp dụng constraint cache danh sách (BR-GIAIDOAN1, Constraints chung). Trạng thái đơn hiển thị phải phản ánh cập nhật mới nhất từ trang giả lập.
 - Nhân viên xem và xử lý đơn qua UC-23; UC-21 chỉ dành cho Khách hàng xem các đơn thuộc tài khoản của mình.
 
 ### Quyết định đã chốt
+- "Tra cứu đơn hàng" ở footer mở danh sách đơn của khách, qua đăng nhập nếu cần rồi trở về danh sách (đã chốt 25/12/2026).
+- Chỉ hiện lại mã QR khi đơn "Chưa xử lý", "Chưa thanh toán" và chưa đủ 24 giờ từ lúc đặt. Trang tự hiện "Đã thanh toán" khi tiền về và khớp đơn. Khi đã thanh toán, đã hủy hoặc hết hạn, trang ẩn mã QR và ngừng tự cập nhật (đã chốt 25/12/2026).
+- Chỉ khách có đơn "Giao thành công" mới được đánh giá sản phẩm trong đơn, mỗi đơn một đánh giá trên mỗi sản phẩm dù có nhiều size (đã chốt 25/12/2026).
 - Trạng thái đơn: Chưa xử lý → Đã xác nhận → Chờ lấy hàng → Đang giao → Giao thành công | Giao không thành công; Đã hủy (đã chốt 15/11/2026, cập nhật 20/11/2026: thêm "Chờ lấy hàng", bỏ "Bị từ chối").
+
+### Giả định [GD]
+- `[GD-79]` Khách vào UC-46 từ nút "Đánh giá" của từng sản phẩm trong chi tiết đơn "Giao thành công". Trang chi tiết sản phẩm chỉ để đọc đánh giá.
+- `[GD-81]` Trang đang hiện mã QR hỏi trạng thái đơn mỗi 5 giây.
+- `[GD-82]` Mỗi lần hỏi gia hạn phiên còn hiệu lực theo UC-02 luồng 6a. Nếu phiên hết hạn, trang ngừng hỏi và thao tác tiếp theo yêu cầu đăng nhập lại.
+- `[GD-84]` Trong tối đa 1 phút chờ UC-24 tự hủy, trang ẩn mã QR và báo đơn đã quá hạn thanh toán.
+- `[GD-93]` Sau đăng nhập, khách quay về được cả danh sách đơn và chi tiết đơn (UC-02).
 
 ## History
 - v1 (2026-11-15): initial
@@ -83,3 +144,4 @@ Then: không có nút "Hủy đơn"
 - (2026-12-05): theo quyết định dev hiển thị 10 đơn mỗi trang, thông tin thanh toán và tab, bước giao thất bại.
 - v8 (2026-12-09): đưa nhánh hiển thị lại VietQR và hạn thanh toán sang giai đoạn 2.
 - v9 (2026-12-13): Dev quyết định thống nhất một nhãn cho mỗi trạng thái đơn và tách tab “Đang xử lý” thành “Đã xác nhận” và “Chờ lấy hàng”.
+- v10 (2026-12-25): bổ sung tra cứu từ footer, tự cập nhật thanh toán QR, nút đánh giá và AC-6–AC-14.

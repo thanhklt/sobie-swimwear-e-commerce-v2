@@ -1,5 +1,5 @@
 #side-bar {
-  --profile-selected: color-mix(in srgb, var(--store-lime) 30%, white);
+  --profile-selected: var(--store-aqua-soft);
   display: grid;
   gap: 12px;
   min-width: 0;
@@ -17,10 +17,7 @@
   padding: 20px 16px 16px;
   border-radius: var(--profile-radius);
   color: #fff;
-  background:
-    radial-gradient(ellipse at right, #14616b72, transparent 70%),
-    repeating-linear-gradient(159deg, transparent 0 7px, #28677323 9px 10px, transparent 12px 16px),
-    linear-gradient(106deg, var(--store-navy) 40%, #123440);
+  background: var(--store-navy);
   overflow-wrap: anywhere;
 }
 
@@ -43,7 +40,7 @@
   place-items: center;
   border-radius: 50%;
   color: var(--store-navy);
-  background: var(--store-lime);
+  background: var(--store-aqua);
   font-weight: 700;
 }
 
@@ -53,7 +50,7 @@
   margin-top: 16px;
   padding-top: 12px;
   border-top: 1px solid #ffffff38;
-  white-space: nowrap;
+  flex-wrap: wrap;
 }
 
 #side-bar .profile-account-code > span {
@@ -85,14 +82,14 @@
   gap: 12px;
   min-height: 47px;
   padding: 10px 12px;
-  border-radius: 5px;
+  border-radius: 14px;
   font-size: .875rem;
   font-weight: 500;
 }
 
 #side-bar .profile-menu-link .store-icon:last-child { margin-left: auto; }
 #side-bar .profile-menu-link:hover,
-#side-bar .profile-logout button:hover { background: var(--store-cream); }
+#side-bar .profile-logout button:hover { background: var(--store-mist); }
 #side-bar .profile-menu-link[aria-current] { background: var(--profile-selected); font-weight: 700; }
 
 #side-bar .profile-logout {
@@ -127,9 +124,9 @@
   align-items: center;
   gap: 10px;
   padding: 14px;
-  border: 1px solid #ebe4d6;
+  border: 1px solid var(--store-line);
   border-radius: var(--profile-radius);
-  background: color-mix(in srgb, var(--store-cream) 55%, white);
+  background: white;
   font-size: .8125rem;
 }
 

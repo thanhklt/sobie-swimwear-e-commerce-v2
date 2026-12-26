@@ -3,7 +3,7 @@
 ## Metadata
 - **ID:** UC-19
 - **Module:** ordering
-- **Liên quan tới BR:** BR-003
+- **Liên quan tới BR:** BR-003, BR-006 (BR-GIAIDOAN2)
 - **Status:** draft
 
 ## Actor
@@ -23,7 +23,7 @@ Khách bấm "Đặt hàng" trên trang giỏ hàng.
 ## Main Flow
 1. Hệ thống mở biểu mẫu với các trường tên người nhận, số điện thoại nhận hàng, và địa chỉ nhận hàng gồm số nhà và đường, phường/xã, tỉnh/thành phố. Khách có thể nhập tay ngay.
 2. Khách nhập thông tin nhận hàng hoặc bấm "Sử dụng thông tin hồ sơ". Nếu hồ sơ có đủ họ tên, ngày sinh, số điện thoại và địa chỉ hợp lệ, hệ thống sao chép tên, số điện thoại và địa chỉ vào biểu mẫu. Nếu hồ sơ chưa đầy đủ, áp dụng 2a. Khách vẫn có thể sửa các trường nhận hàng trước khi xác nhận. Đơn lưu thông tin nhận hàng cuối cùng trên biểu mẫu.
-3. Khách xác nhận phương thức "Thanh toán khi nhận hàng (COD)" và có thể nhập mã voucher. Ở giai đoạn 1, COD là phương thức duy nhất có thể chọn. Lựa chọn chuyển khoản QR hiển thị mờ, bị vô hiệu hóa và có nhãn "Sắp ra mắt".
+3. Checkout chọn sẵn "Thanh toán khi nhận hàng (COD)". Chỉ mở QR cho khách khi đã hoàn thành đặt đơn (UC-20), đối soát (UC-25) và tự hủy (UC-24). Khách có thể nhập mã voucher và chọn COD hoặc "Chuyển khoản qua mã QR". Nếu chọn QR, khách đặt đơn theo [UC-20](UC-20-place-order-qr.md).
 4. Hệ thống tính và hiển thị: tạm tính trước khuyến mãi sản phẩm, giảm theo sản phẩm, mức giảm do UC-31 chọn (tối đa 1 khuyến mãi: theo hóa đơn hoặc voucher), phí vận chuyển cố định, tổng thanh toán. Mọi mức giảm tính theo phần trăm, tiền làm tròn `ROUND_HALF_UP` về số nguyên VND.
 5. Khách bấm "Xác nhận đặt hàng".
 6. Trong cùng một transaction, hệ thống gọi Service công khai của `catalog` để khóa các dòng sản phẩm cha theo thứ tự `product_key` tăng dần, dùng chung giao thức `FOR UPDATE` với UC-14/15, rồi kiểm tra trực tiếp từ DB rằng sản phẩm cha có `product_status = ACTIVE` và size có giá hợp lệ (không dùng cache storefront); giữ khóa từ trước kiểm tra đến commit/rollback. Nếu dòng không còn mua được thì áp dụng E7. Sau đó, hệ thống kiểm tra lại tồn kho từng dòng (`catalog.variant.variant_quantity`) qua Service công khai catalog, giá hiện tại, điều kiện và lượt còn lại của khuyến mãi được chọn; trừ tồn kho, tăng lượt đã dùng của khuyến mãi được chọn (voucher hoặc khuyến mãi theo hóa đơn) `[GD]`, tạo đơn ở trạng thái "Chưa xử lý" với phương thức COD, lưu lịch sử trạng thái đơn và xóa các dòng đã đặt khỏi giỏ `[GD]`.
@@ -164,16 +164,21 @@ Given: khách đang mở biểu mẫu bổ sung hồ sơ từ checkout
 When: khách đóng biểu mẫu hồ sơ
 Then: khách trở lại biểu mẫu đặt hàng và vẫn có thể nhập tay thông tin nhận hàng
 
-### AC-20: Checkout giai đoạn 1 chỉ cho đặt đơn COD
-Given: khách đã đăng nhập và mở checkout giai đoạn 1
-When: khách xem phần phương thức thanh toán
-Then: COD được chọn mặc định và là phương thức duy nhất có thể chọn
-And: lựa chọn chuyển khoản QR hiển thị mờ, bị vô hiệu hóa và có nhãn "Sắp ra mắt"
-And: checkout chỉ gửi yêu cầu đặt đơn COD. Yêu cầu đặt đơn QR trực tiếp bị từ chối và không tạo đơn.
+### AC-20: Khách chọn được COD hoặc QR, COD được chọn sẵn
+Given: khách đã đăng nhập và cả ba phần đặt đơn QR (UC-20), đối soát (UC-25) và tự hủy (UC-24) đã hoàn thành
+When: khách mở checkout
+Then: khách chọn được COD hoặc QR, COD được chọn sẵn và QR không có nhãn "Sắp ra mắt"
+When: khách chọn QR và gửi yêu cầu đặt đơn hợp lệ
+Then: hệ thống xử lý theo UC-20
+
+### AC-21: Chưa đủ điều kiện mở QR
+Given: ít nhất một trong ba phần UC-20, UC-25 và UC-24 chưa hoàn thành
+When: khách mở checkout
+Then: khách vẫn đặt được đơn COD và chưa thể chọn QR
 
 ## Dependencies
 - **Upstream UC:** UC-02 Đăng nhập, UC-04 Cập nhật hồ sơ khách hàng, UC-14 Quản lý sản phẩm, UC-15 Quản lý biến thể theo size, UC-18 Quản lý giỏ hàng, UC-31 Tính mức giảm cho đơn hàng
-- **Downstream UC:** UC-21 Theo dõi đơn hàng, UC-22 Hủy đơn hàng, UC-23 Xác nhận đơn hàng
+- **Downstream UC:** UC-20 Đặt hàng thanh toán chuyển khoản QR, UC-21 Theo dõi đơn hàng, UC-22 Hủy đơn hàng, UC-23 Xác nhận đơn hàng
 - **Internal Services:** `catalog` kiểm tra trạng thái sản phẩm cha và biến thể sau khi giữ khóa sản phẩm cha trong cùng transaction, đồng thời kiểm tra/trừ tồn kho và trả giá vốn biến thể (`catalog.variant.variant_quantity`, `variant_cost_price`) qua facade trong cùng transaction (bỏ `inventory.stock`, developer chốt 06/12/2026). Module ordering không truy cập trực tiếp Repository hoặc bảng của catalog/inventory.
 - **External Systems:** Không có
 
@@ -185,6 +190,7 @@ And: checkout chỉ gửi yêu cầu đặt đơn COD. Yêu cầu đặt đơn Q
 - Service catalog phải dùng cùng transaction với tạo đơn khi kiểm tra trạng thái sản phẩm cha và biến thể, giữ khóa sản phẩm cha để đồng bộ với UC-14/15; không kiểm tra ACTIVE ngoài transaction rồi tạo đơn sau khi đã nhả khóa. Việc kiểm tra khi thêm giỏ hay TTL cache không thay thế bước này.
 
 ### Quyết định đã chốt
+- Checkout cho chọn COD hoặc QR, mặc định COD. Chỉ mở QR cho khách khi đã hoàn thành đặt đơn (UC-20), đối soát (UC-25) và tự hủy (UC-24) (đã chốt 25/12/2026).
 - Nếu giá, mức giảm hoặc nguồn mức giảm thay đổi, khách xác nhận lại kết quả mới trước khi tạo đơn (UC-31 E5).
 - Xác nhận đặt hàng đọc lại trạng thái sản phẩm cha, giá và tồn kho từ DB sau khi lấy khóa cha trong transaction.
 - Trạng thái đơn: Chưa xử lý → Đã xác nhận → Chờ lấy hàng → Đang giao → Giao thành công | Giao không thành công; Đã hủy (đã chốt 15/11/2026, cập nhật 20/11/2026: thêm "Chờ lấy hàng", bỏ "Bị từ chối").
@@ -219,3 +225,4 @@ And: checkout chỉ gửi yêu cầu đặt đơn COD. Yêu cầu đặt đơn Q
 - (2026-12-05): theo quyết định dev chặn cả đơn nếu giỏ có dòng không thể đặt và tách số tiền giảm theo sản phẩm tại checkout.
 - v19 (2026-12-06): kiểm tra/trừ tồn kho và đọc giá vốn trên `catalog.variant` qua facade catalog trong cùng transaction thay cho service inventory (bỏ `inventory.stock`); cập nhật Main 6, Postconditions, Internal Services.
 - v20 (2026-12-09): thêm AC-20 cho checkout giai đoạn 1 chỉ đặt COD và hiển thị lựa chọn QR mờ với nhãn "Sắp ra mắt".
+- v21 (2026-12-25): cập nhật bước 3 và AC-20 cho lựa chọn COD hoặc QR, thêm AC-21 kiểm tra điều kiện mở QR.

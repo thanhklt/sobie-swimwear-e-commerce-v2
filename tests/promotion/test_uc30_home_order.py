@@ -1,4 +1,5 @@
 import asyncio
+import re
 from contextlib import ExitStack
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -58,12 +59,27 @@ def promotions(pr25):
         yield create
 
 
+@pytest.fixture
+def isolated_home_promotions(pr25, promotions):
+    previous = pr25.sql("""
+        SELECT promotion_key, promotion_home_order_no FROM promotion.promotion
+        WHERE promotion_home_order_no IS NOT NULL
+    """)
+    try:
+        for key, _ in previous:
+            pr25.sql("UPDATE promotion.promotion SET promotion_home_order_no = NULL WHERE promotion_key = $1", key)
+        yield promotions
+    finally:
+        for key, order in previous:
+            pr25.sql("UPDATE promotion.promotion SET promotion_home_order_no = $2 WHERE promotion_key = $1", key, order)
+
+
 # UC-09 AC-27: Hiển thị voucher được chọn theo thứ tự
-def test_uc09_ac27_home_vouchers_selected_order(pr25, promotions, monkeypatch):
+def test_uc09_ac27_home_vouchers_selected_order(pr25, isolated_home_promotions, monkeypatch):
+    promotions = isolated_home_promotions
     monkeypatch.setattr(reporting, "get_redis", lambda: AsyncMock(get=AsyncMock(return_value="[]")))
-    first_id, first = promotions(order=1, percent=Decimal("12.50"))
-    tie_id, tie = promotions(order=1)
-    _, last = promotions(order=2)
+    selected = [(order, *promotions(order=order, percent=Decimal("12.50"))) for order in (2, 1, 1, 3)]
+    first, tie, last, fourth = [code for _, _, code in sorted(selected)]
     excluded = [
         promotions(order=1, starts=-2, ends=-1)[1], promotions(order=1, used=3)[1],
         promotions(order=1, status="DISABLED")[1], promotions()[1],
@@ -72,18 +88,22 @@ def test_uc09_ac27_home_vouchers_selected_order(pr25, promotions, monkeypatch):
     response = pr25.client().get("/", headers={"Accept": "text/html"})
     assert response.status_code == 200
     codes = [coupon.code for coupon in response.context["home"].coupons]
-    assert [code for code in codes if code in {first, tie, last}] == [
-        *(code for _, code in sorted([(first_id, first), (tie_id, tie)])), last,
-    ]
+    assert codes == [first, tie, last]
     assert all(code not in codes for code in excluded)
-    assert f"{first}</strong> · Giảm 12,5% cho đơn từ 300.000₫" in response.text
+    html = " ".join(response.text.split())
+    assert re.findall(r'data-copy-code="([^"]+)"', html) == codes
+    assert re.findall(r"<strong>([^<]+)</strong> <p>Giảm 12,5%</p> <small>cho đơn từ 300[.]000₫</small>", html) == codes
+    bar = re.search(r'<div class="store-promo__group">(.*?)</div>', html)
+    assert bar is not None
+    assert re.findall(r"<em>([^<]+):</em>", bar[1]) == codes
+    assert re.findall(r"<em>([^<]+):</em> Giảm 12,5% cho đơn từ 300[.]000đ", bar[1]) == codes
 
     other_id, _ = promotions("ORDER")
     client = _promotion_client(pr25, monkeypatch)
     visible, hidden = (
         _promotion_list(client, home=state)["promotions"] for state in ("SHOWN", "HIDDEN")
     )
-    assert {row["code"] for row in visible} == set(codes)
+    assert {row["code"] for row in visible} == {*codes, fourth}
     assert set(excluded) <= {row["code"] for row in hidden}
     assert all(row["promotion_type"] == "CODE" and row["promotion_id"] != other_id for row in hidden)
 

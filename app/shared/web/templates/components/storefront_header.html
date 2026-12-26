@@ -5,49 +5,51 @@
 {% set signed_in = request.state.auth_session and request.state.auth_session.role.value == "customer" %}
 {% set display_name = (request.state.account_summary | default({})).get('display_name', 'Tài khoản') %}
 
-{% macro catalog_menu(id, kind, label, image_name, image_alt) %}
-  <div class="store-mega-menu" id="{{ id }}" data-menu-kind="{{ kind }}"
-       data-navigation-url="{{ request.url_for('storefront_navigation').path }}" hidden>
-    <div class="store-wrap store-mega-menu__layout">
-      <div>
-        <ul class="store-mega-menu__groups" aria-label="{{ label }}" data-menu-links></ul>
-        <p class="store-mega-menu__status" role="status"></p>
-      </div>
-      <div class="store-mega-menu__photo">
-        <img src="{{ request.url_for('static_images', path='/home/' ~ image_name).path }}" alt="{{ image_alt }}" width="260" height="260" loading="lazy">
-      </div>
-    </div>
-  </div>
+{% set search_path = request.url_for('storefront_search').path %}
+{% macro logo() %}
+  <a class="store-logo" href="{{ request.url_for('root').path }}" aria-label="Sobie – Trang chủ">
+    <img src="/static/images/brand/logo.png" alt="SOBIE" width="560" height="94">
+  </a>
 {% endmacro %}
 
-<header class="store-header" role="banner">
-  <div class="store-contact">
-    <div class="store-wrap store-contact__links">
-      <a href="tel:{{ store.hotline }}">Hotline {{ store.hotline }}</a>
-      <a href="{{ store.zalo_url }}">Zalo</a>
+{% if request.state.promo_bar %}
+  {# [GD] Dẫn về khối ưu đãi trong lúc chờ UC-43. #}
+  <a class="store-promo" href="/#uu-dai">
+    <div class="store-promo__track">
+      {% for duplicate in [false, true] %}
+        <div class="store-promo__group"{% if duplicate %} aria-hidden="true"{% endif %}>
+          {% for coupon in request.state.promo_bar %}
+            <span>
+              <em>{{ coupon.code }}:</em> Giảm {{ '{:f}'.format(coupon.discount_percent.normalize()).replace('.', ',') }}%{% if coupon.minimum_order %} cho đơn từ {{ coupon.minimum_order | vnd | replace('₫', 'đ') }}{% endif %} • Xem chi tiết
+            </span>
+          {% endfor %}
+        </div>
+      {% endfor %}
     </div>
-  </div>
+  </a>
+{% endif %}
+<header class="store-header" role="banner">
   <div class="store-wrap store-header__row">
-    <a class="store-logo" href="{{ request.url_for('root').path }}" aria-label="Sobie – Trang chủ">SOBIE</a>
+    <button type="button" class="store-icon-link store-menu-open" aria-label="Mở menu" aria-controls="store-menu" aria-expanded="false">{{ icon("menu") }}</button>
+    {{ logo() }}
     <nav class="store-nav" aria-label="Điều hướng chính">
-      <a href="{{ request.url_for('root').path }}"{% if active_nav == "home" %} aria-current="page"{% endif %}>Trang chủ</a>
-      <a href="{{ request.url_for('storefront_search').path }}"{% if active_nav == "products" %} aria-current="page"{% endif %}>Sản phẩm</a>
-      <button type="button" class="store-nav__trigger" id="collection-trigger" aria-expanded="false" aria-controls="collection-menu"{% if active_nav == "collections" %} aria-current="page"{% endif %}>Bộ sưu tập</button>
-      <button type="button" class="store-nav__trigger" id="category-trigger" aria-expanded="false" aria-controls="category-menu">Danh mục</button>
-      {% set size_guide_path = request.url_for('storefront_size_guide').path %}
-      <a href="{{ size_guide_path }}" hx-get="{{ size_guide_path }}" hx-target="#main-content" hx-push-url="true">Bảng size</a>
-      {% set about_path = request.url_for('storefront_about').path %}
-      <a href="{{ about_path }}" hx-get="{{ about_path }}" hx-target="#main-content" hx-push-url="true">Giới thiệu</a>
+      {% for gender, label in [('Nữ', 'Đồ bơi nữ'), ('Nam', 'Đồ bơi nam'), ('Trẻ em', 'Trẻ em')] %}
+        <a href="{{ search_path }}?{{ {'gender': gender} | urlencode }}" data-gender="{{ gender }}"{% if request.url.path == search_path and request.query_params.get('gender') == gender %} aria-current="page"{% endif %}>{{ label }}{{ icon("chevron") }}</a>
+      {% endfor %}
+      <button type="button" class="store-nav__trigger" id="collection-trigger" aria-expanded="false" aria-controls="collection-menu"{% if active_nav == "collections" or request.query_params.get('collection') %} aria-current="page"{% endif %}>Bộ sưu tập{{ icon("chevron") }}</button>
+      <div class="store-mega-menu" id="collection-menu" data-menu-kind="bo-suu-tap"
+           data-navigation-url="{{ request.url_for('storefront_navigation').path }}" hidden>
+        <ul aria-label="Bộ sưu tập" data-menu-links></ul>
+        <p role="status"></p>
+      </div>
+      {# [GD] Thông báo tạm trong lúc chờ UC-44 #}
+      <button type="button" data-store-toast="Góc SOBIE sắp ra mắt">Góc SOBIE{{ icon("chevron") }}</button>
     </nav>
-    <form class="store-search" method="get" action="{{ request.url_for('storefront_search').path }}" role="search">
-      <button type="submit" aria-label="Tìm kiếm">{{ icon("search") }}</button>
-      <input type="search" name="q" placeholder="Tìm sản phẩm" aria-label="Tìm sản phẩm">
-    </form>
     <div class="store-header__actions">
+      <button type="button" class="store-icon-link store-search-open" aria-label="Tìm kiếm" aria-expanded="false" aria-controls="store-search" hidden>{{ icon("search") }}</button>
       <details class="store-account">
-        <summary class="store-icon-link{% if active_nav == 'account' %} store-icon-link--active{% endif %}" aria-label="Tài khoản">
+        <summary class="store-icon-link{% if active_nav == 'account' %} store-icon-link--active{% endif %}" aria-label="Tài khoản" title="{{ display_name if signed_in else 'Tài khoản' }}">
           {{ icon("user") }}
-          {% if signed_in %}<span class="store-account__name" title="{{ display_name }}">{{ display_name }}</span>{% endif %}
         </summary>
         <div class="store-account__panel">
           {% if signed_in %}
@@ -70,18 +72,14 @@
       </button>
     </div>
   </div>
-  {{ catalog_menu("collection-menu", "bo-suu-tap", "Bộ sưu tập", "collection-resort.jpg", "Ảnh bộ sưu tập Sobie") }}
-  <div class="store-mega-menu" id="category-menu" data-menu-kind="danh-muc"
-       data-navigation-url="{{ request.url_for('storefront_navigation').path }}" hidden>
-    <div class="store-wrap store-mega-menu__layout">
-      <div>
-        <ul class="store-mega-menu__groups" aria-label="Danh mục" data-menu-links></ul>
-        <p class="store-mega-menu__status" role="status"></p>
-        <a class="store-mega-menu__all" href="{{ request.url_for('storefront_search').path }}">Tất cả {{ icon("arrow") }}</a>
-      </div>
-      <a class="store-mega-menu__photo" href="{{ request.url_for('storefront_search').path }}?{{ {'category': 'Chân vịt'} | urlencode }}" aria-label="Xem chân vịt">
-        <img src="https://cdn.hstatic.net/products/1000040071/ch_n_v_t_t_p_b_i_sobie_silicone_blue_corefins__1__22c9b81ea06d4d88bf4e93bcbe4b7642.jpg" alt="Chân vịt SOBIE Blue CoreFins" width="260" height="260" loading="lazy" referrerpolicy="no-referrer">
-      </a>
+  <form id="store-search" class="store-wrap store-search" method="get" action="{{ search_path }}" role="search">
+    <button type="submit" aria-label="Tìm kiếm">{{ icon("search") }}</button>
+    <input type="search" name="q" placeholder="Nhập từ khóa" aria-label="Tìm sản phẩm">
+  </form>
+  <dialog id="store-menu" aria-label="Điều hướng chính">
+    <div class="store-menu-head">
+      {{ logo() }}
+      <button type="button" class="store-icon-link" aria-label="Đóng menu" autofocus>{{ icon("close") }}</button>
     </div>
-  </div>
+  </dialog>
 </header>

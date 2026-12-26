@@ -41,7 +41,7 @@ async def search_products(session_factory: Callable[[], AsyncSession], query: sc
 
             ranked = await reporting.get_top_sellers(db)
             eligible = await storefront_repository.read_products_for_home(
-                db, 10, product_ids=[seller.product_id for seller in ranked[:15]],
+                db, 15, product_ids=[seller.product_id for seller in ranked[:15]],
             )
             product_filters["product_ids"] = [row.product_id for row in eligible]
             filters["best_sellers"] = query.best_sellers

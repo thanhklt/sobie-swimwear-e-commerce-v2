@@ -1,6 +1,66 @@
 "use strict";
 
 (() => {
+  const nav = document.querySelector(".store-nav");
+  const dialog = document.getElementById("store-menu");
+  const opener = document.querySelector(".store-menu-open");
+  const actions = document.querySelector(".store-header__actions");
+  const search = document.getElementById("store-search");
+  const searchButton = document.querySelector(".store-search-open");
+  const account = document.querySelector(".store-account");
+  const mobile = matchMedia("(max-width: 959px)");
+
+  function setSearch(open) {
+    search.hidden = !open;
+    searchButton.setAttribute("aria-expanded", String(open));
+    if (open) search.querySelector("input").focus();
+  }
+  setSearch(false);
+  searchButton.hidden = false;
+  searchButton.addEventListener("click", () => setSearch(search.hidden));
+  document.addEventListener("pointerdown", event => {
+    if (!account.contains(event.target)) account.open = false;
+  });
+
+  opener.addEventListener("click", () => {
+    dialog.append(nav);
+    opener.setAttribute("aria-expanded", "true");
+    dialog.showModal();
+  });
+  dialog.querySelector("button").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => {
+    closeMenu();
+    actions.before(nav);
+    opener.setAttribute("aria-expanded", "false");
+  });
+  mobile.addEventListener("change", () => {
+    closeMenu();
+    if (dialog.open) dialog.close();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || dialog.open || activeMenu) return;
+    if (account.open) {
+      account.open = false;
+      account.querySelector("summary").focus();
+    } else if (!search.hidden) {
+      event.preventDefault();
+      setSearch(false);
+      searchButton.focus();
+    }
+  });
+
+  function updateNavigation() {
+    const url = new URL(location.href);
+    for (const link of nav.querySelectorAll("[data-gender], #collection-trigger")) {
+      const current = url.pathname === search.getAttribute("action") &&
+        (link.dataset.gender ? url.searchParams.get("gender") === link.dataset.gender : url.searchParams.has("collection"));
+      if (current) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+  }
+  document.addEventListener("htmx:afterSettle", updateNavigation);
+  window.addEventListener("popstate", updateNavigation);
+
   const menus = Array.from(document.querySelectorAll(".store-nav__trigger"), trigger => ({
     trigger,
     panel: document.getElementById(trigger.getAttribute("aria-controls")),
@@ -8,6 +68,7 @@
     loading: null,
   }));
   let activeMenu;
+  let openedByHover = false;
   let closeTimer;
   let navigation;
 
@@ -68,6 +129,7 @@
     activeMenu.panel.hidden = true;
     activeMenu.trigger.setAttribute("aria-expanded", "false");
     activeMenu = null;
+    openedByHover = false;
   }
 
   async function openMenu(menu, focusFirst = false) {
@@ -85,7 +147,7 @@
   }
 
   function scheduleClose(menu, event) {
-    if (event.pointerType !== "mouse") return;
+    if (mobile.matches || event.pointerType !== "mouse") return;
     clearTimeout(closeTimer);
     closeTimer = setTimeout(() => {
       if (activeMenu === menu && !menu.panel.contains(document.activeElement)) closeMenu();
@@ -95,15 +157,19 @@
   for (const menu of menus) {
     const { trigger, panel } = menu;
     trigger.addEventListener("pointerenter", event => {
-      if (event.pointerType === "mouse") openMenu(menu);
+      if (!mobile.matches && event.pointerType === "mouse" && activeMenu !== menu) {
+        openMenu(menu);
+        openedByHover = true;
+      }
     });
     trigger.addEventListener("pointerleave", event => scheduleClose(menu, event));
     panel.addEventListener("pointerenter", () => clearTimeout(closeTimer));
     panel.addEventListener("pointerleave", event => scheduleClose(menu, event));
 
     trigger.addEventListener("click", event => {
-      if (activeMenu === menu && event.detail !== 0) closeMenu();
+      if (activeMenu === menu && !openedByHover) closeMenu();
       else openMenu(menu, event.detail === 0);
+      openedByHover = false;
     });
     trigger.addEventListener("keydown", event => {
       const enterOpenMenu = event.key === "Tab" && !event.shiftKey && menuLinks(menu).length;
@@ -120,7 +186,7 @@
         trigger.focus();
       } else if (!event.shiftKey && document.activeElement === links.at(-1)) {
         event.preventDefault();
-        const next = trigger.nextElementSibling;
+        const next = panel.nextElementSibling;
         closeMenu();
         next?.focus();
       }

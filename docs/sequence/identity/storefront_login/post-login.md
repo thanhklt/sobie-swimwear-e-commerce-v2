@@ -15,6 +15,7 @@ sequenceDiagram
     participant DB as PostgreSQL
     participant Redis as Redis
     B->>R: password_login() — POST /login
+    Note over R: catalog.facade.load_promo_bar(request, session_factory) — xem docs/sequence/catalog/_shared/load-promo-bar.md
     Note over B,R: SessionMiddleware kiểm Origin và gắn request.state.auth_portal
     R->>RAu: _password_login(request, options, body, session_factory)
     opt Đã có phiên

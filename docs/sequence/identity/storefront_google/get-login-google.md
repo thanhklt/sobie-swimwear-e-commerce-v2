@@ -13,6 +13,7 @@ sequenceDiagram
     participant CR as identity.repository.challenges
     participant Redis as Redis
     B->>R: start_google_registration() — GET /login/google
+    Note over R: catalog.facade.load_promo_bar(request, session_factory) — xem docs/sequence/catalog/_shared/load-promo-bar.md
     R->>R: _requested_return_url(request, options.return_url)
     opt Có return_url hợp lệ và đã có phiên
         R-->>B: 303 → return_url

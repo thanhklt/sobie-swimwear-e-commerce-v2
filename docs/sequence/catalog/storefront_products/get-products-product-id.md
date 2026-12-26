@@ -47,6 +47,7 @@ sequenceDiagram
     participant DB as PostgreSQL
 
     Browser->>Router: storefront_product_detail() — GET /products/{product_id}
+    Note over Router: catalog.facade.load_promo_bar(request, session_factory) — xem docs/sequence/catalog/_shared/load-promo-bar.md
     alt ProductDetailParams sai
         Router->>ErrHandlers: request_validation_error(request, exc)
         ErrHandlers->>ErrHandlers: render_not_found_page(request, title, message)

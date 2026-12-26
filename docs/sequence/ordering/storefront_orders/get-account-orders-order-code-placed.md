@@ -11,6 +11,7 @@ sequenceDiagram
     participant DB as PostgreSQL
 
     Browser->>Router: order_placed() — GET /account/orders/{order_code}/placed
+    Note over Router: catalog.facade.load_promo_bar(request, session_factory) — xem docs/sequence/catalog/_shared/load-promo-bar.md
     Note over Router: _PAGE_DEPENDENCIES chạy trước. OrderCodeParams sai trả trang 404 (register_validation_page)
     Router->>Router: _require_customer(request)
     alt Chưa đăng nhập

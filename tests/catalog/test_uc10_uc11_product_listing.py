@@ -63,7 +63,7 @@ def patch_listing(monkeypatch, category_key, rows=None):
         return [
             SimpleNamespace(
                 product_key=uuid4(), product_id=f"SP-{index:04}", product_name=f"Đồ bơi {index}",
-                product_description=None, product_created_at=created_at, image=None,
+                product_description=None, product_created_at=created_at, image=None, product_total_score_review=Decimal(0),
                 product_gender_key=uuid4(), gender_name="Nữ",
                 variant_keys=(), variant_size_names=(), size_keys=(), sellable_size_keys=(),
                 min_price=300_000 if index < 14 else 500_000, max_price=500_000,
@@ -140,7 +140,7 @@ def patch_discount_listing(monkeypatch, prices):
     rows = [
         SimpleNamespace(
             product_key=uuid4(), product_id=product_id, product_name=f"Đồ bơi {product_id}",
-            product_description=None, product_created_at=datetime.now(UTC), image=None,
+            product_description=None, product_created_at=datetime.now(UTC), image=None, product_total_score_review=Decimal(0),
             product_gender_key=uuid4(), gender_name="Nữ",
             variant_keys=(uuid4(),), variant_prices=(price,), variant_size_names=("M",),
             size_keys=(), sellable_size_keys=(),
@@ -285,6 +285,6 @@ def test_uc10_ac_budget_card(monkeypatch, stock, budget, sale, by_size, sold_out
     monkeypatch.setattr(promotion, "product_promotions_for_products", discounts)
     percent, available, partial = asyncio.run(_common._product_availability(None, [row]))[row.product_key]
     card = _common._home_card(row.product_id, row.product_name, None, row.min_price, row.max_price,
-                              percent, not available, (), partial)
+                              percent, not available, (), partial, score=Decimal(0))
     assert (card.price, card.sale_price, card.sale_by_size, card.out_of_stock) == (20_000, sale, by_size, sold_out)
     assert card.discount_percent == (Decimal(50) if sale else None)

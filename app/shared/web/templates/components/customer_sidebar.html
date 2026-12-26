@@ -31,7 +31,7 @@
     {{ menu_link("box", "Đơn hàng của tôi", request.url_for("customer_orders").path, account_current == "orders") }}
     {{ menu_link("heart", "Sản phẩm yêu thích", request.url_for("customer_wishlist").path, account_current == "wishlist") }}
     {% if summary and summary.has_password %}
-      {{ menu_link("lock", "Đổi mật khẩu", request.url_for("customer_password_form").path) }}
+      {{ menu_link("lock", "Đổi mật khẩu", request.url_for("customer_password_form").path, account_current == "password") }}
     {% endif %}
     <div class="profile-logout">
       {{ icon("logout") }}

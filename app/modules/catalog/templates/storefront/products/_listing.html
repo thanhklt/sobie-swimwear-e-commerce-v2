@@ -14,12 +14,10 @@
       {% include "catalog/storefront/products/_filter_sidebar.html" %}
       <div class="catalog-listing-main">
         <div class="page-heading">
-          <div>
-            <h1 id="listing-title">{{ title }}</h1>
-            <p class="listing-result-count">{{ total }} sản phẩm{% if filters.q %} · Kết quả cho “{{ filters.q }}”{% endif %}</p>
-          </div>
+          <h1 class="store-heading" id="listing-title">{{ title }}</h1>
+          <p class="listing-result-count">{{ total }} sản phẩm</p>
           <div class="listing-sort">
-            <label for="listing-sort">Sắp xếp theo</label>
+            <label class="sr-only" for="listing-sort">Sắp xếp theo</label>
             <select id="listing-sort" name="sort" form="catalog-filter-form">
               {% if filters.best_sellers %}
                 <option value="" {% if not filters.sort %}selected{% endif %}>Hạng trong tuần</option>
@@ -27,10 +25,10 @@
               {% for value, label in [('newest', 'Mới nhất'), ('price_asc', 'Giá tăng dần'), ('price_desc', 'Giá giảm dần'), ('name_asc', 'Tên A–Z'), ('name_desc', 'Tên Z–A')] %}
                 <option value="{{ value }}" {% if filters.sort == value %}selected{% endif %}>{{ label }}</option>
               {% endfor %}
-              <option value="best_selling" disabled>Bán chạy nhất — chưa tích hợp</option>
             </select>
           </div>
         </div>
+        {% if filters.q %}<p class="listing-query">Kết quả cho “{{ filters.q }}”</p>{% endif %}
         {% if items %}
           <div class="home-product-grid home-product-grid--new">
             {% set card_size = "small" %}

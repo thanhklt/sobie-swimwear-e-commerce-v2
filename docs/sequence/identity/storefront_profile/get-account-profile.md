@@ -17,6 +17,7 @@ sequenceDiagram
     participant AR as identity.repository.accounts
     participant DB as PostgreSQL
     B->>R: customer_profile() — GET /account/profile
+    Note over R: catalog.facade.load_promo_bar(request, session_factory) — xem docs/sequence/catalog/_shared/load-promo-bar.md
     Note over B,R: SessionMiddleware đã xác thực cookie storefront_session, require_roles(CUSTOMER) chặn 401/403
     R->>HC: get_header_counts(session_factory, actor.account_key)
     Note over R,HC: Dependency shopping.facade.load_header_counts, chỉ chạy khi Accept text/html và không phải HX-Request

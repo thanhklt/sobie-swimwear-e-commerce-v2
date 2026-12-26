@@ -3,24 +3,24 @@
 ## Metadata
 - **ID:** UC-11
 - **Module:** catalog
-- **Liên quan tới BR:** BR-002
+- **Liên quan tới BR:** BR-002, BR-008, BR-011 (BR-GIAIDOAN2)
 - **Status:** ready
 
 ## Actor
 Khách vãng lai, Khách hàng
 
 ## Trigger
-Người dùng gửi yêu cầu từ ô tìm kiếm trên thanh điều hướng (bấm Enter hoặc bấm biểu tượng tìm kiếm), bấm liên kết từ trang chủ (UC-09) hoặc truy cập trực tiếp URL tìm kiếm.
+Người dùng bấm biểu tượng tìm kiếm trên header để mở ô nhập từ khóa, bấm liên kết từ trang chủ (UC-09) hoặc truy cập trực tiếp URL tìm kiếm.
 
 ## Preconditions
 - Không có.
 
 ## Main Flow
-1. Người dùng gửi yêu cầu tìm kiếm. Ô tìm kiếm cho phép để trống.
+1. Khi khách bấm biểu tượng tìm kiếm trên header, hệ thống mở ô nhập từ khóa. Khách có thể để trống ô và gửi bằng Enter hoặc nút tìm trong ô [GD-109].
 2. Hệ thống cắt khoảng trắng ở hai đầu `q` nếu có. Nếu từ khóa sau khi cắt dài hơn 100 ký tự, hệ thống tự động lấy 100 ký tự đầu tiên để tìm kiếm (Q4 đã chốt 22/11/2026).
 3. Hệ thống tìm các sản phẩm cha Đang bán (`product_status = 'ACTIVE'`) thỏa các bộ lọc hợp lệ. Khi có từ khóa, tên sản phẩm (`product_name`) hoặc mô tả sản phẩm (`product_description`) phải khớp chuỗi con với từ khóa, không phân biệt chữ hoa, chữ thường và dấu tiếng Việt (tương đương `unaccent` + `ILIKE` với tiếng Việt) (Q1 đã chốt 22/11/2026). Khi thiếu `q` hoặc `q` rỗng sau khi cắt khoảng trắng, hệ thống bỏ điều kiện tìm theo từ khóa.
    - **Quy tắc lọc tập sản phẩm hợp lệ:** Hệ thống loại trừ các sản phẩm cha ACTIVE không có biến thể nào có `variant_sell_price > 0` khỏi tập kết quả tìm kiếm TRƯỚC KHI tính tổng số sản phẩm, tổng số trang và thực hiện phân trang LIMIT/OFFSET (đồng bộ ngày 23/11/2026). Hệ thống không ẩn sản phẩm chỉ vì hết tồn kho. Nếu sau khi loại trừ, tập kết quả rỗng thì chuyển sang Alternative Flow 3a.
-   - `best_sellers=week` lấy top 15 từ reporting, kiểm tra tính hợp lệ hiện hành và lấy tối đa 10 theo hạng trước khi áp dụng các tiêu chí khác theo AND.
+   - Với `best_sellers=week`, lấy top 15 qua `facade` của `reporting`, kiểm tra trực tiếp trong DB và giữ tối đa 15 sản phẩm hợp lệ. Loại sản phẩm không hợp lệ, không bù từ ngoài top 15. Áp dụng các tiêu chí khác theo AND trong tập này. Giữ 12 sản phẩm mỗi trang [GD-110].
    - Khi Nhân viên xóa danh mục cuối của một sản phẩm theo UC-17, sản phẩm vẫn có thể xuất hiện trong tìm kiếm chung nếu đáp ứng điều kiện ở bước này.
 4. Trước khi phân trang, sản phẩm còn hàng (có biến thể với giá > 0 và tồn kho > 0) đứng trước sản phẩm hết hàng. Trong mỗi nhóm, áp dụng tiêu chí sắp xếp đã chọn và khóa phụ `product_id ASC`. Khi thiếu `sort`, dùng thứ hạng tuần trong tập `best_sellers=week` hoặc `product_created_at DESC` cho các kết quả khác.
 5. Hệ thống hiển thị trang kết quả tìm kiếm gồm:
@@ -31,11 +31,19 @@ Người dùng gửi yêu cầu từ ô tìm kiếm trên thanh điều hướng
    - Danh sách sản phẩm phân trang ở trang 1 với số sản phẩm cố định là 12 sản phẩm/trang kèm điều khiển phân trang (Q6 đã chốt 22/11/2026).
    - Mỗi thẻ sản phẩm hiển thị:
      + Ảnh đại diện (`gallery_order_no = 1`).
+     + Điểm sao trung bình theo quy tắc bên dưới [GD-101], không kèm số lượt. Nếu không có đánh giá hiển thị thì để trống. Mọi thẻ đều có nút yêu thích (UC-38). Thêm nhanh theo UC-18 1a, thẻ hết hàng không có khung thêm nhanh (UC-18 AC-20).
      + Tên sản phẩm.
      + Giá bán thấp nhất theo size chỉ tính từ biến thể có `variant_sell_price > 0`, kể cả khi hết tồn.
      + Giá sau khuyến mãi theo sản phẩm (nếu có): tính trên mức giá bán thấp nhất hợp lệ này, làm tròn số nguyên VND theo quy tắc `ROUND_HALF_UP` (Q10 đã chốt 23/11/2026).
      + Nhãn "Hết hàng": hiển thị khi không có bất kỳ biến thể có `variant_sell_price > 0` nào còn tồn khả dụng > 0 (`catalog.variant.variant_quantity`, đọc trong module catalog) (đồng bộ ngày 23/11/2026).
 6. Người dùng bấm một thẻ sản phẩm để chuyển hướng đến trang chi tiết sản phẩm tương ứng (UC-12).
+
+### Điểm đánh giá dùng chung
+- Điểm trung bình là trung bình số sao của các đánh giá đang hiển thị của sản phẩm. Số lượt là số đánh giá đang hiển thị. Đánh giá ẩn không góp vào hai số này.
+- Module `review` tính lại và lưu điểm vào `product_total_score_review` khi đánh giá được thêm, sửa, xóa, ẩn hoặc hiện lại, theo [UC-46](../review/UC-46-review-product.md) và [UC-47](../review/UC-47-moderate-reviews.md). Không còn lượt nào thì điểm lưu là 0.
+- [GD-101] Điểm lưu làm tròn `ROUND_HALF_UP` 2 chữ số thập phân. Giao diện hiện 1 chữ số, làm tròn `ROUND_HALF_UP` từ điểm đã lưu. Với 5, 4, 4 sao, lưu 4,33 và hiện 4,3.
+- Thẻ lấy điểm từ `catalog:products`, được làm mới sau khi thay đổi đánh giá commit thành công. Nếu Redis lỗi, điểm cũ có thể còn đến lần xóa cache thành công hoặc hết TTL. Danh sách bán chạy trong tuần đọc sản phẩm từ DB nên có điểm mới ngay.
+- Thẻ chỉ hiện điểm trung bình, không hiện số lượt. Không có đánh giá đang hiển thị thì để trống chỗ điểm sao, không hiện 0.
 
 ## Alternative Flows
 - **5a. Lọc kết quả tìm kiếm (kết hợp bộ lọc):** thay đổi checkbox Danh mục hoặc Bộ sưu tập tự gửi form về cùng trang tìm kiếm, với một `category` hoặc `collection` theo tên cho mỗi mục đã chọn. Giới tính và khoảng giá áp dụng khi bấm "Áp dụng bộ lọc". Các tiêu chí kết hợp theo AND. Bỏ chọn hết mục trong một tiêu chí thì áp dụng các tiêu chí còn lại. Hệ thống giữ `q`, `best_sellers`, thứ tự sắp xếp và quay về trang 1.
@@ -234,10 +242,11 @@ Then: danh sách gồm hợp sản phẩm của hai bộ sưu tập, mỗi sản
 And: nếu gửi thêm `category` theo tên thì chỉ giữ các sản phẩm trong hợp kết quả thuộc danh mục đã chọn
 
 ### AC-25: Lọc sản phẩm bán chạy trong tuần
-Given: top 15 có hơn 10 sản phẩm hợp lệ, và sản phẩm hợp lệ thứ 11 khớp một bộ lọc bổ sung
-When: người dùng mở `/products?best_sellers=week` rồi áp dụng bộ lọc
-Then: mặc định lấy tối đa 10 sản phẩm hợp lệ theo hạng tuần, hiển thị còn hàng trước và giữ hạng trong từng nhóm
-And: tiêu chí bổ sung áp dụng theo AND trong tập 10 sản phẩm đã chọn, không lấy bù từ sản phẩm hợp lệ thứ 11
+Given: hạng 1 đến 16 đều hợp lệ
+When: khách mở `/products?best_sellers=week` không kèm bộ lọc khác
+Then: hiện đủ 15 sản phẩm đầu, trang 1 có 12 và trang 2 có 3 [GD-110]
+And: khi hạng 2 ngừng bán và hạng 4 không còn giá hợp lệ, tải lại chỉ có 13 sản phẩm (12 và 1), không có hạng 16
+And: nếu chỉ hạng 3 và 16 khớp bộ lọc bổ sung, áp dụng bộ lọc chỉ trả hạng 3
 And: đổi sắp xếp, phân trang hoặc áp dụng bộ lọc giữ `best_sellers=week`
 
 ### AC-26: Xóa toàn bộ bộ lọc
@@ -246,7 +255,7 @@ When: người dùng bấm "Xóa bộ lọc"
 Then: mở `/products` ở trang 1, giữ `q` nếu có, xóa các tham số còn lại và áp dụng thứ tự mặc định
 
 ## Dependencies
-- **Upstream UC:** UC-14 Quản lý sản phẩm, UC-16 Quản lý giá bán theo size, UC-17 Quản lý danh mục, bộ sưu tập và thuộc tính, UC-28 Quản lý khuyến mãi theo sản phẩm
+- **Upstream UC:** UC-14 Quản lý sản phẩm, UC-16 Quản lý giá bán theo size, UC-17 Quản lý danh mục, bộ sưu tập và thuộc tính, UC-28 Quản lý khuyến mãi theo sản phẩm, [UC-46](../review/UC-46-review-product.md), [UC-47](../review/UC-47-moderate-reviews.md)
 - **Downstream UC:** UC-12 Xem chi tiết sản phẩm
 - **Internal Services:**
   - Module `promotion`: Service công khai để lấy thông tin khuyến mãi theo sản phẩm đang hiệu lực.
@@ -268,10 +277,30 @@ Given: A còn hàng, được tạo ngày 01/11 và có giá cao hơn B; B hết
 When: người dùng tìm theo từ khóa, dùng thứ tự mặc định hoặc Giá tăng dần
 Then: A đứng trước B trong cả hai trường hợp
 
-### AC-30: Bán chạy trong tuần ưu tiên còn hàng trong tập 10 đã chọn
-Given: top 10 hợp lệ có cả sản phẩm còn hàng và hết hàng, sản phẩm hết hàng xếp hạng cao nhất và có giá thấp nhất, sản phẩm hợp lệ hạng 11 còn hàng
-When: người dùng lọc Bán chạy trong tuần ở thứ tự mặc định hoặc Giá tăng dần
-Then: nhóm còn hàng đứng trước nhóm hết hàng; từng nhóm giữ hạng tuần hoặc thứ tự giá tương ứng; sản phẩm hạng 11 không được đưa vào kết quả
+### AC-30: Bán chạy trong tuần ưu tiên còn hàng trong top 15
+Given: cả 15 sản phẩm hợp lệ, hạng 1 rẻ nhất nhưng hết hàng, 14 sản phẩm còn lại còn hàng
+When: khách xem cả 2 trang theo mặc định rồi chọn Giá tăng dần
+Then: hạng 1 luôn đứng cuối trang 2, 14 sản phẩm còn hàng xếp theo hạng tuần khi mặc định và theo giá khi chọn Giá tăng dần
+
+### AC-31: Mở ô rồi gửi tìm kiếm [GD-109]
+Given: có 1 sản phẩm khớp “bikini”
+When: khách bấm biểu tượng tìm kiếm, nhập “bikini” và thử riêng Enter, nút tìm trong ô
+Then: bấm biểu tượng chỉ mở ô, mỗi cách gửi đều trả đúng 1 sản phẩm
+
+### AC-32: Thẻ có điểm [GD-101]
+Given: A còn hàng, có 5, 4, 4 sao hiển thị và 1 lượt 1 sao bị ẩn
+When: khách xem kết quả tìm kiếm và bán chạy tuần
+Then: thẻ A hiện 4,3 sao từ điểm 4,33, không có số lượt, có nút yêu thích và thêm nhanh
+
+### AC-33: Thẻ chưa có điểm
+Given: A và B còn hàng, A chưa có đánh giá, B có đúng 1 lượt đã ẩn
+When: khách xem kết quả tìm kiếm và bán chạy tuần
+Then: cả 2 thẻ để trống điểm sao, không hiện 0 hay số lượt và đều có nút yêu thích, thêm nhanh
+
+### AC-34: Cập nhật điểm trên thẻ
+Given: A có 1 lượt 5 sao và điểm trong cache là 5,00
+When: khách gửi thêm 3 sao, DB commit và cache được làm mới
+Then: tải lại kết quả tìm kiếm và bán chạy tuần thấy thẻ A hiện 4,0 sao
 
 ## Notes
 - Thẻ kết quả tìm kiếm, gồm danh sách bán chạy trong tuần, có khung thêm nhanh theo UC-18 1a.
@@ -283,6 +312,7 @@ Then: nhóm còn hàng đứng trước nhóm hết hàng; từng nhóm giữ h�
 - **Out of Scope (BR-GIAIDOAN1):** bộ lọc nâng cao, tự động gợi ý từ khóa (autocomplete), tìm kiếm mờ (fuzzy search) ở Giai đoạn 1.
 
 ### Quyết định đã chốt
+- Mọi thẻ sản phẩm có điểm sao khi có đánh giá hiển thị, nút yêu thích và nút thêm nhanh vào giỏ. Thẻ hết hàng không có thêm nhanh theo UC-18 AC-20. Biểu tượng tìm kiếm mở ô nhập. Bán chạy tuần chỉ lấy tối đa 15 sản phẩm hợp lệ trong top 15 (đã chốt 25/12/2026).
 - Tùy chọn Bán chạy nhất chỉ hiển thị ở trạng thái disabled với nhãn chưa tích hợp; chưa mở rộng Reporting/Ordering và không tạo xếp hạng giả (developer chốt 28/11/2026).
 - Bổ sung Tên A–Z và Tên Z–A bằng sort=name_asc/name_desc; so sánh lower(unaccent(product_name)), dùng product_id ASC khi bằng nhau (developer yêu cầu 28/11/2026).
 - Bổ sung khoảng giá theo giá thấp nhất trên thẻ; hai cận bao gồm biên, kiểm tra tại server và lọc trước đếm/phân trang (developer chốt 28/11/2026).
@@ -304,7 +334,9 @@ Then: nhóm còn hàng đứng trước nhóm hết hàng; từng nhóm giữ h�
 - Bỏ qua từng giá trị lọc không tồn tại trên URL. Chỉ bỏ cả tiêu chí khi tiêu chí đó không còn giá trị hợp lệ (Q9 đã chốt 22/11/2026).
 
 ### Giả định [GD]
-- Hiện tại không còn giả định nội bộ hoặc câu hỏi mở nào bị chặn cho UC-11 (toàn bộ các quyết định và dependency đồng bộ đã được developer phê duyệt chốt).
+- [GD-101] Làm tròn ROUND_HALF_UP hai lần, lưu 2 chữ số thập phân rồi hiện 1 chữ số từ điểm đã lưu.
+- [GD-109] Gửi từ khóa bằng Enter hoặc nút tìm trong ô.
+- [GD-110] Giữ 12 sản phẩm mỗi trang cho bán chạy trong tuần, chia 15 sản phẩm thành 12 và 3.
 
 ## History
 - v1 (2026-11-15): initial
@@ -326,6 +358,7 @@ Then: nhóm còn hàng đứng trước nhóm hết hàng; từng nhóm giữ h�
 - (2026-12-05): đồng bộ AC-26 và Notes với hành vi "Xóa bộ lọc" ở B-8.
 - v15 (2026-12-06): tồn kho xác định nhãn "Hết hàng" đọc từ `catalog.variant.variant_quantity` trong module catalog, bỏ `inventory.stock` và Service inventory (Main Flow bước 5, Internal Services, Notes).
 - v16 (2026-12-10): Dùng danh mục duy nhất và bỏ qua tham số URL ngoài hợp đồng tìm kiếm. Quyết định này thay thế quy tắc 06/12/2026 về sản phẩm thuộc 0..N danh mục.
+- v17 (2026-12-25): Mở ô tìm kiếm từ biểu tượng và nâng giới hạn bán chạy tuần lên 15, bổ sung điểm sao và hai nút trên mọi thẻ.
 
 ### AC-BUDGET — Tag khuyến mãi theo size và ngân sách
 

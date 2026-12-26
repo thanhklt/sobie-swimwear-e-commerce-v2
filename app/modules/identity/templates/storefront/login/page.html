@@ -6,7 +6,7 @@
 {% block title %}Đăng nhập · Sobie{% endblock %}
 {% block auth_content %}
   <header class="identity-intro">
-    <h1 id="identity-title">ĐĂNG NHẬP</h1>
+    <h1 id="identity-title" class="store-heading">Đăng nhập</h1>
     <p>Chào mừng bạn trở lại với SOBIE.</p>
   </header>
 
@@ -15,11 +15,11 @@
   <form class="identity-form" method="post" action="{{ form_action }}">
     {{ credentials(identifier, result, "Tài khoản") }}
     <button class="identity-forgot" type="button">Quên mật khẩu?</button>
-    <button class="identity-button" type="submit">Đăng nhập {{ icon("arrow") }}</button>
+    <button class="identity-button store-button" type="submit">Đăng nhập {{ icon("arrow") }}</button>
   </form>
 
   <div class="identity-divider">hoặc</div>
-  <a class="identity-button identity-button--secondary"
+  <a class="identity-button identity-button--secondary store-button store-button--outline"
      href="{{ request.url_for('start_google_registration').path }}?{{ google_query }}">{{ google() }} Đăng nhập với Google</a>
   <p class="identity-alternative">Chưa có tài khoản?
     <a href="{{ request.url_for('registration_form').path }}{{ return_query }}">Đăng ký</a>

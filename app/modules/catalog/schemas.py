@@ -43,6 +43,7 @@ class HomeProductCard:
     max_price: int | None = None
     max_sale_price: int | None = None
     sale_by_size: bool = False
+    product_total_score_review: Decimal = Decimal(0)
 
 
 @dataclass(frozen=True)
@@ -64,6 +65,7 @@ class HomeCollectionBanner:
     image_url: str
     image_alt: str
     url: str
+    products: tuple[HomeProductCard, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -76,7 +78,6 @@ class HomeCoupon:
 @dataclass(frozen=True)
 class HomePage:
     best_sellers: tuple[HomeProductCard, ...] = ()
-    new_arrivals: tuple[HomeProductCard, ...] = ()
     categories: tuple[HomeCategoryTile, ...] = ()
     collections: tuple[HomeCollectionBanner, ...] = ()
     coupons: tuple[HomeCoupon, ...] = ()

@@ -10,7 +10,7 @@
   --auth-cut: 73%;
   --auth-stripe: 3px;
   position: relative;
-  background: var(--store-lime);
+  background: var(--store-aqua);
   clip-path: polygon(0 0, 100% 0, var(--auth-cut) 100%, 0 100%);
 }
 
@@ -43,18 +43,7 @@
   bottom: clamp(27px, 4vw, 54px);
   left: clamp(21px, 3.5vw, 50px);
   color: #fff;
-  font: italic 800 clamp(2.9rem, 6vw, 4.75rem)/.92 var(--store-display);
-  font-stretch: condensed;
-  letter-spacing: -.018em;
-}
-
-.storefront-auth__caption::after {
-  display: block;
-  width: 76px;
-  height: 5px;
-  margin-top: 22px;
-  background: var(--store-lime);
-  content: "";
+  font-size: clamp(1.8rem, 3.4vw, 2.65rem);
 }
 
 .storefront-auth__panel {
@@ -66,12 +55,6 @@
 }
 
 .storefront-auth .identity-intro { margin-bottom: 24px; }
-
-.storefront-auth .identity-intro h1 {
-  font: italic 800 clamp(2.625rem, 5.5vw, 4.5rem)/1.02 var(--store-display);
-  font-stretch: condensed;
-  letter-spacing: -.015em;
-}
 
 .storefront-auth .identity-intro p {
   margin-top: 8px;
@@ -85,7 +68,7 @@
 }
 
 .identity-steps {
-  --step-size: 32px;
+  --step-size: 42px;
   --step-column: min(33.333%, 100px);
   position: relative;
   display: grid;
@@ -103,8 +86,7 @@
   position: absolute;
   top: calc(var(--step-size) / 2);
   inset-inline: calc(var(--step-column) / 2);
-  height: 1px;
-  background: #c9cfd2;
+  border-top: 2px dashed var(--store-aqua);
   content: "";
 }
 
@@ -122,17 +104,14 @@
   height: var(--step-size);
   border: 1px solid var(--store-navy);
   border-radius: 50%;
-  background: #fff;
-  font-weight: 600;
+  background: var(--store-navy);
+  color: white;
+  font: italic 800 1.4rem/1 var(--store-display);
 }
 
 .identity-steps [aria-current="step"] { font-weight: 700; }
-
-.identity-steps [aria-current="step"] .identity-steps__marker,
-.identity-steps__marker--done {
-  border-color: var(--store-lime);
-  background: var(--store-lime);
-  font-weight: 700;
+.identity-steps [aria-current="step"] .identity-steps__marker {
+  box-shadow: 0 0 0 3px var(--store-aqua);
 }
 
 .storefront-auth .identity-form,
@@ -153,13 +132,48 @@
 .storefront-auth .identity-field input {
   width: 100%;
   min-width: 0;
-  min-height: 48px;
+  min-height: 52px;
   padding: 8px 13px;
-  border: 1px solid var(--store-navy);
-  border-radius: 4px;
+  border: 1px solid #9aa3b5;
+  border-radius: 10px;
   background: #fff;
   font-size: 1rem;
 }
+
+/* Six visual slots share one native input for paste and autofill. */
+.identity-code {
+  position: relative;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.identity-code span {
+  height: 56px;
+  margin-inline: 4px;
+  border: 1px solid #9aa3b5;
+  border-radius: 10px;
+}
+
+.identity-code:focus-within { outline: 2px solid var(--store-navy); outline-offset: 3px; }
+
+.storefront-auth #otp {
+  position: absolute;
+  inset: 0;
+  width: 110%;
+  height: 100%;
+  padding: 0 0 0 calc((100cqw / 6 - 1ch) / 2);
+  border: 0;
+  background: transparent;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: calc(100cqw / 6 - 1ch);
+  font-variant-numeric: tabular-nums;
+}
+
+.storefront-auth #otp::placeholder { color: transparent; }
 
 .storefront-auth .identity-field input::placeholder { color: #49535e; }
 .storefront-auth .identity-field input[aria-invalid="true"] { border-color: var(--store-red); }
@@ -198,36 +212,17 @@
 .storefront-auth .identity-forgot:hover { text-decoration: underline; }
 
 .storefront-auth .identity-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 11px;
   width: 100%;
-  min-height: 52px;
+  min-height: 56px;
   padding: 9px 12px;
-  border: 1px solid var(--store-lime);
-  border-radius: 5px;
-  background: var(--store-lime);
-  color: var(--store-ink);
-  font: 700 1.375rem/1.15 var(--store-display);
-  text-align: center;
-  cursor: pointer;
+  font-size: 1.25rem;
 }
 
-.storefront-auth .identity-button:hover { background: #e4f675; }
-
-.storefront-auth .identity-button--secondary {
-  min-height: 48px;
-  border-color: var(--store-navy);
-  background: #fff;
-  color: var(--store-navy);
-  font-size: 1.1875rem;
-}
-
+.storefront-auth .identity-button--secondary { font-size: 1.125rem; }
 .storefront-auth button.identity-button--secondary { font-size: 1.25rem; }
 .storefront-auth .identity-button .store-icon { width: 24px; height: 24px; }
 
-.storefront-auth .identity-button--secondary:hover { background: var(--store-cream); }
+.storefront-auth .identity-button--secondary:hover { background: var(--store-mist); }
 
 .storefront-auth .identity-button:disabled {
   display: block;
@@ -288,12 +283,8 @@
 
 .storefront-auth .identity-notice[role="alert"] { background: #fff0f2; }
 .storefront-auth .identity-notice[role="alert"],
-.storefront-auth .identity-field-error { color: #8c2035; }
+.storefront-auth .identity-field-error { color: var(--store-red); }
 .storefront-auth .identity-field-error { font-size: .875rem; }
-
-@media (min-width: 1024px) {
-  .storefront-auth .identity-intro h1 { white-space: nowrap; }
-}
 
 @media (min-width: 900px) {
   .storefront-auth .identity-intro h1:has(+ .identity-steps) { text-align: center; }
@@ -319,13 +310,7 @@
 
   .storefront-auth__caption {
     bottom: 19px;
-    font-size: clamp(2rem, 6vw, 3.5rem);
-  }
-
-  .storefront-auth__caption::after {
-    width: 48px;
-    height: 4px;
-    margin-top: 10px;
+    font-size: clamp(1.65rem, 5vw, 2.6rem);
   }
 
   .storefront-auth__panel {

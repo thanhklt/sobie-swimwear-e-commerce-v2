@@ -3,7 +3,7 @@
 ## Metadata
 - **ID:** UC-17
 - **Module:** catalog
-- **Liên quan tới BR:** BR-002
+- **Liên quan tới BR:** BR-002, BR-008 (BR-GIAIDOAN2)
 - **Status:** draft
 
 ## Actor
@@ -17,10 +17,10 @@ Nhân viên mở mục Danh mục hoặc Bộ sưu tập (nằm ngay dưới m�
 
 ## Main Flow
 1. Nhân viên chọn loại cần quản lý: Danh mục hoặc Bộ sưu tập.
-2. Hai tab hiển thị danh sách mục ở khung trái và sản phẩm của mục đang chọn ở khung phải (luồng 2c). Tổng số sản phẩm liên kết tính cả Đang bán và Ngừng bán. Tab Bộ sưu tập hiển thị khối "Hiển thị trên trang chủ (n/5)" ở trên cùng, trước danh sách hai khung. Dòng bộ sưu tập có ảnh banner thu nhỏ và nhãn "Trang chủ #n" nếu bộ đang hiển thị ở vị trí n.
+2. Hai tab hiển thị danh sách mục ở khung trái và sản phẩm của mục đang chọn ở khung phải (luồng 2c). Tổng số sản phẩm liên kết tính cả Đang bán và Ngừng bán. Tab Bộ sưu tập hiển thị khối "Hiển thị trên trang chủ (n)" ở trên cùng, trước danh sách hai khung. Số n là số bộ đang chọn. Dòng bộ sưu tập có ảnh banner thu nhỏ và nhãn "Trang chủ #n" nếu bộ đang hiển thị ở vị trí n.
 3. Nhân viên chọn thêm mới và nhập tên mục.
    - Nút "Thêm danh mục" mở popup có ô tên và loại size bắt buộc (APPAREL, SHOES hoặc FREE). Popup không có danh sách hay bộ lọc sản phẩm. Danh mục mới có 0 sản phẩm.
-   - Nút "Thêm bộ sưu tập" mở popup có tên, tệp "Ảnh banner" bắt buộc và "Mô tả banner" tùy chọn, tối đa 300 ký tự, trong biểu mẫu multipart. Bên dưới là danh sách sản phẩm Đang bán và Ngừng bán để tick chọn, có tìm theo tên/mã sản phẩm và lọc theo danh mục hiện tại. Có thể không chọn sản phẩm để tạo bộ sưu tập rỗng.
+   - Nút "Thêm bộ sưu tập" mở popup có tên, tệp "Ảnh banner" bắt buộc và "Mô tả banner" tùy chọn, tối đa 300 ký tự, trong biểu mẫu multipart. Ô ảnh nhắc ảnh phải có sẵn tên bộ vì hệ thống không viết chữ đè lên ảnh. Mô tả chỉ dùng trên portal, không hiện trên trang chủ [GD-125]. Bên dưới là danh sách sản phẩm Đang bán và Ngừng bán để tick chọn, có tìm theo tên/mã sản phẩm và lọc theo danh mục hiện tại. Có thể không chọn sản phẩm để tạo bộ sưu tập rỗng.
    - Bộ lọc "Bộ sưu tập" chỉ hiển thị các sản phẩm thuộc bộ đã chọn, kết hợp với từ khóa và bộ lọc danh mục hiện tại. Mặc định "Tất cả bộ sưu tập". Nhân viên tự tick từng sản phẩm; đổi bộ lọc không tự tick hay bỏ tick sản phẩm. Bộ rỗng hiển thị "Không tìm thấy sản phẩm phù hợp." Khi lưu, gắn tất cả sản phẩm đang được tick, kể cả sản phẩm đang bị bộ lọc ẩn.
    - Bộ lọc Bộ sưu tập có lựa chọn "Chưa thuộc bộ sưu tập nào". Lọc danh mục theo danh mục hiện tại của sản phẩm.
 4. Hệ thống chuẩn hóa tên (cắt khoảng trắng đầu/cuối - trim, gom nhiều khoảng trắng liên tiếp bên trong thành một khoảng trắng đơn) và kiểm tra dữ liệu:
@@ -48,10 +48,11 @@ Nhân viên mở mục Danh mục hoặc Bộ sưu tập (nằm ngay dưới m�
   7. Hai tab có bộ lọc "Tất cả", "Có sản phẩm" và "Danh mục trống" hoặc "Bộ sưu tập trống", kết hợp với từ khóa và sắp xếp. Bộ sưu tập có thêm bộ lọc "Trang chủ" với "Mọi vị trí", "Đang hiển thị" và "Chưa hiển thị". Khi có từ khóa, bộ lọc hoặc sắp xếp khác mặc định, hiển thị nút "Bỏ lọc". Nút này khôi phục mặc định của khung trái. Bộ sưu tập lọc và sắp xếp trước khi lấy 7 bộ mỗi trang [GD-8]. Chân khung hiển thị khoảng kết quả đang xem, tổng số bộ sau lọc và phân trang.
 
 - **2b. Sắp xếp bộ sưu tập trên trang chủ:**
-  1. Nhân viên kéo để sắp xếp, chèn bộ chưa chọn vào vị trí thả khi có chỗ hoặc thả lên bộ đang hiển thị để hoán đổi khi đủ 5. Có thể dùng các nút Lên, Xuống, Gỡ, Thêm bằng bàn phím. Khi đủ 5, nút Thêm bị khóa và hiển thị gợi ý kéo thả để thay thế.
-  2. Hệ thống nhắc khi có thay đổi chưa lưu. Nhân viên bấm "Lưu thứ tự trang chủ" để gửi toàn bộ danh sách (0–5 bộ).
-  3. Trong một transaction, khóa các bộ liên quan bằng `FOR UPDATE`, kiểm tra mọi khóa tồn tại, xóa vị trí hiện có rồi gán lại các vị trí liền nhau từ 1. Danh sách rỗng xóa mọi vị trí. Khóa sai, trùng hoặc quá 5 bị từ chối, danh sách đã lưu được giữ nguyên.
-  4. Sau commit, làm mới cache storefront và chuyển về tab Bộ sưu tập với thông báo thành công. Lượt tải lại giữ tham số của hai khung, áp dụng các bộ lọc lên dữ liệu mới và cập nhật nhãn "Trang chủ #n". Khi lưu thất bại, chuyển về cùng trạng thái với thông báo lỗi. Khi xóa một bộ sưu tập đang hiển thị, vị trí của bộ đó được giải phóng và các bộ còn lại giữ nguyên số vị trí đã lưu (luồng 3c).
+  1. Nhân viên kéo để sắp xếp. Thả bộ chưa chọn vào vị trí nào thì chèn tại đó, các bộ từ vị trí đó lùi xuống một bậc. Có thể dùng các nút Lên, Xuống, Gỡ, Thêm bằng bàn phím. Không giới hạn số bộ ở giao diện hay máy chủ.
+  2. Hệ thống nhắc khi có thay đổi chưa lưu. Nhân viên bấm "Lưu thứ tự trang chủ" để gửi toàn bộ danh sách.
+  3. Trong một transaction, khóa các bộ liên quan bằng `FOR UPDATE`, kiểm tra mọi khóa tồn tại, xóa vị trí hiện có rồi gán lại các vị trí liền nhau từ 1. Danh sách rỗng xóa mọi vị trí. Khóa sai hoặc trùng bị từ chối, danh sách đã lưu được giữ nguyên.
+  4. Sau commit, làm mới cache storefront và chuyển về tab Bộ sưu tập với thông báo thành công. Lượt tải lại giữ tham số của hai khung, áp dụng các bộ lọc lên dữ liệu mới và cập nhật nhãn "Trang chủ #n". Khi lưu thất bại, chuyển về cùng trạng thái với thông báo lỗi. Khi xóa một bộ sưu tập đang hiển thị, số bộ đang chọn giảm một và các bộ còn lại giữ nguyên số vị trí đã lưu (luồng 3c).
+  5. Sau khi làm mới cache, [UC-09](UC-09-view-home-page.md) xếp dọc mọi bộ đã chọn theo vị trí tăng dần. Mỗi bộ có banner, nút "Xem bộ sưu tập" và tối đa 4 sản phẩm. Tên bộ là văn bản thay thế của ảnh. Bộ không có sản phẩm hợp lệ chỉ hiện banner. Không chọn bộ nào thì ẩn khối.
 
 - **2c. Xem sản phẩm của một mục:**
   1. Nhân viên bấm tên danh mục hoặc bộ sưu tập để mở sản phẩm ở khung phải. Nếu chưa chọn hoặc mục đã chọn không còn trong kết quả lọc, hệ thống chọn danh mục đầu tiên của danh sách [GD-6] hoặc bộ sưu tập đầu tiên của trang trái hiện tại [GD-8]. Nếu bộ đang chọn vẫn khớp bộ lọc sau khi thứ tự thay đổi, khung trái hiển thị trang có bộ đó. Khi Nhân viên bấm chuyển trang trái, hệ thống mở bộ đầu tiên của trang vừa chọn.
@@ -65,17 +66,18 @@ Nhân viên mở mục Danh mục hoặc Bộ sưu tập (nằm ngay dưới m�
   2. Trong giao dịch, kiểm tra mục và mọi sản phẩm còn tồn tại. Với danh mục, dùng chung khóa giao dịch với tạo biến thể. Kiểm tra loại size của danh mục hiện tại của mọi sản phẩm, kể cả sản phẩm chưa có biến thể. Sau đó kiểm tra mọi size biến thể theo loại của danh mục đích rồi đổi `product_category_key`. Nếu danh mục nguồn khác loại hoặc có size biến thể sai loại, từ chối toàn bộ với 409. Với bộ sưu tập, khóa mục bằng `FOR KEY SHARE` rồi ghi liên kết.
   3. Bỏ qua sản phẩm đã thuộc mục đích. Phiếu nhập CONFIRMED không chặn thao tác. Khi chuyển danh mục, giữ các bộ sưu tập hiện có.
   4. Sau commit, xóa `catalog:taxa` và `catalog:products` rồi tải lại hai khung cùng tham số lọc và thông báo số sản phẩm được xử lý.
+  5. Khi thêm hoặc gỡ sản phẩm (luồng 2e), sau khi làm mới cache, UC-09 tự chọn lại sản phẩm dưới banner từ `catalog:products`. Chỉ xét sản phẩm `ACTIVE` thuộc bộ và có biến thể giá > 0. Ưu tiên còn hàng, sau đó theo `product_created_at DESC, product_id ASC`. Nếu chưa đủ 4 thì hiện số thực có.
 
 - **2e. Gỡ sản phẩm khỏi bộ sưu tập:**
   1. Trong khung sản phẩm, Nhân viên tick từng dòng hoặc dùng checkbox đầu bảng để chọn cả trang đang xem. Thanh thao tác hiển thị số đã chọn, "Bỏ chọn" và "Gỡ khỏi bộ sưu tập". Nhân viên bấm gỡ rồi xác nhận. Đổi trang, đổi mục hoặc đổi bộ lọc sản phẩm xóa lựa chọn cũ.
   2. Trong một transaction, hệ thống xóa các liên kết tương ứng. Giữ sản phẩm, danh mục và các bộ sưu tập khác.
   3. Việc gỡ không phụ thuộc phiếu nhập và không phụ thuộc trạng thái sản phẩm.
-  4. Sau commit, xóa `catalog:taxa` và `catalog:products` (lỗi Redis xử lý theo E4), báo "Đã gỡ n sản phẩm khỏi …". Trang hai khung giữ các bộ lọc, cập nhật số lượng và thứ tự, rồi hiển thị trang sản phẩm cuối còn hợp lệ nếu trang đã xem vượt số trang mới. Nếu mục vừa gỡ không còn khớp bộ lọc, áp dụng luồng 2c.
+  4. Sau commit, xóa `catalog:taxa` và `catalog:products` (lỗi Redis xử lý theo E4), báo "Đã gỡ n sản phẩm khỏi …". Trang hai khung giữ các bộ lọc, cập nhật số lượng và thứ tự, rồi hiển thị trang sản phẩm cuối còn hợp lệ nếu trang đã xem vượt số trang mới. Nếu mục vừa gỡ không còn khớp bộ lọc, áp dụng luồng 2c. Sau khi làm mới cache, UC-09 chọn lại sản phẩm theo bước 5 của luồng 2d.
 
 - **3a. Sửa mục:**
-  1. Nhân viên mở menu ⋯ và chọn "Sửa danh mục" cho Danh mục hoặc "Sửa bộ sưu tập" cho Bộ sưu tập, rồi nhập tên mới.
+  1. Nhân viên mở menu ⋯ và chọn "Sửa danh mục" cho Danh mục hoặc "Sửa bộ sưu tập" cho Bộ sưu tập.
   2. Hệ thống chuẩn hóa và kiểm tra tên mới như bước 4 của Main Flow (không trống, tối đa 255 ký tự, không trùng với mục khác cùng loại).
-  3. Với Bộ sưu tập, biểu mẫu multipart cho phép đổi tên, thay ảnh JPEG, PNG hoặc WebP tối đa 5 MB và sửa mô tả tối đa 300 ký tự. Giữ ảnh cũ khi không chọn tệp mới. Ảnh mới được ghi trước khi lưu DB và được dọn nếu lưu thất bại. Ảnh cũ trong thư mục banner chỉ được dọn sau khi DB commit nếu không còn bộ sưu tập tham chiếu.
+  3. Với Bộ sưu tập, biểu mẫu multipart cho phép đổi tên, thay ảnh JPEG, PNG hoặc WebP tối đa 5 MB và sửa mô tả tối đa 300 ký tự. Ô ảnh nhắc ảnh phải có sẵn tên bộ, hệ thống không viết chữ đè và đổi tên phải thay ảnh. Nếu tên sau chuẩn hóa khác tên đã lưu mà thiếu ảnh mới, xử lý theo E2. Chỉ sửa mô tả thì giữ ảnh cũ. Chỉ thay ảnh cũng được phép [GD-128]. Ảnh mới được ghi trước khi lưu DB và được dọn nếu lưu thất bại. Ảnh cũ trong thư mục banner chỉ được dọn sau khi DB commit nếu không còn bộ sưu tập tham chiếu.
   4. Đổi tên Danh mục và Bộ sưu tập không kiểm tra sản phẩm đang liên kết hay phiếu nhập: mục đang có sản phẩm, kể cả sản phẩm đã nhập kho, vẫn đổi tên được. Liên kết sản phẩm được giữ nguyên.
   5. Hệ thống khóa dòng mục `FOR UPDATE` rồi cập nhật. Kiểm tra trùng tên không phân biệt hoa/thường trên chuỗi đã chuẩn hóa được đảm bảo nguyên tử khi ghi; nếu cập nhật thất bại (kể cả do thao tác đồng thời dẫn đến trùng tên): transaction rollback, dừng xử lý, chuyển sang E1 hoặc báo lỗi hệ thống.
   6. Sau khi cơ sở dữ liệu commit thành công, hệ thống xóa `catalog:taxa` và `catalog:products` bằng `DEL` (nếu Redis lỗi, xem E4), báo sửa thành công và cập nhật lại danh sách. URL chuyển hướng giữ khóa mục vừa sửa và điều kiện lọc hai khung. Nếu tên mới không còn thỏa bộ lọc, áp dụng luồng 2c.
@@ -89,7 +91,7 @@ Nhân viên mở mục Danh mục hoặc Bộ sưu tập (nằm ngay dưới m�
 - **3c. Xóa bộ sưu tập:**
   1. Nhân viên chọn "Xóa bộ sưu tập" trong menu ⋯ và xác nhận. Hộp xác nhận nêu tên bộ và giải thích rằng các sản phẩm vẫn tồn tại sau khi xóa.
   2. Hệ thống khóa bộ sưu tập bằng `FOR UPDATE` và xóa cứng bản ghi trong một transaction. Khóa ngoại `ON DELETE CASCADE` dọn các liên kết của bộ trong `catalog.product_collection`. Sản phẩm, biến thể, tồn kho, chứng từ và liên kết danh mục hoặc bộ khác được giữ nguyên.
-  3. Nếu yêu cầu thêm sản phẩm lấy khóa `FOR KEY SHARE` và commit trước, thao tác xóa dọn cả liên kết vừa tạo. Nếu thao tác xóa commit trước, yêu cầu thêm xử lý theo E5. Xóa bộ đang hiển thị trên trang chủ giải phóng vị trí của bộ và giảm số vị trí đã dùng. Các bộ còn lại giữ nguyên số vị trí đã lưu.
+  3. Nếu yêu cầu thêm sản phẩm lấy khóa `FOR KEY SHARE` và commit trước, thao tác xóa dọn cả liên kết vừa tạo. Nếu thao tác xóa commit trước, yêu cầu thêm xử lý theo E5. Xóa bộ đang hiển thị trên trang chủ làm số bộ đang chọn giảm một. Các bộ còn lại giữ nguyên số vị trí đã lưu.
   4. Sau commit, hệ thống xóa `catalog:taxa` và `catalog:products` (lỗi Redis xử lý theo E4) và dọn banner do ứng dụng quản lý nếu hết tham chiếu. Hệ thống báo xóa thành công, tải lại hai khung theo bộ lọc hiện tại và chọn mục còn phù hợp theo luồng 2c.
 - **1a. Người dùng không có quyền truy cập:** xem E3.
 
@@ -99,6 +101,8 @@ Nhân viên mở mục Danh mục hoặc Bộ sưu tập (nằm ngay dưới m�
   - Tên từ 256 ký tự trở lên: hệ thống báo lỗi "Tên vượt quá độ dài cho phép".
   - Tên trùng (so sánh không phân biệt hoa/thường trên chuỗi đã chuẩn hóa, được đảm bảo nguyên tử khi ghi kể cả khi có thao tác đồng thời): hệ thống không lưu và báo lỗi "Tên đã tồn tại".
   - Cơ sở dữ liệu không lưu thay đổi; hệ thống giữ nguyên dữ liệu đang nhập để Nhân viên chỉnh sửa.
+- **E2. Đổi tên bộ sưu tập mà không chọn ảnh mới [GD-128]:**
+  - Hệ thống báo "Tên bộ sưu tập nằm trong ảnh banner, vui lòng chọn ảnh mới" tại ô ảnh, không lưu thay đổi và không xóa cache. Quy tắc này không áp dụng cho Danh mục.
 - **E3. Sai vai trò hoặc chưa đăng nhập:**
   - Người dùng có vai trò Admin truy cập chức năng: hệ thống từ chối truy cập và báo "Chức năng chỉ dành cho Nhân viên" (HTTP 403).
   - Người dùng chưa đăng nhập hoặc có vai trò Khách hàng: hệ thống chuyển hướng về trang đăng nhập của portal quản trị (UC-02).
@@ -115,7 +119,7 @@ Nhân viên mở mục Danh mục hoặc Bộ sưu tập (nằm ngay dưới m�
 - Bộ sưu tập đã xóa biến mất khỏi trang chủ (UC-09). Sản phẩm hợp lệ vẫn xuất hiện ở các mục còn liên kết và trong kết quả tìm kiếm chung.
 - Khi cập nhật Redis thành công: hai key bị xóa. Lượt tải tiếp theo đọc lại dữ liệu cho menu, bộ lọc, banner và danh sách sản phẩm.
 - Khi Redis gặp sự cố: xử lý theo E4.
-- Dữ liệu mới/cập nhật hiển thị ngay trên storefront (UC-09, UC-10, UC-11) và trong bộ lọc danh mục của danh sách sản phẩm portal (UC-14) và tồn kho (UC-39).
+- Bộ lọc danh mục của danh sách sản phẩm portal (UC-14) và tồn kho (UC-39) cập nhật ngay sau commit. Storefront (UC-09, UC-10, UC-11) phản ánh thay đổi khi tải lại sau khi làm mới cache.
 
 ## Acceptance Criteria
 
@@ -199,7 +203,7 @@ When: người dùng truy cập đường dẫn quản lý danh mục hoặc b�
 Then: hệ thống chuyển hướng người dùng về trang đăng nhập của portal quản trị
 
 ### AC-20: Xóa cache storefront sau commit cập nhật phân loại
-Given: người dùng đang xem menu danh mục trên storefront từ cache Redis
+Given: người dùng đang xem bộ lọc danh mục trên storefront từ cache Redis
 When: Nhân viên thêm thành công danh mục "Phụ kiện bơi"
 Then: cơ sở dữ liệu lưu thành công và hệ thống gửi `DEL catalog:taxa catalog:products` sau commit
 And: người dùng tải lại trang storefront sẽ thấy ngay danh mục "Phụ kiện bơi"
@@ -233,16 +237,14 @@ And: dữ liệu "Kính bơi" đã được lưu vĩnh viễn trong cơ sở d�
 
 ### AC-28: (bỏ: không còn quản lý Size, 06/12/2026)
 
-### AC-29: Tạo, thay và giữ ảnh banner bộ sưu tập
-Given: Nhân viên mở tab Bộ sưu tập
-When: tạo bộ với ảnh JPEG, PNG hoặc WebP tối đa 5 MB và mô tả hợp lệ, thay ảnh rồi lưu lại mà không chọn tệp mới
-Then: danh sách hiển thị ảnh xem trước, ảnh cũ hết tham chiếu được dọn sau commit và lần lưu không chọn tệp giữ ảnh hiện có
-And: tệp sai chữ ký hoặc lớn hơn 5 MB bị từ chối, dữ liệu đã lưu được giữ nguyên
-And: khi xóa bộ sưu tập, banner do ứng dụng quản lý vẫn được giữ nếu còn bộ khác tham chiếu, và được dọn sau commit khi hết tham chiếu
+### AC-29: Thay ảnh banner mà không đổi tên [GD-128]
+Given: bộ "Hè 2026" có ảnh JPEG không được bộ khác tham chiếu
+When: Nhân viên giữ tên, thay bằng ảnh WebP đúng 5 MB có chữ "Hè 2026" và lưu
+Then: danh sách hiển thị ảnh mới và hệ thống dọn ảnh cũ sau commit
 
 ### AC-30: Đổi tên bộ sưu tập đang được sử dụng
-Given: một bộ sưu tập có sản phẩm đã có biến thể
-When: Nhân viên đổi sang tên hợp lệ chưa dùng
+Given: bộ "Hè 2026" có sản phẩm SP-0001 đã có biến thể
+When: Nhân viên đổi sang tên chưa dùng "Hè 2027" và chọn ảnh PNG 2 MB có chữ "Hè 2027" rồi lưu
 Then: tên được cập nhật và liên kết sản phẩm được giữ nguyên
 
 ### AC-31: Chặn thêm bộ sưu tập thiếu ảnh banner
@@ -256,14 +258,12 @@ When: Nhân viên lưu thứ tự mới hoặc lưu danh sách rỗng
 Then: chỉ các bộ được gửi có vị trí liền nhau từ 1 theo thứ tự gửi. Các bộ còn lại có vị trí NULL. Hệ thống xóa `catalog:taxa` và `catalog:products` sau commit
 
 ### AC-33: Từ chối danh sách trang chủ không hợp lệ
-Given: thứ tự trang chủ đã được lưu
-When: Nhân viên gửi hơn 5 bộ, khóa trùng hoặc khóa không tồn tại
+Given: thứ tự đã lưu là A, B và khóa C không tồn tại
+When: Nhân viên gửi danh sách B, B hoặc B, C
 Then: hiển thị thông báo lỗi, giữ nguyên thứ tự đã lưu và không xóa cache
 
-### AC-34: Hoán đổi bộ sưu tập khi đủ 5
-Given: đã chọn 5 bộ, còn một bộ khác
-When: Nhân viên thả bộ khác lên một bộ đang hiển thị rồi lưu
-Then: bộ mới thay đúng vị trí thả, bộ bị thay trở về danh sách khác, các vị trí còn lại không đổi
+### AC-34: Hoán đổi bộ sưu tập khi đủ 5 (bỏ ở giai đoạn 2, 25/12/2026)
+BR-008 bỏ giới hạn số bộ nên thao tác thả luôn chèn bộ mới vào vị trí thả.
 
 ### AC-35: Tìm danh mục theo tên
 Given: có các danh mục "Swim Nam", "Swim Nữ", "Wetsuit Nam"
@@ -449,12 +449,12 @@ Then: hệ thống chọn bộ mới, tính trang trái tương ứng với th�
 When: Nhân viên sửa, thêm sản phẩm, gỡ sản phẩm hoặc xóa bộ
 Then: trang hai khung tải dữ liệu mới với cùng điều kiện lọc. Hệ thống chọn bộ vừa thao tác nếu còn khớp hoặc bộ đầu tiên còn phù hợp [GD-8]. Sau thêm/gỡ, nếu trang sản phẩm cũ vượt số trang còn lại, hệ thống dùng trang cuối còn hợp lệ
 
-### AC-67: Giữ trạng thái hai khung khi lưu Trang chủ và giải phóng vị trí khi xóa bộ
-Given: khung trái đang lọc và khối "Hiển thị trên trang chủ" có nhiều bộ đã lưu
-When: Nhân viên lưu thứ tự Trang chủ
+### AC-67: Giữ trạng thái hai khung khi lưu Trang chủ và cập nhật số bộ khi xóa
+Given: khung trái lọc "Đang hiển thị", khung phải lọc "Đang bán", có 7 bộ A đến G đang hiển thị
+When: Nhân viên lưu thứ tự A, B, C, D, E, F, G
 Then: URL chuyển hướng giữ trạng thái hai khung và nhãn "Trang chủ #n" được cập nhật theo thứ tự vừa lưu
-When: Nhân viên xóa một bộ đang hiển thị trên trang chủ
-Then: vị trí của bộ đó được giải phóng, số vị trí đã dùng giảm một, các bộ còn lại giữ nguyên số vị trí đã lưu và banner của bộ đã xóa biến mất khỏi trang chủ storefront
+When: Nhân viên xóa bộ B
+Then: khối "Hiển thị trên trang chủ (6)" còn A ở vị trí 1 và C đến G ở vị trí 3 đến 7. Sau khi làm mới cache, trang chủ không còn banner và danh sách sản phẩm của B
 
 ### AC-68: Chặn đổi loại size không tương thích
 Given: danh mục APPAREL có sản phẩm biến thể size S
@@ -470,6 +470,62 @@ Then: trả 409, không chuyển sản phẩm nào và không xóa cache
 Given: danh mục SHOES đang được chọn và có sản phẩm thuộc danh mục SHOES khác, APPAREL và FREE
 When: Nhân viên mở ngăn "+ Chuyển sản phẩm"
 Then: ngăn chỉ hiển thị sản phẩm của các danh mục SHOES khác và bộ lọc danh mục chỉ có các danh mục SHOES khác
+### AC-71: Lưu bảy bộ sưu tập trên trang chủ
+Given: đã chọn A, B, C, D, E và còn hai bộ F, G
+When: Nhân viên dùng nút Thêm để chọn tiếp F và G rồi bấm "Lưu thứ tự trang chủ"
+Then: portal hiện "Hiển thị trên trang chủ (7)" và DB lưu A đến G lần lượt ở vị trí 1 đến 7
+And: sau khi làm mới cache, trang chủ hiện cả 7 bộ xếp dọc theo thứ tự A đến G
+
+### AC-72: Chèn bộ chưa chọn vào giữa danh sách
+Given: đã chọn A, B, C, D, E theo thứ tự đó
+When: Nhân viên thả F vào vị trí 3 rồi lưu
+Then: thứ tự đã lưu là A, B, F, C, D, E ở các vị trí 1 đến 6
+
+### AC-73: Chặn đổi tên bộ khi thiếu ảnh mới [GD-128]
+Given: bộ "Hè 2026" dùng ảnh hè.png và tên "Hè 2027" chưa được dùng
+When: Nhân viên đổi tên thành "Hè 2027" và lưu mà không chọn ảnh mới
+Then: ô ảnh báo "Tên bộ sưu tập nằm trong ảnh banner, vui lòng chọn ảnh mới"
+And: hệ thống giữ tên "Hè 2026" và ảnh hè.png, không gửi DEL
+
+### AC-74: Đổi tên và ảnh của bộ đang hiện trên trang chủ [GD-128]
+Given: bộ "Biển" đang hiện trên trang chủ và tên "Sóng" chưa được dùng
+When: Nhân viên đổi tên thành "Sóng", chọn ảnh JPEG 1 MB có chữ "Sóng" và lưu
+Then: sau khi làm mới cache, trang chủ dùng ảnh mới với văn bản thay thế "Sóng", không viết chữ đè lên ảnh
+
+### AC-75: Chỉ sửa mô tả banner [GD-125] [GD-128]
+Given: bộ "Biển" đang hiện trên trang chủ với ảnh biển.png
+When: Nhân viên chỉ đổi mô tả thành "Mùa hè xanh" và lưu
+Then: mở lại popup thấy mô tả mới và ảnh biển.png, trang chủ không hiện "Mùa hè xanh" sau khi làm mới cache
+
+### AC-76: Nhắc về tên bộ tại ô ảnh
+Given: Nhân viên ở tab Bộ sưu tập có bộ "Biển"
+When: mở popup "Thêm bộ sưu tập" hoặc "Sửa bộ sưu tập" của bộ "Biển"
+Then: ô "Ảnh banner" nhắc ảnh phải có sẵn tên bộ vì hệ thống không viết chữ đè lên ảnh
+
+### AC-77: Chọn lại bốn sản phẩm khi thêm vào bộ
+Given: bộ "Biển" đang hiện trên trang chủ có A, B, C còn hàng và D hết hàng. A đến D đều Đang bán, có giá 200.000đ và được tạo lần lượt từ mới đến cũ
+When: Nhân viên thêm E Đang bán, giá 200.000đ, còn 1 chiếc và tạo trước D vào bộ
+Then: sau khi làm mới cache, dưới banner "Biển" có đúng A, B, C, E theo thứ tự đó
+
+### AC-78: Gỡ sản phẩm cuối cùng của bộ
+Given: dưới banner "Biển" chỉ có SP-0001 là sản phẩm duy nhất của bộ
+When: Nhân viên gỡ SP-0001 khỏi bộ và xác nhận
+Then: sau khi làm mới cache, trang chủ chỉ hiện banner của bộ "Biển", không còn thẻ sản phẩm trong bộ
+
+### AC-79: Từ chối ảnh thay thế không hợp lệ
+Given: bộ "Biển" dùng ảnh biển.png
+When: Nhân viên thay bằng tệp PNG 6 MB hoặc tệp 1 MB có đuôi JPEG nhưng sai chữ ký ảnh
+Then: hệ thống từ chối lưu và giữ ảnh biển.png
+
+### AC-80: Giữ banner còn tham chiếu khi xóa bộ
+Given: chỉ hai bộ A và B cùng tham chiếu một ảnh banner do ứng dụng quản lý
+When: Nhân viên xóa A
+Then: sau commit, ảnh vẫn tồn tại để B sử dụng
+
+### AC-81: Dọn banner hết tham chiếu khi xóa bộ
+Given: chỉ bộ "Biển" tham chiếu ảnh biển.png do ứng dụng quản lý
+When: Nhân viên xóa bộ "Biển"
+Then: hệ thống chỉ dọn ảnh biển.png sau khi giao dịch xóa bộ đã commit thành công
 
 ## Dependencies
 - **Upstream UC:** UC-02 Đăng nhập, UC-14 Quản lý sản phẩm (cung cấp danh sách sản phẩm để chọn)
@@ -486,6 +542,8 @@ Then: ngăn chỉ hiển thị sản phẩm của các danh mục SHOES khác v�
 - Danh mục lưu ở `catalog.product.product_category_key` (NOT NULL, ON DELETE RESTRICT). Liên kết bộ sưu tập lưu trong `catalog.product_collection` (ON DELETE CASCADE).
 - Tạo, sửa và chuyển danh mục dùng khóa giao dịch chung với luồng tạo biến thể. Phiếu nhập không quyết định quyền thay đổi phân loại.
 - Áp dụng constraint cache danh sách (BR-GIAIDOAN1, Constraints chung): danh mục, bộ sưu tập công khai được cache ở Redis trong `catalog:taxa`, tên danh mục/bộ sưu tập đi kèm sản phẩm trong `catalog:products`. Mọi thao tác ghi thành công đều commit DB trước rồi mới gửi `DEL catalog:taxa catalog:products`.
+- `catalog:taxa` cung cấp banner và thứ tự bộ cho UC-09. Ảnh banner khổ ngang có sẵn tên bộ còn thiếu, chờ TT-04.
+- Trong `catalog.collection`, bỏ ràng buộc vị trí trang chủ từ 1 đến 5. Dùng kiểu số nguyên đủ lớn để không tạo giới hạn mới. Bộ chưa chọn có vị trí NULL. Các vị trí đã gán phải dương và không trùng nhau.
 - Trình tự xử lý lỗi hạ tầng: SQL commit thành công là nguồn sự thật duy nhất. Nếu Redis lỗi sau khi DB đã commit, không rollback DB mà dựa vào TTL 1 giờ của Redis.
 - Out of Scope (BR-GIAIDOAN1): Mega menu, danh mục phân cấp nhiều tầng (chỉ dùng danh mục 1 cấp).
 
@@ -506,7 +564,8 @@ Then: ngăn chỉ hiển thị sản phẩm của các danh mục SHOES khác v�
   - Quản lý danh mục, bộ sưu tập không phụ thuộc phiếu nhập: sản phẩm đã nhập kho vẫn thêm/gỡ được, đổi tên danh mục không còn bị chặn (bỏ E5 cũ và AC-25..28).
   - Dùng xóa cứng.
   - Hai tab có tìm kiếm theo tên.
-- Bộ sưu tập bắt buộc có ảnh banner. Mô tả banner tùy chọn. Nhân viên có thể chọn tối đa 5 bộ lên trang chủ theo thứ tự (06/12/2026).
+- Bộ sưu tập bắt buộc có ảnh banner, mô tả tùy chọn (06/12/2026).
+- Không giới hạn số bộ trên giao diện, máy chủ và database. Trang chủ xếp dọc các bộ đã chọn theo thứ tự đã lưu, tự chọn tối đa 4 sản phẩm mỗi bộ. Ảnh phải có sẵn tên bộ, không viết chữ đè. Đổi tên bộ phải thay ảnh (đã chốt 25/12/2026).
 - Danh mục một cấp, không có danh mục con (đã chốt 22/11/2026).
 - Chuẩn hóa tên: tự động trim khoảng trắng thừa đầu/cuối và gom khoảng trắng liên tiếp bên trong; so sánh trùng tên không phân biệt hoa/thường; độ dài tối đa 255 ký tự (đã chốt 22/11/2026, UC-17-Q2).
 - Thêm/sửa/xóa phân loại và liên kết sản phẩm thành công gửi `DEL catalog:taxa catalog:products` sau commit (dev đổi 03/12/2026, Lượt D).
@@ -522,6 +581,8 @@ Then: ngăn chỉ hiển thị sản phẩm của các danh mục SHOES khác v�
 - [GD-6] Khi chưa chọn danh mục hoặc danh mục đang chọn không còn trong kết quả lọc, chọn mục đầu tiên của danh sách hiện tại. Khi danh sách rỗng, khung phải hướng dẫn chọn danh mục.
 - [GD-7] Khung sản phẩm của Danh mục mặc định trạng thái "Tất cả" và 10 sản phẩm mỗi trang. Đổi danh mục hoặc bộ lọc sản phẩm đưa trang về 1.
 - [GD-8] Khung trái Bộ sưu tập có 7 bộ mỗi trang, khung phải có 10 sản phẩm mỗi trang. Nếu chưa chọn hoặc bộ đang chọn không còn trong kết quả lọc, mở bộ đầu tiên của trang trái hiện tại.
+- [GD-125] Giữ "Mô tả banner" trên portal, không hiển thị trên trang chủ.
+- [GD-128] Đổi tên bộ mà thiếu ảnh mới thì chặn lưu và báo lỗi theo E2. Chỉ sửa mô tả hoặc chỉ thay ảnh vẫn lưu được.
 
 ## History
 - v1 (2026-11-15): initial
@@ -551,3 +612,4 @@ Then: ngăn chỉ hiển thị sản phẩm của các danh mục SHOES khác v�
 - v25 (2026-12-07): bố cục Bộ sưu tập hai khung theo mẫu A, giữ khối Hiển thị trên trang chủ, chuyển hướng liên kết chi tiết cũ và xóa bộ sưu tập bằng CASCADE. Cập nhật các AC bị ảnh hưởng và bổ sung AC-62–67.
 - v26 (2026-12-10): Thêm loại size, chuyển sản phẩm giữa danh mục, bỏ gỡ khỏi danh mục và chặn xóa danh mục đang có sản phẩm. Thay thế quyết định 06/12/2026 về sản phẩm thuộc 0..N danh mục.
 - v27 (2026-12-11): Issue #72 — popup thêm danh mục bỏ chọn sản phẩm. Chuyển danh mục chỉ cho sản phẩm cùng loại size theo danh mục hiện tại.
+- v28 (2026-12-25): Theo BR-008, bỏ giới hạn số bộ trên trang chủ, chèn tại vị trí thả, đổi tên bộ phải thay ảnh và tự chọn sản phẩm dưới banner.

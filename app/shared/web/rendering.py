@@ -9,7 +9,7 @@ from fastapi.templating import Jinja2Templates
 from jinja2 import ChoiceLoader, Environment, FileSystemLoader, PrefixLoader
 
 from app.config.settings import Config
-from app.config.store import STORE_HOTLINE, STORE_SHIPPING_FEE, STORE_ZALO_URL
+from app.config.store import STORE_FACEBOOK_URL, STORE_INSTAGRAM_URL, STORE_HOTLINE, STORE_SHIPPING_FEE, STORE_ZALO_URL
 from app.shared import formatting
 
 _APP_DIR = Path(__file__).resolve().parents[2]
@@ -30,6 +30,7 @@ templates = Jinja2Templates(
 )
 
 
+templates.env.filters["review_score"] = formatting.review_score
 templates.env.filters["vnd"] = formatting.vnd_storefront
 templates.env.filters["vnd_admin"] = formatting.vnd_portal
 templates.env.filters["vntime"] = formatting.vn_datetime
@@ -37,6 +38,8 @@ templates.env.filters["vntime"] = formatting.vn_datetime
 templates.env.globals["vn_now"] = formatting.vn_now
 templates.env.filters["vn_weekday"] = formatting.vn_weekday
 templates.env.globals["store"] = {
+    "facebook_url": STORE_FACEBOOK_URL,
+    "instagram_url": STORE_INSTAGRAM_URL,
     "hotline": STORE_HOTLINE,
     "zalo_url": STORE_ZALO_URL,
     "shipping_fee": STORE_SHIPPING_FEE,

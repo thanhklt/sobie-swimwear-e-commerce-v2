@@ -182,3 +182,54 @@ def test_uc17_ac24_redis_delete_failure_preserves_taxonomy(pr25, redis, monkeypa
         assert "Redis DEL catalog:taxa, catalog:products failed" in caplog.text
     finally:
         pr25.sql("DELETE FROM catalog.category WHERE category_name = $1", name)
+
+
+def _weekly_ranking(monkeypatch, ranked):
+    monkeypatch.setattr(reporting, "get_top_sellers", AsyncMock(return_value=[
+        TopSeller(product_id=item.id, quantity=100 - index) for index, item in enumerate(ranked)
+    ]))
+
+
+def _weekly_page(client, expected, page, **filters):
+    params = {"best_sellers": "week", "page": page, **filters}
+    response = client.get(SEARCH, params=params, headers=HTML)
+    assert response.status_code == 200
+    assert response.context["total"] == len(expected)
+    offset = (page - 1) * 12
+    assert [card.product_id for card in response.context["items"]] == [
+        item.id for item in expected[offset:offset + 12]
+    ]
+    assert 'name="best_sellers" value="week"' in response.text
+    if len(expected) > 12:
+        assert 'best_sellers=week' in response.text
+
+
+# UC-11 AC-25: Không bù từ ngoài top 15 khi sản phẩm ngừng bán hoặc mất giá bán.
+def test_uc11_ac25_weekly_top_fifteen(pr25, monkeypatch):
+    ranked = [
+        pr25.product(variants=(("M", 100_000 if rank in (3, 16) else 300_000, 1),))
+        for rank in range(1, 17)
+    ]
+    _weekly_ranking(monkeypatch, ranked)
+    client = pr25.client()
+    for page in (1, 2):
+        _weekly_page(client, ranked[:15], page)
+
+    pr25.sql("UPDATE catalog.product SET product_status = 'INACTIVE' WHERE product_key = $1", ranked[1].key)
+    pr25.sql("UPDATE catalog.variant SET variant_sell_price = NULL WHERE variant_key = $1", ranked[3].sizes["M"])
+    eligible = [ranked[0], ranked[2], *ranked[4:15]]
+    for page in (1, 2):
+        _weekly_page(client, eligible, page)
+    _weekly_page(client, [ranked[2]], 1, max_price=100_000, sort="name_asc")
+    _weekly_page(client, [], 1, q=ranked[15].name)
+
+
+# UC-11 AC-30: Hạng 1 hết hàng luôn đứng cuối trang 2, kể cả khi rẻ nhất.
+def test_uc11_ac30_weekly_stock_before_pagination(pr25, monkeypatch):
+    ranked = [pr25.product(variants=(("M", 100_000, 0),))]
+    ranked.extend(pr25.product(variants=(("M", price, 1),)) for price in range(340_000, 200_000, -10_000))
+    _weekly_ranking(monkeypatch, ranked)
+    client = pr25.client()
+    for page in (1, 2):
+        _weekly_page(client, [*ranked[1:], ranked[0]], page)
+        _weekly_page(client, ranked[::-1], page, sort="price_asc")

@@ -11,6 +11,7 @@ sequenceDiagram
     participant CR as identity.repository.challenges
     participant Redis as Redis
     B->>R: storefront_login_form() — GET /login
+    Note over R: catalog.facade.load_promo_bar(request, session_factory) — xem docs/sequence/catalog/_shared/load-promo-bar.md
     opt Đã có phiên storefront
         R-->>B: 303 → return_url hợp lệ hoặc /
     end

@@ -3,7 +3,7 @@
 ## Metadata
 - **ID:** UC-30
 - **Module:** promotion
-- **Liên quan tới BR:** BR-004
+- **Liên quan tới BR:** BR-004 (BR-GIAIDOAN1), BR-004, BR-008, BR-012 (BR-GIAIDOAN2)
 - **Status:** draft
 
 ## Actor
@@ -18,11 +18,13 @@ Nhân viên mở màn hình quản lý voucher để tạo hoặc ngừng một 
 
 ## Main Flow
 1. Nhân viên chọn Chiến dịch khuyến mãi chưa kết thúc và chọn "Tạo voucher".
-2. Nhân viên nhập mã voucher, phần trăm giảm, giá trị đơn tối thiểu và tổng lượt dùng (số lượng được áp dụng); thời gian hiệu lực kế thừa 100% từ chiến dịch. "Thứ tự trên trang chủ" nhận số nguyên dương hoặc để trống để ẩn.
+2. Nhân viên nhập mã voucher, phần trăm giảm, giá trị đơn tối thiểu và tổng lượt dùng (số lượng được áp dụng); thời gian hiệu lực kế thừa 100% từ chiến dịch. "Thứ tự trên trang chủ" nhận số nguyên dương hoặc để trống để ẩn mã trên trang chủ, thanh ưu đãi và trang ưu đãi (UC-43). Nhân viên có thể đặt thứ tự cho hơn 3 voucher.
 3. Hệ thống kiểm tra chiến dịch đang mở, dữ liệu hợp lệ và mã chưa tồn tại.
-4. Hệ thống hiển thị popup xác nhận tóm tắt voucher: chiến dịch, thời gian chiến dịch, mã, phần trăm giảm, giá trị đơn tối thiểu, tổng lượt dùng và thứ tự trên trang chủ nếu có. Điều kiện áp dụng được cố định sau khi tạo.
+4. Hệ thống hiển thị popup xác nhận tóm tắt voucher: chiến dịch, thời gian chiến dịch, mã, phần trăm giảm, giá trị đơn tối thiểu, tổng lượt dùng và thứ tự trên trang chủ nếu có. Điều kiện áp dụng được cố định sau khi tạo. Popup ghi số tiền giảm bằng giá trị đơn tối thiểu nhân với phần trăm giảm, làm tròn `ROUND_HALF_UP` về số nguyên VND như UC-31. Nếu đơn tối thiểu là 0đ, lấy ví dụ đơn 500.000đ.
 5. Nhân viên bấm "Xác nhận".
 6. Hệ thống lưu voucher loại CODE gắn vào chiến dịch đã chọn với số lượt đã dùng = 0. Sau khi commit, gửi `DEL catalog:home_vouchers`.
+   - Voucher có thứ tự, đang bật, còn lượt, thuộc chiến dịch đang bật và còn ngân sách `[GD-121]` được hiện ở UC-43 nếu chiến dịch đang hoặc sắp diễn ra. UC-43 hiện hết theo từng chiến dịch.
+   - Với chiến dịch đang hiệu lực, `catalog:home_vouchers` lưu toàn bộ voucher đủ điều kiện, xếp tăng dần theo thứ tự trang chủ rồi `promotion_id`. Khối thẻ trang chủ và thanh ưu đãi (UC-09) cùng lấy tối đa 3 mã đầu.
 7. Khách nhập mã voucher khi đặt hàng; voucher được xét trong UC-31 khi chiến dịch đang hiệu lực và còn đủ hạn mức ngân sách VND, tạm tính ≥ giá trị đơn tối thiểu và voucher còn lượt.
 
 ## Alternative Flows
@@ -30,8 +32,9 @@ Nhân viên mở màn hình quản lý voucher để tạo hoặc ngừng một 
 - **1a. Ngừng voucher (kết thúc trước hạn):** Nhân viên chọn một voucher chưa kết thúc và bấm "Ngừng" → voucher chuyển trạng thái tắt, hết hiệu lực ngay, khách nhập mã sẽ bị báo không hợp lệ (UC-31, E1); ngày kết thúc đã chọn khi tạo giữ nguyên; voucher không bật lại được; đơn đã tạo không thay đổi. Sau khi commit, gửi `DEL catalog:home_vouchers`.
 - **1b. Xem danh sách voucher:** Nhân viên xem danh sách voucher kèm tổng lượt dùng, số lượt đã dùng và trạng thái: "Sắp diễn ra" (chưa tới ngày bắt đầu), "Đang hiệu lực", "Đã kết thúc" (đã tới ngày kết thúc hoặc đã bị ngừng). Cột "Trang chủ" hiển thị số thứ tự hoặc dấu "—".
 - **1c. Lọc theo khoảng thời gian:** Nhân viên chọn "từ ngày" và "đến ngày" → hệ thống chỉ hiển thị các voucher có thời gian hiệu lực giao với khoảng đã chọn (kể cả giao một phần).
-- **1d. Đặt hoặc gỡ thứ tự trang chủ:** Nhân viên nhập số nguyên dương rồi lưu, hoặc để trống rồi lưu để gỡ. Thao tác chỉ dành cho voucher CODE và chỉ cập nhật thứ tự hiển thị. Sau khi commit, gửi `DEL catalog:home_vouchers`.
+- **1d. Đặt hoặc gỡ thứ tự trang chủ:** Nhân viên nhập số nguyên dương rồi lưu, hoặc để trống rồi lưu để gỡ. Thao tác chỉ dành cho voucher CODE và chỉ cập nhật thứ tự và việc công khai mã ở cả ba nơi như bước 6. Sau khi commit, gửi `DEL catalog:home_vouchers`.
 - **7a. Hết hạn:** hết ngày kết thúc đã chọn (múi giờ `Asia/Ho_Chi_Minh`) → voucher tự hết hiệu lực tại mốc 00:00:00 của ngày kế tiếp, chuyển "Đã kết thúc", không cần Nhân viên thao tác.
+- **7b. Thay đổi lượt hoặc ngân sách [GD-121]:** Khi đặt đơn làm hết lượt voucher hoặc hết ngân sách chiến dịch, hoặc khi hủy đơn hoàn lại lượt hoặc ngân sách, gửi `DEL catalog:home_vouchers` sau commit. Không gửi khi rollback.
 
 ## Exceptions
 - **E1 [GD]. Trùng mã không phân biệt hoa thường:** mã voucher đã tồn tại (không phân biệt hoa thường) → hệ thống báo lỗi, không lưu.
@@ -49,9 +52,10 @@ When: Nhân viên tạo voucher "SUMMER10" giảm 10%, giá trị đơn tối th
 Then: voucher được lưu với số lượt đã dùng = 0
 
 ### AC-2: Popup xác nhận trước khi lưu
-Given: Nhân viên đã nhập đủ dữ liệu hợp lệ cho voucher "SUMMER10"
+Given: Nhân viên nhập voucher "SUMMER10" cho CD-0001 từ 01/01 đến hết 10/01/2027, giảm 10% cho đơn từ 500.000đ, 100 lượt, thứ tự trang chủ 2
 When: Nhân viên bấm "Lưu"
-Then: hệ thống hiển thị popup tóm tắt mã, phần trăm giảm, giá trị đơn tối thiểu, tổng lượt dùng, thời gian hiệu lực và lưu ý voucher không thể sửa
+Then: popup ghi CD-0001, thời gian 01/01–10/01/2027, mã "SUMMER10", thứ tự trang chủ 2, đơn tối thiểu 500.000đ, giảm 10%, 100 lượt và "Đơn 500.000đ được giảm 50.000đ"
+And: popup lưu ý điều kiện áp dụng được cố định sau khi tạo
 And: voucher chưa được lưu cho tới khi Nhân viên bấm "Xác nhận"
 
 ### AC-3: Hủy tại popup xác nhận
@@ -75,7 +79,7 @@ And: không hiển thị popup xác nhận và không lưu
 Given: voucher "SUMMER10" đã được tạo
 When: Nhân viên mở danh sách hoặc chi tiết voucher "SUMMER10"
 Then: không có thao tác sửa mã, phần trăm giảm, giá trị đơn tối thiểu, tổng lượt dùng hay thời gian
-And: "Ngừng" có sẵn nếu voucher chưa kết thúc và "Thứ tự trang chủ" chỉ đổi thứ tự hiển thị
+And: "Ngừng" có sẵn nếu voucher chưa kết thúc và "Thứ tự trang chủ" chỉ điều khiển việc hiển thị mã trên trang chủ, thanh ưu đãi và trang ưu đãi
 
 ### AC-7: Ngừng voucher
 Given: voucher "SUMMER10" đang hiệu lực, đơn D đã được tạo với "SUMMER10"
@@ -116,16 +120,63 @@ When: Nhân viên đặt thứ tự dương rồi lưu ô trống trên voucher,
 Then: cột "Trang chủ" của voucher cập nhật thành số đã chọn rồi thành "—", với các điều kiện áp dụng được giữ nguyên
 And: yêu cầu đặt thứ tự cho khuyến mãi loại khác bị từ chối
 
+### AC-13: Tính tiền giảm theo đơn tối thiểu
+Given: Nhân viên nhập voucher "SUMMER10" giảm 15%, đơn tối thiểu 400.000đ, các trường khác hợp lệ
+When: Nhân viên bấm "Lưu"
+Then: popup ghi "Đơn 400.000đ được giảm 60.000đ"
+
+### AC-14: Đơn tối thiểu bằng 0đ
+Given: Nhân viên nhập voucher "SUMMER10" giảm 10%, đơn tối thiểu 0đ, các trường khác hợp lệ
+When: Nhân viên bấm "Lưu"
+Then: popup giữ đơn tối thiểu 0đ và ghi ví dụ "Đơn 500.000đ được giảm 50.000đ"
+
+### AC-15: Làm tròn nửa đồng
+Given: Nhân viên nhập voucher "SUMMER10" giảm 12,5%, đơn tối thiểu 300.004đ, các trường khác hợp lệ
+When: Nhân viên bấm "Lưu"
+Then: popup ghi "Đơn 300.004đ được giảm 37.501đ" vì 37.500,5đ được làm tròn lên
+
+### AC-16: Đặt thứ tự cho hơn 3 voucher
+Given: KM-0001 đến KM-0004 đều là voucher cùng chiến dịch đang hiệu lực, còn lượt và ngân sách, có thứ tự lần lượt 2, 1, 2 và trống
+When: Nhân viên đặt thứ tự 3 cho KM-0004 rồi khách tải lại các trang
+Then: cache và trang ưu đãi có đủ 4 mã, trang chủ và thanh chỉ hiện KM-0002, KM-0001, KM-0003 theo thứ tự này
+
+### AC-17: Gỡ mã công khai
+Given: mã RIENG10 đang hiện ở cả ba nơi
+When: Nhân viên lưu thứ tự trống và giao dịch commit
+Then: sau khi xóa `catalog:home_vouchers`, HTML mới của trang chủ, thanh và trang ưu đãi đều không chứa RIENG10
+
+### AC-18: Hết lượt `[GD-121]`
+Given: HE10 đứng đầu, còn 1 lượt và chiến dịch còn 1.000.000đ
+When: đơn dùng lượt cuối giảm 50.000đ được commit
+Then: hệ thống xóa `catalog:home_vouchers` sau commit và lần tải tiếp theo không hiện HE10 ở cả ba nơi
+
+### AC-19: Hết ngân sách `[GD-121]`
+Given: HE10 còn 2 lượt, có thứ tự 1, chiến dịch còn 50.000đ
+When: đơn dùng ORDER cùng chiến dịch giảm đúng 50.000đ được commit
+Then: hệ thống xóa `catalog:home_vouchers` sau commit và cả ba nơi ẩn HE10 dù mã còn 2 lượt
+
+### AC-20: Hoàn khi hủy đơn `[GD-121]`
+Given: HE10 là mã duy nhất, thứ tự 1, đang trong kỳ áp dụng nhưng đơn D đã dùng lượt cuối và hết ngân sách
+When: hủy D hoàn 1 lượt và 50.000đ
+Then: sau commit hệ thống xóa `catalog:home_vouchers`, lần tải sau cả ba nơi hiện lại HE10
+
+### AC-21: Rollback `[GD-121]`
+Given: HE10 còn 1 lượt và có trong cache
+When: giao dịch dùng lượt cuối bị rollback
+Then: không gửi `DEL catalog:home_vouchers` cho giao dịch này
+
 ## Dependencies
 - **Upstream UC:** UC-02
-- **Downstream UC:** UC-31, UC-37
-- **External Systems:** không có
+- **Downstream UC:** [UC-09](../catalog/UC-09-view-home-page.md), UC-31, UC-37, [UC-43](UC-43-view-offers-page.md)
+- **External Systems:** Redis (`catalog:home_vouchers`)
 
 ## Notes
 - Lượt dùng được trừ và hoàn theo quy tắc ở UC-31.
-- Voucher trang chủ đọc `catalog:home_vouchers`. Key hết hạn theo mốc bắt đầu/kết thúc gần nhất của voucher có thứ tự, tối thiểu 1 giây và tối đa 1 giờ. Khi đặt hàng dùng hết lượt voucher, xóa key sau commit. Lỗi Redis ghi log và giữ kết quả đã commit.
+- Voucher trang chủ đọc `catalog:home_vouchers`. Key hết hạn theo mốc bắt đầu/kết thúc gần nhất của voucher có thứ tự, tối thiểu 1 giây và tối đa 1 giờ. Xóa key sau commit theo bước 6, 1a, 1d, 7b và khi ngừng chiến dịch (UC-28). Lỗi Redis ghi log và giữ kết quả đã commit.
 
 **Quyết định đã chốt**
+- Thứ tự trang chủ quyết định mã công khai. Trang chủ và thanh ưu đãi cùng lấy tối đa 3 mã đầu đủ điều kiện. Trang ưu đãi hiện mọi mã đủ điều kiện, kể cả mã sắp diễn ra (đã chốt 25/12/2026).
+- Popup ghi số tiền giảm bằng giá trị đơn tối thiểu nhân với phần trăm giảm, làm tròn `ROUND_HALF_UP` về số nguyên VND như UC-31. Nếu đơn tối thiểu là 0đ, lấy ví dụ đơn 500.000đ. Không làm công cụ tính thử riêng cho Nhân viên (đã chốt 25/12/2026).
 - Giảm theo phần trăm; không có mức giảm tối đa; tiền làm tròn `ROUND_HALF_UP` về số nguyên VND (đã chốt 15/11/2026, theo ERD).
 - Voucher (loại CODE) có: mã duy nhất, phần trăm giảm, giá trị đơn tối thiểu, tổng lượt dùng (số lượng được áp dụng), số lượt đã dùng, ngày bắt đầu, ngày kết thúc, trạng thái (theo ERD).
 - Voucher chỉ giới hạn tổng lượt dùng; không giới hạn số lần mỗi khách (đã chốt 15/11/2026).
@@ -140,6 +191,7 @@ And: yêu cầu đặt thứ tự cho khuyến mãi loại khác bị từ chố
 - Mã voucher lưu đúng như Nhân viên nhập (giữ nguyên hoa/thường); chỉ kiểm tra trùng và tra cứu là không phân biệt hoa thường (đã chốt 05/12/2026)
 
 **Giả định [GD]**
+- `[GD-121]` Chỉ hiện voucher khi chiến dịch còn ngân sách. Xóa `catalog:home_vouchers` sau commit khi hết lượt, hết ngân sách hoặc hủy đơn hoàn lại.
 - Mã voucher không phân biệt hoa thường (được ràng buộc bởi unique index trên `lower(code_promotion_code)`).
 
 ## History
@@ -155,3 +207,4 @@ And: yêu cầu đặt thứ tự cho khuyến mãi loại khác bị từ chố
 - v10 (2026-12-03): DEL catalog:home_vouchers sau commit, quy định TTL theo mốc hiệu lực và voucher hết lượt.
 - v11 (2026-12-05): chốt lưu mã đúng hoa/thường như Nhân viên nhập, kiểm tra trùng và tra cứu không phân biệt hoa thường.
 - v12 (2026-12-19): gắn voucher CODE vào Chiến dịch (`CD-<4 số>`), kế thừa 100% thời gian và kiểm soát thêm hạn mức ngân sách VND của chiến dịch.
+- v13 (2026-12-25): thêm tiền giảm trên popup, phạm vi công khai mã, giới hạn 3 mã ở UC-09 và xóa cache theo lượt và ngân sách.

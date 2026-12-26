@@ -57,8 +57,8 @@ async def _product_availability(db: AsyncSession, rows):
 # UC-18 Quản lý giỏ hàng — Main 1a (specs/use-cases/shopping/UC-18-manage-cart.md)
 async def _storefront_products(db: AsyncSession) -> list[cache.Product]:
     products = await cache.read(cache.PRODUCTS, cache.PRODUCT_LIST)
-    # Bỏ qua bản cache cũ chưa phân biệt ưu đãi theo size.
-    if products is not None and all("sale_by_size" in item.model_fields_set for item in products):
+    # Bỏ qua bản cache cũ thiếu ưu đãi theo size hoặc điểm đánh giá.
+    if products is not None and all({"sale_by_size", "product_total_score_review"} <= item.model_fields_set for item in products):
         return products
 
     rows = await storefront_repository.read_products_for_storefront(db)
@@ -70,6 +70,7 @@ async def _storefront_products(db: AsyncSession) -> list[cache.Product]:
     for row in rows:
         percent, in_stock, sale_by_size = availability[row.product_key]
         products.append(cache.Product(
+            product_total_score_review=row.product_total_score_review,
             product_key=row.product_key, product_id=row.product_id, product_name=row.product_name,
             product_description=row.product_description, product_created_at=row.product_created_at,
             image=row.image, min_price=int(row.min_price), max_price=int(row.max_price),
@@ -155,7 +156,7 @@ def _check_size_type(size_type: schemas.SizeType, names: set[str], *, field: str
         raise CatalogError(message, 409, errors={field: message})
 
 
-def _home_card(product_id, name, image, price, max_price, percent, out_of_stock, quick_add, sale_by_size) -> schemas.HomeProductCard:
+def _home_card(product_id, name, image, price, max_price, percent, out_of_stock, quick_add, sale_by_size, score) -> schemas.HomeProductCard:
     return schemas.HomeProductCard(
         product_id=product_id,
         name=name,
@@ -167,6 +168,7 @@ def _home_card(product_id, name, image, price, max_price, percent, out_of_stock,
         discount_percent=percent,
         sale_by_size=sale_by_size,
         colors=(),
+        product_total_score_review=score,
         out_of_stock=out_of_stock,
         detail_url=f"/products/{product_id}",
         quick_add=() if out_of_stock else quick_add,
@@ -176,7 +178,7 @@ def _home_card(product_id, name, image, price, max_price, percent, out_of_stock,
 def _listing_card(row: cache.Product) -> schemas.HomeProductCard:
     return _home_card(
         row.product_id, row.product_name, row.image, row.min_price, row.max_price,
-        row.discount_percent, row.out_of_stock, _card_quick_add(row), row.sale_by_size,
+        row.discount_percent, row.out_of_stock, _card_quick_add(row), row.sale_by_size, row.product_total_score_review,
     )
 
 

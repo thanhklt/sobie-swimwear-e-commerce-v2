@@ -53,8 +53,8 @@ def test_uc11_ac24_multi_collection_filter(pr25, catalog_product):
     assert {item.product_id for item in intersection.context["items"]} == {first.id, second.id, both.id}
 
 
-# UC-10 AC-34: Menu Danh mục
-def test_uc10_ac34_menu_lists_all_categories(pr25):
+# UC-10 AC-34: Bỏ menu Danh mục, giữ danh mục trong bộ lọc
+def test_uc10_ac34_categories_in_filter_only(pr25):
     from urllib.parse import parse_qs, urlsplit
 
     empty = f"Danh mục trống {uuid4().hex}"
@@ -66,9 +66,10 @@ def test_uc10_ac34_menu_lists_all_categories(pr25):
         client = pr25.client()
         home = client.get("/", headers={"Accept": "text/html"})
         assert home.status_code == 200
-        assert 'aria-controls="category-menu">Danh mục</button>' in home.text
-        assert f'class="store-mega-menu__all" href="{SEARCH}">Tất cả' in home.text
-        assert 'aria-label="Xem chân vịt"' in home.text and 'category=Ch%C3%A2n+v%E1%BB%8Bt' in home.text
+        assert 'aria-controls="category-menu"' not in home.text
+        listing = client.get(SEARCH, headers={"Accept": "text/html"})
+        assert listing.status_code == 200
+        assert f'type="checkbox" name="category" value="{empty}"' in listing.text
         response = client.get("/api/v1/storefront/catalog/navigation")
         assert response.status_code == 200
         items = response.json()["danh-muc"]

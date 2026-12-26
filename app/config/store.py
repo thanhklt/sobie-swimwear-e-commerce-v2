@@ -9,3 +9,5 @@ try:
     STORE_SHIPPING_FEE = int(getattr(Config, "SHIPPING_FEE", None) or 12_000)
 except ValueError:
     STORE_SHIPPING_FEE = 12_000
+STORE_FACEBOOK_URL = ""
+STORE_INSTAGRAM_URL = ""

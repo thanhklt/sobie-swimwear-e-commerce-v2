@@ -3,7 +3,7 @@
 ## Metadata
 - **ID:** UC-20
 - **Module:** ordering
-- **Liên quan tới BR:** BR-003
+- **Liên quan tới BR:** BR-003, BR-006 (BR-GIAIDOAN2)
 - **Status:** draft
 - **Phạm vi:** Giai đoạn 2
 
@@ -19,34 +19,33 @@ Khách chọn phương thức "Chuyển khoản qua mã QR" trên trang thanh to
 - Khách đã đăng nhập.
 - Giỏ có ít nhất một dòng để mở checkout. Chỉ được xác nhận đặt hàng khi mọi dòng còn bán và đủ tồn cho số lượng đã chọn.
 
-## Hành vi ở giai đoạn 1
-
-Checkout chỉ cho đặt đơn COD theo [UC-19](UC-19-place-order-cod.md). Lựa chọn chuyển khoản QR hiển thị mờ, bị vô hiệu hóa và có nhãn "Sắp ra mắt".
-
 ## Main Flow
 1. Khách thực hiện bước 1–4 và luồng 2a của UC-19 để nhập tay hoặc bấm "Sử dụng thông tin hồ sơ". Khi hồ sơ chưa đầy đủ, khách có thể lưu thông tin còn thiếu ngay tại checkout để tự điền. Khách chọn phương thức "Chuyển khoản qua mã QR".
 2. Khách bấm "Xác nhận đặt hàng".
-3. Trong cùng một transaction, hệ thống gọi Service công khai của `catalog` để khóa sản phẩm cha `FOR UPDATE` dùng chung với UC-14/15 như bước 6 UC-19 (khóa theo `product_key` tăng dần, giữ từ trước kiểm tra đến commit/rollback), rồi kiểm tra trực tiếp từ DB rằng sản phẩm cha có `product_status = ACTIVE` và size có giá hợp lệ; không dùng cache storefront. Nếu dòng không còn mua được thì áp dụng E6. Sau đó, hệ thống kiểm tra lại tồn kho (`catalog.variant.variant_quantity`) qua Service công khai catalog, giá hiện tại, điều kiện và lượt còn lại của khuyến mãi được chọn; trừ tồn kho, tăng lượt đã dùng của khuyến mãi được chọn (voucher hoặc khuyến mãi theo hóa đơn) `[GD]`, sinh mã đơn 8 ký tự Crockford Base32 không trùng, tạo đơn trạng thái "Chưa xử lý", thanh toán "Chưa thanh toán", hạn thanh toán = thời điểm đặt + 24 giờ, lưu lịch sử trạng thái đơn và xóa các dòng đã đặt khỏi giỏ `[GD]`.
-4. Sau khi transaction thành công, hệ thống hiển thị mã VietQR gồm: tài khoản nhận chuyển khoản (hard-code), số tiền = tổng thanh toán, nội dung chuyển khoản = `SOBIE` + mã đơn; kèm số tài khoản, nội dung chuyển khoản dạng chữ để khách chuyển tay, và hạn thanh toán.
+3. Trong cùng một transaction, hệ thống gọi Service công khai của `catalog` để khóa sản phẩm cha `FOR UPDATE` dùng chung với UC-14/15 như bước 6 UC-19 (khóa theo `product_key` tăng dần, giữ từ trước kiểm tra đến commit/rollback), rồi kiểm tra trực tiếp từ DB rằng sản phẩm cha có `product_status = ACTIVE` và size có giá hợp lệ; không dùng cache storefront. Nếu dòng không còn mua được thì áp dụng E6. Sau đó, hệ thống kiểm tra lại tồn kho (`catalog.variant.variant_quantity`) qua Service công khai catalog, giá hiện tại, điều kiện và lượt còn lại của khuyến mãi được chọn; trừ tồn kho, tăng lượt đã dùng của khuyến mãi được chọn (voucher hoặc khuyến mãi theo hóa đơn), trừ đúng số tiền giảm thực tế (giảm sản phẩm và giảm cấp đơn) vào hạn mức ngân sách của từng chiến dịch liên quan qua facade `promotion` theo UC-31 bước 7, sinh mã đơn 8 ký tự Crockford Base32 không trùng, tạo đơn trạng thái "Chưa xử lý", thanh toán "Chưa thanh toán", hạn thanh toán = thời điểm đặt + 24 giờ, lưu lịch sử trạng thái đơn và xóa các dòng đã đặt khỏi giỏ.
+4. Sau khi transaction thành công, hệ thống hiển thị ảnh mã VietQR từ `img.vietqr.io` gồm: tài khoản nhận chuyển khoản (hard-code), số tiền = tổng thanh toán, nội dung chuyển khoản = `SOBIE` + mã đơn; kèm số tài khoản, số tiền và nội dung chuyển khoản dạng chữ để khách chuyển tay, và hạn thanh toán.
 5. Khách chuyển khoản; SePay báo giao dịch qua webhook và hệ thống tự đối soát (UC-25), không cần ai bấm xác nhận.
+6. Trên cả trang sau khi đặt đơn và trang chi tiết đơn (UC-21), hệ thống theo dõi thanh toán như sau. Trang đang hiện mã QR hỏi trạng thái đơn mỗi 5 giây `[GD-81]`. Khi UC-25 ghi nhận tiền khớp, trang tự hiện "Đã thanh toán" mà khách không phải tải lại. Khi đơn đã thanh toán, đã hủy hoặc đủ 24 giờ kể từ lúc đặt, trang ẩn mã QR và ngừng tự cập nhật.
 
 ## Alternative Flows
 - **1a. Hồ sơ chưa đủ thông tin để tự điền:** áp dụng UC-19 luồng 2a và UC-04. Khách có thể lưu hồ sơ hợp lệ để tự điền hoặc đóng biểu mẫu hồ sơ để nhập tay.
 - **0a. Khách chưa đăng nhập:** như UC-19 (chuyển sang UC-02).
-- **4a. Khách xem lại mã QR sau:** khách mở chi tiết đơn (UC-21) để xem lại mã QR khi đơn ở "Chưa xử lý", "Chưa thanh toán" và chưa quá hạn; ẩn QR khi đơn đã hủy `[GD]`.
+- **4a. Khách xem lại mã QR sau:** chi tiết đơn (UC-21) chỉ hiện lại mã QR và hạn thanh toán khi đơn "Chưa xử lý", "Chưa thanh toán" và chưa đủ 24 giờ kể từ lúc đặt. Áp dụng bước 6.
 
 ## Exceptions
-- **E1. Hết hàng khi xác nhận:** như UC-19 E1 — không tạo đơn, rollback toàn bộ.
+- **E1. Hết hàng khi xác nhận:** như UC-19 E1 — không tạo đơn, rollback toàn bộ. Giỏ, tồn kho, lượt khuyến mãi và ngân sách từng chiến dịch giữ nguyên.
 - **E2. Voucher không hợp lệ:** như UC-19 E2.
 - **Giỏ có dòng không thể đặt tại checkout:** áp dụng cùng cách hiển thị và khóa nút đặt hàng như UC-19.
-- **E3. Quá 24 giờ chưa thanh toán:** Hệ thống tự hủy đơn (UC-24); mã QR không còn hiển thị `[GD]`.
+- **E3. Đủ 24 giờ chưa thanh toán:** tác vụ UC-24 chạy mỗi 1 phút và tự hủy đơn ở lần chạy kế tiếp. Từ lúc đủ 24 giờ đến khi UC-24 chạy (tối đa 1 phút), trang ẩn mã QR và báo đơn đã quá hạn thanh toán `[GD-84]`.
 - **E4. Giá, mức giảm hoặc nguồn mức giảm thay đổi trước khi xác nhận:** hệ thống tính lại và yêu cầu khách xác nhận kết quả mới trước khi tạo đơn QR (UC-31 E5).
-- **E5. Lỗi tạo đơn hoặc cập nhật giỏ:** rollback toàn bộ transaction; không tạo đơn, không trừ tồn kho, không tăng lượt khuyến mãi và các dòng giỏ vẫn giữ nguyên.
+- **E5. Lỗi tạo đơn hoặc cập nhật giỏ:** rollback toàn bộ transaction; không tạo đơn, không trừ tồn kho, không tăng lượt khuyến mãi, không trừ ngân sách chiến dịch và các dòng giỏ vẫn giữ nguyên.
 - **E6. Dòng không còn mua được khi xác nhận:** Áp dụng UC-19 E7. Không tạo đơn, giao dịch, lịch sử hay mã QR khi bị từ chối.
 - **E7. Thiếu thông tin nhận hàng:** như UC-19 E3. Hệ thống báo trường thiếu trước khi tạo đơn QR.
+- **E8. Không tải được ảnh từ `img.vietqr.io`:** giữ nguyên đơn và hiển thị số tài khoản, số tiền, nội dung chuyển khoản dạng chữ để khách chuyển tay `[GD-83]`.
 
 ## Postconditions
 - Đơn QR ở trạng thái "Chưa xử lý", "Chưa thanh toán", có hạn thanh toán; tồn kho đã bị trừ.
+- Ngay khi tạo đơn thành công, các dòng đã đặt không còn trong giỏ, lượt ưu đãi cấp đơn và ngân sách từng chiến dịch đã được trừ theo bước 3 dù khách chưa thanh toán.
 - Đơn QR lưu tên người nhận, số điện thoại và địa chỉ nhận hàng theo biểu mẫu lúc xác nhận. Hồ sơ tài khoản giữ nguyên khi đặt hàng.
 - Đơn lưu khuyến mãi theo sản phẩm của từng dòng (nếu có), khuyến mãi được áp cho đơn (tối đa 1), tiền giảm, phí vận chuyển và tổng thanh toán tại thời điểm đặt.
 - Mỗi dòng đơn lưu giá vốn bình quân gia quyền của biến thể (`catalog.variant.variant_cost_price`, đọc qua facade catalog) vào `order_detail_cost_price` tại lúc trừ tồn, trong cùng transaction đặt hàng (UC-34, UC-37).
@@ -66,7 +65,7 @@ And: lịch sử trạng thái đơn có 1 dòng "→ Chưa xử lý"
 Given: đơn QR mã 7K3M9Q2X, tạm tính 500.000đ, giảm 50.000đ, phí vận chuyển 12.000đ; tổng thanh toán 462.000đ
 When: hệ thống hiển thị mã QR
 Then: mã QR chứa tài khoản nhận chuyển khoản của cửa hàng, số tiền 462.000đ và nội dung "SOBIE7K3M9Q2X"
-And: trang hiển thị hạn thanh toán
+And: trang hiển thị hạn thanh toán và lấy ảnh từ `img.vietqr.io`
 
 ### AC-3: Mã đơn đúng định dạng và không trùng
 Given: hệ thống đã có đơn mã 7K3M9Q2X
@@ -87,7 +86,7 @@ Then: mã QR không hiển thị
 ### AC-6: Hết hàng lúc xác nhận
 Given: tồn kho không đủ cho một dòng trong giỏ
 When: khách xác nhận đặt hàng QR
-Then: không có đơn nào được tạo, tồn kho và lượt đã dùng của khuyến mãi không đổi
+Then: không có đơn nào được tạo, tồn kho và lượt đã dùng của khuyến mãi không đổi, ngân sách từng chiến dịch và giỏ cũng giữ nguyên
 
 ### AC-7: Đơn QR chỉ gắn 1 khuyến mãi, tiền giảm theo phần trăm
 Given: tạm tính 400.000đ, khách nhập voucher V giảm 10%, V có lợi hơn khuyến mãi theo hóa đơn
@@ -126,24 +125,57 @@ Given: khách có nhiều size của cùng một sản phẩm trong giỏ, các 
 When: Nhân viên ngừng bán sản phẩm trước khi khách gửi xác nhận QR
 Then: hệ thống từ chối vì sản phẩm cha `INACTIVE`, không tạo đơn và giữ nguyên mọi dòng giỏ, tồn kho, lượt ưu đãi
 
+### AC-14: Tự cập nhật khi tiền về
+Given: trang sau khi đặt đơn và chi tiết đơn cùng hiện mã QR
+When: UC-25 ghi nhận giao dịch khớp
+Then: cả hai trang tự hiện "Đã thanh toán" và ẩn mã QR ở lần hỏi kế tiếp, không cần tải lại (mỗi 5 giây `[GD-81]`)
+
+### AC-15: Ngừng hỏi trạng thái
+Given: trang sau khi đặt đơn hoặc chi tiết đơn đang hiện mã QR
+When: đơn chuyển sang "Đã thanh toán", "Đã hủy" hoặc đến hạn thanh toán
+Then: trong từng trường hợp, trang ẩn mã QR và không gửi thêm yêu cầu hỏi trạng thái sau khi nhận biết thay đổi
+
+### AC-16: Trừ ưu đãi và xóa dòng giỏ ngay khi tạo đơn
+Given: đơn giảm sản phẩm 20.000đ từ chiến dịch A và giảm 30.000đ bằng voucher của chiến dịch B còn 4 lượt, mỗi chiến dịch còn 100.000đ
+When: transaction đặt đơn QR thành công và khách chưa chuyển tiền
+Then: các dòng đã đặt đã bị xóa khỏi giỏ, voucher còn 3 lượt, A còn 80.000đ và B còn 70.000đ
+
+### AC-17: Hết hạn đúng 24 giờ
+Given: đơn QR "Chưa xử lý", "Chưa thanh toán" đã đặt được 23 giờ 59 phút
+When: khách xem chi tiết và giữ trang mở đến đúng 24 giờ, UC-24 chưa chạy
+Then: mã QR còn hiện ở 23 giờ 59 phút và ẩn đúng 24 giờ, trang báo quá hạn trong lúc chờ tự hủy `[GD-84]`
+
+### AC-18: Lỗi tải ảnh VietQR `[GD-83]`
+Given: đơn đã tạo thành công
+When: trang không tải được ảnh từ `img.vietqr.io`
+Then: đơn giữ nguyên và khách vẫn đọc được số tài khoản, số tiền và nội dung chuyển khoản để chuyển tay
+
+### AC-19: Rollback khi không cập nhật được giỏ
+Given: transaction đã trừ tồn kho, lượt voucher và ngân sách chiến dịch
+When: xóa dòng giỏ thất bại
+Then: không tạo đơn hay lịch sử, giỏ, tồn kho, lượt voucher và ngân sách từng chiến dịch đều giữ nguyên
+
 Các tiêu chí UC-19 AC-7 và AC-15–AC-19 về nhập và sử dụng thông tin nhận hàng cũng áp dụng cho đơn QR.
 
 ## Dependencies
 - **Upstream UC:** UC-02 Đăng nhập, UC-04 Cập nhật hồ sơ khách hàng, UC-14 Quản lý sản phẩm, UC-15 Quản lý biến thể theo size, UC-18 Quản lý giỏ hàng, UC-31 Tính mức giảm cho đơn hàng
 - **Downstream UC:** UC-21 Theo dõi đơn hàng, UC-22 Hủy đơn hàng, UC-23 Xác nhận đơn hàng, UC-24 Tự hủy đơn chuyển khoản quá hạn, UC-25 Tự đối soát chuyển khoản qua webhook SePay
 - **Internal Services:** `catalog` kiểm tra trạng thái sản phẩm cha và biến thể sau khi giữ khóa sản phẩm cha trong cùng transaction, đồng thời kiểm tra/trừ tồn kho và trả giá vốn biến thể (`catalog.variant.variant_quantity`, `variant_cost_price`) qua facade trong cùng transaction (bỏ `inventory.stock`, developer chốt 06/12/2026). Module ordering không truy cập trực tiếp Repository hoặc bảng của catalog/inventory.
-- **External Systems:** SePay (nhận giao dịch qua UC-25)
+- **External Systems:** SePay (nhận giao dịch qua UC-25), `img.vietqr.io` (ảnh VietQR)
 
 ## Notes
-- Quyết định 09/12/2026: đặt đơn QR, hiển thị VietQR và các ca nghiệm thu bên dưới thuộc giai đoạn 2. Nhãn "Sắp ra mắt" và việc chỉ cho đặt COD được nghiệm thu ở UC-19.
+- Ngân hàng, số tài khoản và tên chủ tài khoản nhận tiền thực tế còn chờ TT-06 của BR-GIAIDOAN2.
 - Khi tạo đơn, lưu doanh thu ròng từng dòng hàng sau khuyến mãi sản phẩm và phần giảm cấp đơn phân bổ theo tỷ trọng tiền hàng sau khuyến mãi sản phẩm. Phân bổ phần lẻ theo phần dư giảm dần để tổng các dòng khớp đúng tiền hàng sau giảm, không gồm phí vận chuyển.
 - Luôn kiểm tra lượt còn lại trong transaction tạo đơn. Chỉ thay đổi số lượt còn lại, trong khi khuyến mãi vẫn hợp lệ và giá, mức giảm, điều kiện áp dụng cho đơn không đổi, không yêu cầu khách xác nhận lại.
-- BR-GIAIDOAN1: đơn chuyển khoản quá 24 giờ kể từ lúc đặt mà chưa thanh toán thì hệ thống tự hủy.
+- BR-GIAIDOAN1: đơn chuyển khoản đủ 24 giờ kể từ lúc đặt mà chưa thanh toán thì hệ thống tự hủy.
 - Tài khoản nhận chuyển khoản lấy từ cấu hình cửa hàng hard-code; phí vận chuyển lấy từ biến môi trường, mặc định 12.000đ cho mọi đơn.
 - Kiểm tra/trừ tồn kho, áp khuyến mãi/voucher và tạo đơn trong cùng một transaction (AGENTS.md).
 - Kiểm tra trạng thái sản phẩm cha, giá và tồn kho phải đọc DB qua Service catalog sau khi giữ khóa cùng transaction tạo đơn như UC-19, không dựa vào cache hoặc kết quả kiểm tra trước đó ở giỏ hàng; khóa dùng chung với thao tác ngừng bán của UC-14.
 
 ### Quyết định đã chốt
+- Khi đặt đơn QR, trừ ngay lượt voucher hoặc khuyến mãi theo hóa đơn, trừ ngân sách từng chiến dịch theo UC-31 bước 7 và xóa các dòng đã đặt khỏi giỏ trong cùng transaction (đã chốt 25/12/2026).
+- Ảnh VietQR lấy từ `img.vietqr.io`. Tác vụ tự hủy chạy mỗi 1 phút (đã chốt 25/12/2026).
+- Chỉ hiện lại mã QR khi đơn "Chưa xử lý", "Chưa thanh toán" và chưa đủ 24 giờ từ lúc đặt. Trang tự hiện "Đã thanh toán" khi tiền về và khớp đơn. Khi đã thanh toán, đã hủy hoặc hết hạn, trang ẩn mã QR và ngừng tự cập nhật (đã chốt 25/12/2026).
 - Xác nhận đặt hàng đọc lại trạng thái sản phẩm cha, giá và tồn kho từ DB sau khi lấy khóa cha trong transaction.
 - Trạng thái đơn: Chưa xử lý → Đã xác nhận → Chờ lấy hàng → Đang giao → Giao thành công | Giao không thành công; Đã hủy (đã chốt 15/11/2026, cập nhật 20/11/2026).
 - Mã đơn: 8 ký tự ngẫu nhiên Crockford Base32, sinh bằng `secrets`, UNIQUE, trùng thì sinh lại; nội dung chuyển khoản = `SOBIE` + mã đơn (đã chốt 20/11/2026).
@@ -152,8 +184,9 @@ Các tiêu chí UC-19 AC-7 và AC-15–AC-19 về nhập và sử dụng thông 
 - Mỗi lần đơn đổi trạng thái (kể cả lúc tạo), hệ thống lưu lịch sử: trạng thái cũ, trạng thái mới, nguồn thay đổi, người đổi (nếu có), thời điểm (theo ERD).
 
 ### Giả định [GD]
-- Lượt đã dùng của khuyến mãi được chọn (voucher hoặc khuyến mãi theo hóa đơn) tăng khi tạo đơn; các dòng đã đặt được xóa khỏi giỏ.
-- Khách chỉ xem lại được mã QR trong chi tiết đơn khi đơn "Chưa xử lý", "Chưa thanh toán" và còn trong hạn thanh toán; ẩn QR khi đơn đã thanh toán, đã hủy hoặc quá hạn.
+- `[GD-81]` Trang đang hiện mã QR hỏi trạng thái đơn mỗi 5 giây.
+- `[GD-83]` Nếu ảnh QR không tải được, giữ nguyên đơn và hiện số tài khoản, số tiền, nội dung chuyển khoản dạng chữ.
+- `[GD-84]` Trong tối đa 1 phút chờ UC-24 tự hủy, trang ẩn mã QR và báo đơn đã quá hạn thanh toán.
 
 ## History
 - v1 (2026-11-15): initial
@@ -177,3 +210,4 @@ Các tiêu chí UC-19 AC-7 và AC-15–AC-19 về nhập và sử dụng thông 
 - (2026-12-05): theo quyết định dev chặn đặt QR khi giỏ có dòng không thể đặt.
 - v18 (2026-12-06): kiểm tra/trừ tồn kho và đọc giá vốn trên `catalog.variant` qua facade catalog trong cùng transaction thay cho service inventory (bỏ `inventory.stock`); cập nhật Main 3, Postconditions, Internal Services.
 - v19 (2026-12-09): đưa use case và các tiêu chí nghiệm thu vào giai đoạn 2.
+- v20 (2026-12-25): bổ sung ngân sách chiến dịch, nguồn ảnh VietQR, tự cập nhật trạng thái, xử lý hết hạn và AC-14–AC-19.

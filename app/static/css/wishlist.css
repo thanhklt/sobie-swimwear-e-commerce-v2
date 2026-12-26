@@ -1,5 +1,5 @@
 .wishlist-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .wishlist-card__product {
@@ -18,7 +18,22 @@
   content: "";
 }
 .wishlist-card__link:focus-visible::after { outline: 2px solid var(--store-navy); outline-offset: 3px; }
-.wishlist-card h2 { font-size: 1rem; }
+.wishlist-card h2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.7em;
+  font-size: inherit;
+  line-height: 1.35;
+  font-weight: 500;
+}
+
+.wishlist-card--unavailable .home-card__body { padding-bottom: 14px; }
 .wishlist-card .home-card__price del { margin-left: 0; }
 .wishlist-card--unavailable .wishlist-card__product { filter: grayscale(1); }
 .wishlist-card--unavailable img { opacity: .7; }
+
+@media (max-width: 720px) {
+  .wishlist-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

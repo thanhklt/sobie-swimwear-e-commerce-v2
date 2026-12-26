@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="{{ request.url_for('identity_css', path='/base.css').path }}">
   <link rel="stylesheet" href="{{ request.url_for('identity_css', path='/auth.css').path }}">
   <link rel="stylesheet" href="{{ request.url_for('identity_css', path='/portal-login.css').path }}">
+  <script defer src="{{ request.url_for('static_js', path='/storefront-ui.js').path }}"></script>
 {% endblock %}
 
 {% block content %}

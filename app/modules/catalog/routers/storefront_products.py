@@ -8,6 +8,7 @@ from fastapi.routing import APIRoute
 
 from app.database.dependencies import SessionFactoryDep
 from app.error.handlers import register_validation_page, render_not_found_page
+from app.modules.catalog import facade as catalog_facade
 from app.modules.catalog import schemas
 from app.modules.catalog.errors import CatalogError
 from app.modules.catalog.schemas import ProductDetailParams
@@ -59,7 +60,7 @@ router = APIRouter(prefix="/products", tags=["catalog:storefront"])
 
 @router.get(
     "/{product_id}", response_class=HTMLResponse,
-    dependencies=[Depends(shopping_facade.load_header_counts), Depends(identity_facade.load_account_summary)],
+    dependencies=[Depends(catalog_facade.load_promo_bar), Depends(shopping_facade.load_header_counts), Depends(identity_facade.load_account_summary)],
 )
 # UC-12 Xem chi tiết sản phẩm — Main 1–2; 2a, 2b, 2c; E1 (specs/use-cases/catalog/UC-12-view-product-detail.md)
 async def storefront_product_detail(
@@ -113,7 +114,7 @@ router.route_class = CatalogStorefrontRoute
 
 
 @router.get(
-    "", response_class=HTMLResponse, dependencies=[Depends(shopping_facade.load_header_counts), Depends(identity_facade.load_account_summary)],
+    "", response_class=HTMLResponse, dependencies=[Depends(catalog_facade.load_promo_bar), Depends(shopping_facade.load_header_counts), Depends(identity_facade.load_account_summary)],
 )
 # UC-11 Tìm kiếm sản phẩm — Tìm theo từ khóa, lọc theo tên hoặc hạng tuần, sắp xếp và phân trang (specs/use-cases/catalog/UC-11-search-products.md)
 # UC-10 Xem sản phẩm theo danh mục — Duyệt danh mục và bộ sưu tập qua query (specs/use-cases/catalog/UC-10-browse-category.md)

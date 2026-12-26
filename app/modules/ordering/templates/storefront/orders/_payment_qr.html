@@ -1,27 +1,31 @@
 {% from "components/order_icons.html" import order_icon %}
-{% if order.show_qr %}
+{% set paid_qr = order.payment_name == "QR" and order.order_payment_status == "PAID" %}
+{% if order.show_qr or paid_qr %}
 <section class="co-card order-qr">
-  <h2 class="co-card__title">
-    <span class="co-card__ico" aria-hidden="true">{{ order_icon('card') }}</span>
-    Thanh toán QR
-  </h2>
+  {% if paid_qr %}
+  <span class="co-placed__icon" aria-hidden="true">{{ order_icon('check') }}</span>
+  {% endif %}
+  <h2 class="store-heading">{{ "Đã thanh toán" if paid_qr else "Chờ thanh toán" }}</h2>
+  <p class="order-qr__code">Đơn hàng {{ order.order_code }}</p>
   <div class="order-qr__grid">
-    <div class="order-qr__info">
-      <p><strong>Số tiền:</strong> {{ order.total_label }}</p>
-      <p><strong>Nội dung CK:</strong> <code>{{ order.transfer_content }}</code></p>
-      {% if order.bank_account_no %}
-      <p><strong>Số tài khoản:</strong> {{ order.bank_account_no }}</p>
-      {% endif %}
-      {% if order.bank_account_name %}
-      <p><strong>Chủ tài khoản:</strong> {{ order.bank_account_name }}</p>
-      {% endif %}
-      <p class="muted">Hạn thanh toán: {{ order.payment_deadline }}</p>
-    </div>
-    {% if order.vietqr_image_url %}
-    <figure class="order-qr__figure">
-      <img src="{{ order.vietqr_image_url }}" alt="Mã VietQR thanh toán đơn {{ order.order_code }}" width="280" height="280" loading="lazy">
-    </figure>
+    {% if order.show_qr and order.vietqr_image_url %}
+    <img src="{{ order.vietqr_image_url }}" alt="Mã VietQR thanh toán đơn {{ order.order_code }}" width="280" height="280">
     {% endif %}
+    <dl>
+      <dt>Số tiền</dt><dd><strong>{{ order.total_label }}</strong></dd>
+      {% if order.show_qr %}
+      <dt>Nội dung</dt><dd><strong>{{ order.transfer_content }}</strong></dd>
+      {% if order.bank_name %}<dt>Ngân hàng</dt><dd>{{ order.bank_name }}</dd>{% endif %}
+      {% if order.bank_account_no %}<dt>Số tài khoản</dt><dd>{{ order.bank_account_no }}</dd>{% endif %}
+      {% if order.bank_account_name %}<dt>Chủ tài khoản</dt><dd>{{ order.bank_account_name }}</dd>{% endif %}
+      {% endif %}
+    </dl>
   </div>
+  {% if order.show_qr %}
+  <p class="order-qr__deadline">
+    {{ order_icon("clock") }}
+    <time aria-label="Hạn thanh toán: {{ order.payment_deadline }}">Thanh toán trước {{ order.payment_deadline.split() | reverse | join(" ") }}</time>
+  </p>
+  {% endif %}
 </section>
 {% endif %}

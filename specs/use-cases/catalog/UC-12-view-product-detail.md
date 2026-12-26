@@ -3,7 +3,7 @@
 ## Metadata
 - **ID:** UC-12
 - **Module:** catalog
-- **Liên quan tới BR:** BR-002
+- **Liên quan tới BR:** BR-002, BR-008, BR-011 (BR-GIAIDOAN2)
 - **Status:** ready
 
 ## Actor
@@ -26,11 +26,21 @@ Người dùng bấm vào một thẻ sản phẩm (từ trang chủ, danh mục
    - Khoảng giá ban đầu: từ giá size thấp nhất đến giá size cao nhất trong tập các biến thể có giá bán hợp lệ (`variant_sell_price > 0`), độc lập với tình trạng tồn kho (biến thể hết hàng vẫn tham gia tính giá; biến thể chưa có giá không tham gia tính giá). Nếu mọi size hợp lệ cùng mức giá, hiển thị một mức giá duy nhất. Nếu sản phẩm có chương trình khuyến mãi theo sản phẩm còn hiệu lực (UC-28), hệ thống hiển thị đồng thời khoảng giá gốc và khoảng giá sau giảm.
    - Bộ chọn số lượng (mặc định là 1) và nút "Thêm vào giỏ hàng".
    - Khối “Sobie đề xuất cho bạn” hiển thị tối đa bốn sản phẩm Đang bán có ít nhất một biến thể có giá bán hợp lệ. Hệ thống ưu tiên sản phẩm có chung ít nhất một bộ sưu tập với sản phẩm đang xem. Nếu chưa đủ bốn, hệ thống bổ sung sản phẩm cùng giới tính và có chung ít nhất một danh mục với sản phẩm đang xem, sau đó bổ sung sản phẩm cùng giới tính còn lại (không có chung danh mục nào, kể cả sản phẩm chưa thuộc danh mục nào) nếu vẫn còn thiếu. Sản phẩm đang xem chưa thuộc danh mục nào thì bỏ qua mức cùng danh mục [GD]. Mỗi mức sắp theo `product_id`. Hệ thống loại sản phẩm đang xem và chỉ hiển thị mỗi sản phẩm một lần. Khối được ẩn khi không có sản phẩm phù hợp. Nút “Xem thêm” chờ UC-11.
+     + Điểm sao trung bình theo quy tắc bên dưới [GD-101], không kèm số lượt. Nếu không có đánh giá hiển thị thì để trống. Mọi thẻ đều có nút yêu thích (UC-38). Thêm nhanh theo UC-18 1a, thẻ hết hàng không có khung thêm nhanh (UC-18 AC-20).
+   - Hệ thống đọc điểm từ DB và lấy số lượt cùng danh sách đang hiển thị qua `facade` của `review`. Hiện điểm trung bình, số lượt và các đánh giá mới nhất trước, 10 lượt mỗi trang [GD-107]. Mỗi dòng có tên đã che theo UC-46 [GD-105], số sao, nhận xét dạng văn bản thuần nếu có và ngày gửi theo `Asia/Ho_Chi_Minh`. HTML không chứa họ tên đầy đủ của người đánh giá.
+   - Nếu không có lượt hiển thị, ghi "Chưa có đánh giá nào", không hiện điểm 0 [GD-108]. Khách chỉ đọc tại đây, không có nút viết đánh giá [GD-79].
 3. Người dùng chọn size. Hệ thống vô hiệu hóa các size chưa có giá bán hợp lệ.
 4. Hệ thống xác định biến thể theo size đã chọn và hiển thị đơn giá của size đó (giá gốc và giá sau giảm nếu có khuyến mãi).
 5. Hệ thống đọc dữ liệu tồn kho của biến thể (`catalog.variant.variant_quantity`) trong module catalog và hiển thị tình trạng "Còn hàng" (khi tồn kho > 0). Bộ chọn số lượng giới hạn giá trị tối đa không vượt quá số lượng tồn kho khả dụng của biến thể.
 6. Người dùng chọn số lượng mong muốn (mặc định là 1) và bấm nút "Thêm vào giỏ hàng".
 7. Hệ thống gửi yêu cầu thêm biến thể và số lượng vào giỏ hàng sang module shopping (UC-18). Khi UC-18 phản hồi thành công, hệ thống hiển thị thông báo "Đã thêm vào giỏ hàng" và cập nhật số lượng trên biểu tượng giỏ hàng ở thanh điều hướng.
+
+### Điểm đánh giá dùng chung
+- Điểm trung bình là trung bình số sao của các đánh giá đang hiển thị của sản phẩm. Số lượt là số đánh giá đang hiển thị. Đánh giá ẩn không góp vào hai số này.
+- Module `review` tính lại và lưu điểm vào `product_total_score_review` khi đánh giá được thêm, sửa, xóa, ẩn hoặc hiện lại, theo [UC-46](../review/UC-46-review-product.md) và [UC-47](../review/UC-47-moderate-reviews.md). Không còn lượt nào thì điểm lưu là 0.
+- [GD-101] Điểm lưu làm tròn `ROUND_HALF_UP` 2 chữ số thập phân. Giao diện hiện 1 chữ số, làm tròn `ROUND_HALF_UP` từ điểm đã lưu. Với 5, 4, 4 sao, lưu 4,33 và hiện 4,3.
+- Trang chi tiết đọc điểm trực tiếp từ DB, gồm cả thẻ ở khối đề xuất.
+- Thẻ chỉ hiện điểm trung bình, không hiện số lượt. Không có đánh giá đang hiển thị thì để trống chỗ điểm sao, không hiện 0.
 
 ## Alternative Flows
 - **2a. Khách hàng thả tim hoặc bỏ thả tim sản phẩm:** Khách hàng đã đăng nhập bấm nút thả tim trên trang chi tiết; hệ thống lưu hoặc xóa sản phẩm khỏi danh sách yêu thích qua module shopping (UC-38) và chuyển đổi trạng thái hiển thị của nút tim tương ứng.
@@ -214,8 +224,38 @@ And: không hiển thị khoảng giá bán
 And: tất cả các nút chọn size, bộ chọn số lượng và nút "Thêm vào giỏ hàng" đều bị vô hiệu hóa (disabled)
 And: hiển thị thông báo "Sản phẩm tạm ngừng kinh doanh"
 
+### AC-24: Đọc đánh giá [GD-79] [GD-105]
+Given: Nguyễn Văn Tâm gửi 5 sao kèm “Đẹp” lúc 18:00 UTC ngày 24/12/2026, An gửi 3 sao không nhận xét và 1 lượt 1 sao bị ẩn
+When: khách đã mua mở trang chi tiết
+Then: hiện 4,0 sao và đúng 2 lượt, gồm Nguyễn T. (5 sao, “Đẹp”, 25/12/2026) và A. (3 sao, không nhận xét). HTML không chứa tên đầy đủ hay nút viết đánh giá
+
+### AC-25: Phân trang [GD-107]
+Given: 11 lượt hiển thị có giờ gửi khác nhau và 1 lượt ẩn mới hơn
+When: khách mở lần lượt 2 trang đánh giá
+Then: trang 1 có 10 lượt mới nhất theo thứ tự giảm dần, trang 2 chỉ có lượt cũ nhất, tổng là 11 trên cả hai trang
+
+### AC-26: Ẩn lượt cuối [GD-108]
+Given: sản phẩm có đúng 1 lượt 5 sao
+When: Nhân viên ẩn lượt đó rồi khách tải lại trang
+Then: hiện “Chưa có đánh giá nào”, không hiện 0 sao hay nội dung đã ẩn, giống sản phẩm chưa từng được đánh giá
+
+### AC-27: Thẻ có điểm [GD-101]
+Given: A còn hàng, có 5, 4, 4 sao hiển thị và 1 lượt 1 sao bị ẩn
+When: khách xem khối đề xuất
+Then: thẻ A hiện 4,3 sao từ điểm 4,33, không có số lượt, có nút yêu thích và thêm nhanh
+
+### AC-28: Thẻ chưa có điểm
+Given: A và B còn hàng, A chưa có đánh giá, B có đúng 1 lượt đã ẩn
+When: khách xem khối đề xuất
+Then: cả 2 thẻ để trống điểm sao, không hiện 0 hay số lượt và đều có nút yêu thích, thêm nhanh
+
+### AC-29: Cập nhật điểm trên thẻ
+Given: A có 1 lượt 5 sao và điểm trong cache là 5,00
+When: khách gửi thêm 3 sao, DB commit và Redis vẫn giữ điểm cũ
+Then: tải lại khối đề xuất thấy thẻ A hiện 4,0 sao
+
 ## Dependencies
-- **Upstream UC:** UC-02 Đăng nhập, UC-14 Quản lý sản phẩm, UC-15 Quản lý biến thể, UC-16 Quản lý giá bán theo size, UC-28 Quản lý khuyến mãi theo sản phẩm
+- **Upstream UC:** UC-02 Đăng nhập, UC-14 Quản lý sản phẩm, UC-15 Quản lý biến thể, UC-16 Quản lý giá bán theo size, UC-28 Quản lý khuyến mãi theo sản phẩm, [UC-46](../review/UC-46-review-product.md), [UC-47](../review/UC-47-moderate-reviews.md)
 - **Downstream UC:** UC-18 Quản lý giỏ hàng, UC-38 Quản lý danh sách yêu thích
 - **External Systems:** Không có
 
@@ -225,9 +265,9 @@ And: hiển thị thông báo "Sản phẩm tạm ngừng kinh doanh"
 - AC-7 và AC-8 chờ module promotion được triển khai. Phần giá sau giảm trong AC-22 có cùng phụ thuộc.
 - Tồn kho của biến thể lấy từ cột `catalog.variant.variant_quantity` thuộc module catalog (bỏ `inventory.stock`, developer chốt 06/12/2026).
 - Giỏ hàng và danh sách yêu thích giao tiếp qua service công khai của module shopping (UC-18, UC-38).
-- Out of Scope (BR-GIAIDOAN1): đánh giá sản phẩm (để giai đoạn 2).
 
 ### Quyết định đã chốt
+- Mọi thẻ sản phẩm có điểm sao khi có đánh giá hiển thị, nút yêu thích và nút thêm nhanh vào giỏ. Thẻ hết hàng không có thêm nhanh theo UC-18 AC-20. Trang chi tiết hiện điểm, số lượt và danh sách đánh giá công khai (đã chốt 25/12/2026).
 - Bộ ảnh (gallery) gắn theo sản phẩm và có thứ tự hiển thị (theo ERD, đã chốt 15/11/2026).
 - Giá bán đổi theo size (đã chốt 15/11/2026).
 - Có chức năng thả tim lưu sản phẩm vào danh sách yêu thích (đã chốt 15/11/2026, UC-38).
@@ -244,6 +284,11 @@ And: hiển thị thông báo "Sản phẩm tạm ngừng kinh doanh"
 - Xử lý URL trực tiếp khi sản phẩm cha ACTIVE nhưng không còn biến thể có giá > 0: trả về mã trạng thái HTTP 200 (khác Exception E1 trả về HTTP 404 khi sản phẩm cha INACTIVE hoặc không tồn tại); vẫn mở trang chi tiết hiển thị tên, mô tả, bộ ảnh nhưng không hiển thị khoảng giá bán, vô hiệu hóa toàn bộ nút chọn size và mua hàng, đồng thời hiển thị thông báo "Sản phẩm tạm ngừng kinh doanh" (đã chốt 23/11/2026, developer duyệt Phương án 1 tại UC-12-Q9b và làm rõ HTTP 200/cấm lấp giá).
 
 ### Giả định [GD]
+- [GD-79] Khách viết đánh giá từ nút "Đánh giá" của từng sản phẩm trong chi tiết đơn "Giao thành công" (UC-21). UC-12 chỉ để đọc đánh giá.
+- [GD-101] Làm tròn ROUND_HALF_UP hai lần, lưu 2 chữ số thập phân rồi hiện 1 chữ số từ điểm đã lưu.
+- [GD-105] Giữ từ đầu của họ tên, thêm chữ cái đầu của từ cuối và dấu chấm. Tên một từ chỉ hiện chữ cái đầu và dấu chấm.
+- [GD-107] Xếp đánh giá mới nhất trước, 10 đánh giá mỗi trang.
+- [GD-108] Khi không còn lượt hiển thị, ghi "Chưa có đánh giá nào" và không hiện điểm 0.
 - [GD] Cần xác nhận câu “Sản phẩm chưa có mô tả.” khi `product_description` trống.
 - Khối đề xuất xét cùng danh mục khi hai sản phẩm có cùng `product_category_key`. Ưu tiên chung bộ sưu tập, rồi cùng giới tính và danh mục, rồi cùng giới tính.
 
@@ -268,6 +313,7 @@ And: hiển thị thông báo "Sản phẩm tạm ngừng kinh doanh"
 - v18 (2026-12-06): sản phẩm thuộc 0..N danh mục; khối đề xuất xét "cùng danh mục" theo chung ít nhất một danh mục.
 - v19 (2026-12-06): tồn kho biến thể đọc từ `catalog.variant.variant_quantity` trong module catalog thay cho `inventory.stock` qua service inventory (Main Flow bước 5, Notes).
 - v20 (2026-12-10): Chọn hướng dẫn theo mẫu tên sản phẩm, chuyển số đo vòng đầu vào mô tả. Quyết định này thay thế quy tắc 06/12/2026 về sản phẩm thuộc 0..N danh mục.
+- v21 (2026-12-25): Hiển thị đánh giá trên trang chi tiết, bổ sung điểm sao và hai nút trên mọi thẻ.
 
 ### AC-BUDGET — Tag khuyến mãi theo size và ngân sách
 

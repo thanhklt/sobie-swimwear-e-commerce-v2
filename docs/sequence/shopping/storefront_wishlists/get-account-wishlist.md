@@ -24,6 +24,7 @@ sequenceDiagram
     participant DB as PostgreSQL
     participant Redis as Redis
     B->>R: customer_wishlist() — GET /account/wishlist
+    Note over R: catalog.facade.load_promo_bar(request, session_factory) — xem docs/sequence/catalog/_shared/load-promo-bar.md
     opt Phiên Khách hàng và yêu cầu HTML không phải HTMX
         R->>HC: get_header_counts(session_factory, account_key)
         Note over R,HC: Dependency shopping.facade.load_header_counts, chi tiết như sơ đồ GET /account/profile

@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from app.database.dependencies import SessionFactoryDep
 from app.error.exceptions import SessionAccessError
+from app.modules.catalog import facade as catalog_facade
 from app.modules.identity import facade as identity_facade
 from app.modules.shopping import facade as shopping_facade
 from app.modules.shopping.routers._storefront import _NO_STORE
@@ -20,7 +21,7 @@ router = APIRouter(prefix="/account/wishlist", tags=["shopping"])
 
 @router.get(
     "", response_class=HTMLResponse, name="customer_wishlist",
-    dependencies=[Depends(shopping_facade.load_header_counts), Depends(identity_facade.load_account_summary)],
+    dependencies=[Depends(catalog_facade.load_promo_bar), Depends(shopping_facade.load_header_counts), Depends(identity_facade.load_account_summary)],
 )
 # UC-38 Quản lý danh sách yêu thích — Main 3–5; 1a, 4a, 4b, 4c (specs/use-cases/shopping/UC-38-manage-wishlist.md)
 async def customer_wishlist(

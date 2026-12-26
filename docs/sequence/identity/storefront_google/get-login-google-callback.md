@@ -22,6 +22,7 @@ sequenceDiagram
     participant Redis as Redis
     participant G as Google OIDC
     B->>R: google_registration_callback() — GET /login/google/callback
+    Note over R: catalog.facade.load_promo_bar(request, session_factory) — xem docs/sequence/catalog/_shared/load-promo-bar.md
     R->>R: options.parameters() lấy state, code, error
     R->>RRg: _run_registration(request, options, browser, action)
     opt Đã có phiên storefront

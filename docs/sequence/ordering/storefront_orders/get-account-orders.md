@@ -11,6 +11,7 @@ sequenceDiagram
     participant DB as PostgreSQL
 
     Browser->>Router: customer_orders() — GET /account/orders
+    Note over Router: catalog.facade.load_promo_bar(request, session_factory) — xem docs/sequence/catalog/_shared/load-promo-bar.md
     Note over Router: _PAGE_DEPENDENCIES chạy trước: shopping load_header_counts() và identity load_account_summary()
     Router->>Router: _require_customer(request)
     alt Chưa đăng nhập

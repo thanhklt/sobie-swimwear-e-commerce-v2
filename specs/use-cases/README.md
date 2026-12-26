@@ -1,6 +1,6 @@
 # Use case theo module
 
-**Nguồn:** [BR-GIAIDOAN1.md](../business-requirements/BR-GIAIDOAN1.md) và ERD `sobin_erd_english_formatted.drawio` (source_of_true). Không dựa vào bộ UC cũ (đã loại bỏ).
+**Nguồn:** [BR-GIAIDOAN1.md](../business-requirements/BR-GIAIDOAN1.md), [BR-GIAIDOAN2.md](../business-requirements/BR-GIAIDOAN2.md) (khi hai file khác nhau thì theo BR-GIAIDOAN2) và ERD `sobin_erd_english_formatted.drawio` (source_of_true). Không dựa vào bộ UC cũ (đã loại bỏ).
 
 **Format:** *Template UC-XXX-Name.md* (Phụ lục A, SDD Ebook), bỏ Owner và Last updated. Mỗi UC ghi rõ BR liên quan, tác nhân (Actor) và Acceptance Criteria (Given/When/Then).
 
@@ -11,8 +11,8 @@
 
 ## Phạm vi thanh toán theo giai đoạn
 
-- **Giai đoạn 1:** [UC-19](ordering/UC-19-place-order-cod.md) chỉ cho đặt đơn COD. Checkout hiển thị lựa chọn QR mờ, bị vô hiệu hóa, với nhãn "Sắp ra mắt".
-- **Giai đoạn 2:** [UC-20](ordering/UC-20-place-order-qr.md) đặt đơn QR và hiển thị VietQR, [UC-24](ordering/UC-24-auto-cancel-overdue-qr-order.md) tự hủy đơn QR quá hạn, [UC-25](payment/UC-25-confirm-bank-transfer.md) đối soát qua SePay. Các nhánh và tiêu chí riêng về QR trong use case liên quan cũng thuộc giai đoạn 2.
+- **Giai đoạn 1:** [UC-19](ordering/UC-19-place-order-cod.md) chỉ cho đặt đơn COD.
+- **Giai đoạn 2:** khách chọn COD hoặc QR ở checkout. [UC-20](ordering/UC-20-place-order-qr.md) đặt đơn QR và hiển thị VietQR, [UC-24](ordering/UC-24-auto-cancel-overdue-qr-order.md) tự hủy đơn QR quá hạn, [UC-25](payment/UC-25-confirm-bank-transfer.md) đối soát qua SePay, [UC-48](payment/UC-48-search-bank-transactions.md) tra cứu giao dịch. Lựa chọn QR chỉ mở khi đặt đơn, đối soát và tự hủy đều đã hoàn thành. Các nhánh và tiêu chí riêng về QR trong use case liên quan cũng thuộc giai đoạn 2.
 
 ## Tác nhân
 
@@ -28,7 +28,7 @@
 
 ## Module (đã chốt 20/11/2026)
 
-Dự án là modular monolith gồm 10 module. Một module dùng chung một tên cho: thư mục UC ở đây, schema PostgreSQL, `TableGroup` trong [data_model_v2.dbml](../entity-model/data_model_v2.dbml) và package code `app/modules/<module>/`. `shipping`, `reporting` và `search` không có bảng riêng.
+Dự án là modular monolith gồm 12 module (thêm `content` và `review` ở giai đoạn 2, chốt 25/12/2026). Một module dùng chung một tên cho: thư mục UC ở đây, schema PostgreSQL, `TableGroup` trong [data_model_v2.dbml](../entity-model/data_model_v2.dbml) và package code `app/modules/<module>/`. `shipping`, `reporting` và `search` không có bảng riêng.
 
 | Module | BR | Phạm vi | Bảng (schema cùng tên) |
 |---|---|---|---|
@@ -42,6 +42,8 @@ Dự án là modular monolith gồm 10 module. Một module dùng chung một t�
 | [shipping](shipping/) | BR-006 | Bàn giao vận chuyển, trang giả lập vận chuyển | (không có — đổi trạng thái đơn qua service của ordering) |
 | [reporting](reporting/) | BR-007, BR-002 | Dashboard; tác vụ tổng hợp bán chạy cho trang chủ (đã chốt 22/11/2026, UC-09; catalog phụ trách hiển thị) | (không có — đọc qua service của module khác) |
 | [search](search/) | BR-001, BR-002, BR-003 | Tìm kiếm toàn cục theo vai trò qua facade, không có bảng riêng |
+| [content](content/) | BR-009 | Giai đoạn 2: bài viết Góc SOBIE | Bài viết (chưa có trong data model) |
+| [review](review/) | BR-011 | Giai đoạn 2: đánh giá sản phẩm | Đánh giá (chưa có trong data model) |
 
 Module giao tiếp qua service công khai; không đọc / ghi bảng hoặc gọi repository của module khác (AGENTS.md).
 
@@ -90,6 +92,13 @@ Module giao tiếp qua service công khai; không đọc / ghi bảng hoặc g�
 | [UC-39](inventory/UC-39-view-stock.md) | Xem tồn kho | inventory | BR-005 | Nhân viên |
 | [UC-40](shipping/UC-40-hand-over-to-shipping.md) | Bàn giao đơn cho vận chuyển | shipping | BR-006 | Nhân viên |
 | [UC-41](search/UC-41-portal-global-search.md) | Tìm kiếm toàn cục trên portal | search | BR-001, BR-002, BR-003 | Nhân viên, Admin |
+| [UC-42](identity/UC-42-reset-forgotten-password.md) | Quên mật khẩu **(giai đoạn 2)** | identity | BR-010 | Khách hàng |
+| [UC-43](promotion/UC-43-view-offers-page.md) | Xem trang ưu đãi **(giai đoạn 2)** `[GD-80]` | promotion | BR-012 | Khách vãng lai, Khách hàng |
+| [UC-44](content/UC-44-view-articles.md) | Xem bài viết Góc SOBIE **(giai đoạn 2)** | content | BR-009 | Khách vãng lai, Khách hàng |
+| [UC-45](content/UC-45-manage-articles.md) | Quản lý bài viết Góc SOBIE **(giai đoạn 2)** | content | BR-009 | Nhân viên |
+| [UC-46](review/UC-46-review-product.md) | Đánh giá sản phẩm **(giai đoạn 2)** | review | BR-011 | Khách hàng |
+| [UC-47](review/UC-47-moderate-reviews.md) | Quản lý đánh giá **(giai đoạn 2)** | review | BR-011 | Nhân viên |
+| [UC-48](payment/UC-48-search-bank-transactions.md) | Tra cứu giao dịch chuyển khoản **(giai đoạn 2)** | payment | BR-006 | Nhân viên |
 
 ## Trạng thái đơn dùng chung (đã chốt 15/11/2026, cập nhật 20/11/2026)
 
@@ -118,24 +127,24 @@ Chưa xử lý ──(UC-23 xác nhận)──► Đã xác nhận ──(UC-40 
 | Giỏ hàng, danh sách yêu thích | Mỗi Khách hàng có 1 giỏ và 1 danh sách yêu thích, tạo cùng transaction tạo tài khoản Khách hàng; identity gọi service công khai của shopping (21/11/2026, Q39) | UC-01, UC-06, UC-18, UC-38 |
 | Đăng ký / đăng nhập | Đăng ký nhập đủ email và SĐT; đăng nhập bằng một trong hai | UC-01, UC-02 |
 | Cổng đăng nhập | Storefront chỉ cho Khách hàng; Nhân viên / Admin đăng nhập ở storefront bị báo "Thông tin đăng nhập không đúng"; Nhân viên và Admin dùng portal quản trị riêng (21/11/2026) | UC-02 |
-| Quay lại sau đăng nhập | Khách hàng đăng nhập storefront từ checkout hoặc tim trên chi tiết được quay lại theo return_url nội bộ hợp lệ của đúng hai luồng này. Server kiểm tra đích sau chuẩn hóa, chặn URL ngoài/dạng //, gạch chéo ngược/ký tự điều khiển/biến thể mã hóa tới đích bị cấm; đích không hợp lệ dùng nhánh mặc định. Giữ kiểm tra vai trò/cổng, không dùng đích storefront ở portal quản trị và không tự thay đổi wishlist (UC-12-Q8; yêu cầu đồng bộ tại Codex 23/11/2026) | UC-02, UC-12, UC-19, UC-38; UC-20 (giai đoạn 2) |
-| Quên mật khẩu | Làm ở giai đoạn 2; giai đoạn 1 storefront có nút "Quên mật khẩu" nhưng không có hành động (21/11/2026) | UC-02 |
-| Tính thử ưu đãi | Công cụ cho Nhân viên tính thử mức giảm trên portal làm ở giai đoạn 2; giai đoạn 1 không có (05/12/2026) | UC-31 |
+| Quay lại sau đăng nhập | Khách hàng đăng nhập storefront từ checkout hoặc tim trên chi tiết được quay lại theo return_url nội bộ hợp lệ của hai luồng này. Danh sách đích được phép xem UC-02 1f, giai đoạn 2 thêm trang đơn hàng của khách (25/12/2026). Server kiểm tra đích sau chuẩn hóa, chặn URL ngoài/dạng //, gạch chéo ngược/ký tự điều khiển/biến thể mã hóa tới đích bị cấm; đích không hợp lệ dùng nhánh mặc định. Giữ kiểm tra vai trò/cổng, không dùng đích storefront ở portal quản trị và không tự thay đổi wishlist (UC-12-Q8; yêu cầu đồng bộ tại Codex 23/11/2026) | UC-02, UC-12, UC-19, UC-38; UC-20 (giai đoạn 2) |
+| Quên mật khẩu | Khách hàng tự đặt lại ở storefront bằng OTP email, xong thì mọi phiên kết thúc và khách đăng nhập lại. Portal không có nút này (25/12/2026, thay quyết định 21/11/2026) | UC-02, UC-42 |
+| Tính thử ưu đãi | Không làm công cụ riêng. Popup tạo voucher và khuyến mãi theo hóa đơn ghi số tiền giảm theo đơn tối thiểu; đơn tối thiểu 0đ thì lấy ví dụ đơn 500.000đ (25/12/2026, thay quyết định 05/12/2026) | UC-29, UC-30, UC-31 |
 | Xác thực | Website SSR nên dùng phiên phía server lưu ở `identity.session`, không dùng JWT; cookie `HttpOnly`, `Secure`, `SameSite=Lax`, kiểm tra header `Origin` ở mọi request ghi; hạn phiên Khách hàng 30 phút, Nhân viên / Admin 1 giờ, tính từ lần thao tác cuối; rate limit theo IP: đăng nhập 5 lần/phút (21/11/2026) | UC-02, UC-03 |
 | Kết thúc phiên | Đổi vai trò, khóa, đổi mật khẩu xóa mọi `identity.session` của tài khoản → mọi phiên kết thúc ngay (đổi mật khẩu kết thúc cả phiên hiện tại); đăng xuất xóa phiên hiện tại, có hiệu lực ngay (21/11/2026) | UC-03, UC-05, UC-07, UC-08 |
 | Cache | Không phải danh sách nào cũng cache. Chỉ dữ liệu công khai cache ở Redis (cache dữ liệu, không cache HTML): danh mục, thuộc tính, danh sách sản phẩm theo danh mục, trang chủ (theo số phiên bản catalog, TTL 5 phút), khuyến mãi đang hiệu lực, khối bán chạy. Không cache: kết quả tìm kiếm, mọi trang / danh sách cần đăng nhập (kể cả portal quản trị), dashboard. Header: không trang HTML nào `public`; trang công khai `private, no-cache`, không dùng `ETag`; trang cần đăng nhập `no-store`; `Vary: HX-Request`; file tĩnh không đặt `Cache-Control`, không đánh phiên bản, chỉ dùng `ETag`/`Last-Modified` mặc định (21/11/2026, cập nhật cho SSR; file tĩnh cập nhật 07/12/2026 theo BR-GIAIDOAN1 v52) | Mọi UC có danh sách |
 | Lỗi Redis sau khi DB commit | Trong UC-14/15/16/17, commit PostgreSQL trước rồi mới tăng phiên bản catalog; DB rollback thì không tăng phiên bản. Nếu Redis lỗi/timeout sau commit: ghi log cảnh báo, vẫn báo thành công, không rollback DB. Chỉ dữ liệu thực sự đọc từ cache công khai có thể cũ đến hết TTL còn lại (tối đa 5 phút) hoặc lần tăng phiên bản thành công tiếp theo; request mới làm mới cache sẽ nhận dữ liệu mới. Luồng không cache và lọc trạng thái hiện hành từ DB ở khối Bán chạy không chờ TTL. TTL không tự cập nhật DOM đã mở (22/11/2026, UC-17-Q6 và áp dụng UC-16; mở rộng UC-14-Q10/UC-15-Q7 theo duyệt tại Codex 23/11/2026) | UC-14, UC-15, UC-16, UC-17 |
 | Chặn mua từ dữ liệu storefront cũ | UC-18 kiểm tra trạng thái sản phẩm cha, giá và tồn kho size trực tiếp từ DB. UC-19 và UC-20 (giai đoạn 2) kiểm tra lại dưới khóa sản phẩm cha. Nếu sản phẩm đã Ngừng bán, hệ thống từ chối toàn bộ yêu cầu đặt đơn và giữ nguyên giỏ, tồn kho và lượt ưu đãi. | UC-18, UC-19; UC-20 (giai đoạn 2) |
-| Các khối sản phẩm trang chủ | Hàng mới: tối đa 8 sản phẩm hợp lệ mới nhất theo product_created_at giảm dần. Mỗi bộ sưu tập: tên bộ sưu tập và tối đa 4 sản phẩm hợp lệ mới nhất. Lọc sản phẩm cha ACTIVE có biến thể giá > 0 trước giới hạn 8/4; bù suất bằng sản phẩm hợp lệ tiếp theo, khối rỗng thì ẩn (22/11/2026, UC-09-Q1; cập nhật 23/11/2026 theo UC-10-Q10, duyệt tại Codex) | UC-09 |
-| Khối bán chạy trang chủ | Top 5 theo tổng số lượng bán trong 168 giờ UTC; tính từ lúc đặt, loại Đã hủy/Giao không thành công. Bằng số lượng ưu tiên đơn gần nhất rồi product_id tăng dần. Tác vụ 10 phút tính top 15, TTL 30 phút; khi render đọc trạng thái và biến thể hợp lệ hiện hành từ DB, loại sản phẩm Ngừng bán/không có biến thể giá > 0 rồi lấy tối đa 5 trong top 15. Không lấy ngoài top 15; còn 1–4 hiển thị số còn lại, còn 0 ẩn khối. Lọc hiển thị không đổi thống kê reporting (UC-09-Q2/Q4; cập nhật theo UC-10-Q10, duyệt tại Codex 23/11/2026) | UC-09 |
-| Ranh giới khối bán chạy trang chủ | reporting tổng hợp qua service ordering và ghi Redis; catalog đọc top 15, lọc dữ liệu sản phẩm/biến thể hiện hành trong module catalog trước giới hạn 5, độc lập việc tăng catalog_version thành công hay lỗi; lấy khuyến mãi qua service promotion; tồn kho đọc ngay trong module catalog (`catalog.variant`, 06/12/2026). Redis trống/lỗi thì gọi service reporting tính lại qua service ordering (22/11/2026, UC-09-Q2; cập nhật 23/11/2026) | UC-09 |
+| Các khối trang chủ | 10 khối theo BR-008. Bỏ khối Hàng mới. Bộ sưu tập Nhân viên chọn, không giới hạn số bộ, mỗi bộ tối đa 4 sản phẩm hợp lệ: còn hàng trước, sau đó mới nhất. Khối động không có dữ liệu thì ẩn (25/12/2026, thay quyết định 22/11/2026) | UC-09, UC-17 |
+| Khối bán chạy trang chủ | Tối đa 10 sản phẩm hợp lệ trong top 15 theo tổng số lượng bán, tính đơn chuyển sang "Giao thành công" trong 168 giờ UTC, còn hàng trước. Trang bán chạy trong tuần hiện tối đa 15. Không lấy ngoài top 15. Lọc hiển thị không đổi thống kê reporting (25/12/2026, thay quyết định 22/11/2026) | UC-09, UC-11 |
+| Ranh giới khối bán chạy trang chủ | reporting tổng hợp qua service ordering và ghi Redis; catalog đọc top 15, lọc dữ liệu sản phẩm/biến thể hiện hành trong module catalog trước giới hạn 10, độc lập việc tăng catalog_version thành công hay lỗi; lấy khuyến mãi qua service promotion; tồn kho đọc ngay trong module catalog (`catalog.variant`, 06/12/2026). Redis trống/lỗi thì gọi service reporting tính lại qua service ordering (22/11/2026, UC-09-Q2; cập nhật 23/11/2026) | UC-09 |
 | Trang danh mục | Lọc theo giới tính, size, danh mục, bộ sưu tập; sắp xếp mặc định mới nhất | UC-10 |
 | Sản phẩm (ERD) | 1 giới tính, đúng 1 danh mục (`catalog.product.product_category_key`, bắt buộc, quyết định loại size), 0..N bộ sưu tập. Danh mục gán khi tạo sản phẩm (UC-14); tại UC-17 chỉ chuyển sản phẩm sang danh mục cùng loại size, tạo danh mục không chọn sản phẩm; gắn/gỡ bộ sưu tập tại UC-17; không phụ thuộc phiếu nhập; ảnh (gallery) theo sản phẩm, có thứ tự; review để giai đoạn 2 (cập nhật 11/12/2026, Issue #72) | UC-10, UC-11, UC-12, UC-14, UC-17 |
 | Giá bán | Theo từng size, có thể đặt hoặc đổi giá kể cả sau xác nhận nhập kho. Giá bán độc lập với giá nhập và giá vốn. | UC-12, UC-16 |
 | Tập biến thể tính giá và nhãn tồn kho | Chỉ biến thể có variant_sell_price > 0 tham gia min giá thẻ và min-max chi tiết khi có tập hợp lệ; không xét tồn khi tính giá. Nhãn Hết hàng trên thẻ khi không có biến thể trong tập này còn tồn khả dụng > 0 (23/11/2026, UC-10-Q9; duyệt đồng bộ tại Codex) | UC-09, UC-10, UC-11, UC-12 |
 | Sản phẩm đủ điều kiện xuất hiện trong danh sách | Sản phẩm cha ACTIVE có ít nhất một biến thể giá > 0; loại từng sản phẩm không đủ điều kiện trước tổng số/tổng trang/giới hạn hiển thị. Không đổi trạng thái DB, không ẩn vì hết tồn. Danh sách rỗng không sinh trang 0 (23/11/2026, UC-10-Q10; duyệt tại Codex) | UC-09, UC-10, UC-11 |
 | URL chi tiết không còn biến thể hợp lệ | Sản phẩm cha ACTIVE nhưng không còn biến thể có giá hợp lệ vẫn trả HTTP 200, hiện tên/mô tả/ảnh và "Sản phẩm tạm ngừng kinh doanh", không hiện khoảng giá, vô hiệu hóa màu/size/số lượng/thêm giỏ. Cha INACTIVE hoặc không tồn tại vẫn 404 (UC-12-Q9b, chốt và đồng bộ tại Codex 23/11/2026) | UC-12 |
-| Trang thông tin | Giới thiệu, chính sách, FAQ có nội dung cố định | UC-13 |
+| Trang thông tin | Giới thiệu, chính sách, FAQ có nội dung cố định; đổi trả cố định 7 ngày, khớp giữa trang chủ, Chính sách và FAQ (25/12/2026) | UC-13 |
 | Lỗi 404 HTMX trang thông tin | Giữ HTTP 404, dùng htmx:beforeSwap cho riêng response 404 với target #main-content để hiện lỗi trong DOM; không bật swap mọi 4xx/5xx, không thay lỗi session 401/403 (UC-13-Q5, chốt 23/11/2026; đồng bộ tại Codex) | UC-13 |
 | Lịch sử HTMX và phiên | `no-store` chỉ kiểm soát HTTP cache. Layout có nội dung gắn với phiên phải có `hx-history="false"` trước khi rời trang; `historyRestoreAsHxRequest = false` để Back/Forward yêu cầu trang đầy đủ và server kiểm tra lại phiên, không khôi phục DOM riêng của phiên đã đăng xuất (review PR #7, 23/11/2026; UC-13 AC-9) | UC-13, layout chung |
 | Wishlist | Khách hàng thả tim lưu sản phẩm; mỗi sản phẩm 1 lần trong danh sách | UC-38 |
@@ -160,7 +169,7 @@ Chưa xử lý ──(UC-23 xác nhận)──► Đã xác nhận ──(UC-40 
 | Dashboard | Bỏ chỉ số hiệu quả khuyến mãi | UC-37 |
 | Kỳ ghi nhận trên dashboard | Doanh thu, lợi nhuận gộp và sản phẩm bán chạy tính theo ngày đơn chuyển sang "Giao thành công" (22/11/2026). Doanh thu là tiền hàng sau giảm, không gồm phí vận chuyển. Tổng quan lấy Top 3, tab Sản phẩm bán chạy lấy Top 10 theo số lượng bán. Thống kê xếp Top 10 theo doanh thu sau giảm. | UC-37 |
 | Kỳ ghi nhận tiền nhập hàng | Cộng tiền các phiếu nhập đã xác nhận theo ngày lập phiếu và nhóm theo nhà cung cấp (22/11/2026) | UC-37 |
-| Bảng size | Một bảng size chung, nội dung cố định | UC-12, UC-14 |
+| Bảng size | Một bảng size chung, nội dung cố định ; liên kết nằm ở footer (25/12/2026) | UC-12, UC-13, UC-14 |
 | Giá theo size | Giữ `variant_sell_price`; đặt giá cho size thì ghi cùng giá cho mọi màu của size đó | UC-16 |
 | Từ chối đơn | Bỏ hẳn thao tác từ chối; Nhân viên dùng "Hủy đơn" có lý do (cập nhật 20/11/2026) | UC-22, UC-23 |
 | Lịch sử thanh toán | Đổi trạng thái thanh toán không ghi vào lịch sử trạng thái đơn | UC-26; UC-25 (giai đoạn 2) |
@@ -200,6 +209,23 @@ Chưa xử lý ──(UC-23 xác nhận)──► Đã xác nhận ──(UC-40 
 | Lịch sử giá | Không lưu lịch sử giá; chỉ lưu giá hiện hành tại `catalog.variant.variant_sell_price` (22/11/2026, Q1) | UC-16 |
 | Cấp danh mục | Chỉ có danh mục một cấp, không có danh mục con (22/11/2026, Quyết định đã chốt) | UC-17 |
 | Xóa danh mục và bộ sưu tập | Chặn xóa danh mục/bộ sưu tập khi có sản phẩm liên kết, kiểm tra tại thời điểm xóa và báo số lượng đang dùng (22/11/2026, Q1). Giới tính, size là danh sách cố định theo seed, không có thao tác xóa (06/12/2026) | UC-17 |
+
+## Quyết định giai đoạn 2 (25/12/2026)
+
+Nguồn: [BR-GIAIDOAN2.md](../business-requirements/BR-GIAIDOAN2.md). Bảng này chỉ tóm tắt, chi tiết xem UC.
+
+| Chủ đề | Quyết định | UC |
+|---|---|---|
+| Mở thanh toán QR | Chỉ mở khi đặt đơn, đối soát và tự hủy đều đã xong; khách vẫn chọn được COD | UC-19, UC-20 |
+| Trang đơn QR | Tự chuyển sang "Đã thanh toán" khi tiền về; ngừng tự cập nhật khi đơn đã thanh toán, đã hủy hoặc quá hạn | UC-20, UC-21, UC-25 |
+| Tự hủy đơn QR | Chạy mỗi 1 phút; hoàn tồn kho, lượt khuyến mãi và ngân sách chiến dịch trong cùng transaction | UC-24 |
+| Hủy đơn | Hoàn cả ngân sách chiến dịch, theo BR-004 (chốt 19/12/2026) | UC-22, UC-24, UC-31 |
+| Tra cứu giao dịch | Nhân viên chỉ xem, lọc và tìm; hoàn tiền làm ngoài hệ thống | UC-48 |
+| Webhook mẫu | Chỉ bật ở môi trường dev | UC-25 |
+| Lưu mã | Chỉ sao chép mã vào bộ nhớ tạm, không cần đăng nhập, hệ thống không lưu mã vào tài khoản | UC-09, UC-43 |
+| Trang ưu đãi | Nhóm theo chiến dịch đang và sắp diễn ra; chỉ hiện voucher có thứ tự trang chủ | UC-43 |
+| Đánh giá | Mỗi đơn một đánh giá trên mỗi sản phẩm, hiện ngay; Nhân viên ẩn và hiện lại; điểm trung bình chỉ tính đánh giá đang hiển thị | UC-46, UC-47, UC-10, UC-11, UC-12, UC-38 |
+| Góc SOBIE | Bài mới ở trạng thái Ẩn và đứng cuối; địa chỉ đổi theo tiêu đề, địa chỉ cũ trả 404 | UC-44, UC-45 |
 
 ## Data model
 
@@ -248,19 +274,10 @@ Mỗi dòng là một giả định đang có trong mục *Notes* của UC, ch�
 | UC-19 | Lượt đã dùng của khuyến mãi được chọn (voucher hoặc khuyến mãi theo hóa đơn) tăng khi tạo đơn. |
 | UC-19 | Các dòng đã đặt được xóa khỏi giỏ sau khi đặt thành công. |
 | UC-19 | Giá hoặc mức giảm thay đổi trước khi xác nhận thì tính lại và yêu cầu khách xác nhận lại. |
-| UC-20 (giai đoạn 2) | Lượt đã dùng của khuyến mãi được chọn (voucher hoặc khuyến mãi theo hóa đơn) tăng khi tạo đơn; các dòng đã đặt được xóa khỏi giỏ. |
-| UC-20 (giai đoạn 2) | Khách xem lại được mã QR trong chi tiết đơn khi còn chưa thanh toán và chưa quá hạn; ẩn QR khi đơn đã thanh toán, đã hủy hoặc quá hạn. |
 | UC-21 | Danh sách đơn sắp xếp mới nhất trước, có phân trang. |
 | UC-22 | Hủy đơn cũng hoàn lượt của khuyến mãi theo hóa đơn đã áp (voucher đã chốt). |
 | UC-22 | Lý do hủy tối đa 500 ký tự. |
 | UC-23 | UC này gồm cả xem danh sách đơn, có phân trang và lọc theo trạng thái. |
-| UC-23 (nhánh giai đoạn 2) | Không cho xác nhận đơn QR khi chưa thanh toán. |
-| UC-24 (giai đoạn 2) | Tác vụ chạy mỗi 5 phút. |
-| UC-24 (giai đoạn 2) | Tự hủy cũng hoàn lượt của khuyến mãi theo hóa đơn đã áp (voucher đã chốt). |
-| UC-25 (giai đoạn 2) | Mã đơn được tìm trong nội dung chuyển khoản không phân biệt vị trí, hoa thường. |
-| UC-25 (giai đoạn 2) | Mọi giao dịch đều lưu ở `bank_transaction`; không có màn hình cho Nhân viên xem giao dịch không khớp. |
-| UC-25 (giai đoạn 2) | Webhook không khớp vẫn trả thành công cho SePay. |
-| UC-25 (giai đoạn 2) | Công cụ gửi webhook mẫu dự phòng khi demo, chỉ bật ở dev/demo. |
 | UC-26 | Đơn COD được ghi nhận "Đã thanh toán" khi giao thành công. |
 | UC-26 | Lỗi tạo hóa đơn không làm thay đổi trạng thái giao của đơn; hệ thống thử lại. |
 | UC-27 | Nhân viên có trang danh sách hóa đơn, mới nhất trước, phân trang, tìm theo mã đơn hoặc mã hóa đơn. |
@@ -280,12 +297,69 @@ Mỗi dòng là một giả định đang có trong mục *Notes* của UC, ch�
 | UC-33 | Mỗi biến thể chỉ xuất hiện một dòng trong một phiếu. |
 | UC-33 | Danh sách phiếu nhập lọc được theo trạng thái và nhà cung cấp. |
 | UC-36 | Danh sách trên trang giả lập gồm: mã đơn, trạng thái, người nhận, số điện thoại, địa chỉ, người gửi, số tiền thu khi giao với đơn COD. |
-| UC-38 | Nút tim có trên cả thẻ sản phẩm và trang chi tiết. |
 | UC-38 | Trang danh sách yêu thích sắp theo `wishlist_item_added_at` giảm dần, rồi `wishlist_item_product_key` tăng dần khi trùng thời điểm. Mỗi trang hiển thị 12 mục. |
 | UC-38 | Sản phẩm ngừng bán vẫn ở danh sách, hiển thị nhãn "Ngừng bán" và không mở được trang chi tiết. |
 | UC-40 | Có thể bàn giao nhiều đơn một lúc; đơn không hợp lệ thì bỏ qua và báo lại. |
+
+### Giả định giai đoạn 2 (25/12/2026)
+
+Mã nối tiếp dải `GD-xx` của BR-GIAIDOAN2. Các số không có trong bảng là chưa dùng.
+
+| Mã | UC | Giả định |
+|---|---|---|
+| GD-79 | UC-21, UC-46, UC-12 | Khách viết đánh giá từ chi tiết đơn đã giao; trang sản phẩm chỉ để đọc. |
+| GD-80 | UC-43, UC-09 | Trang ưu đãi nằm trong module `promotion`. |
+| GD-81 | UC-20, UC-21 | Trang đang hiện mã QR hỏi trạng thái đơn mỗi 5 giây. |
+| GD-82 | UC-21 | Mỗi lần trang tự hỏi vẫn gia hạn phiên, nên phiên không hết hạn khi trang QR còn mở. |
+| GD-83 | UC-20 | Ảnh QR không tải được thì giữ đơn và hiện thông tin chuyển khoản dạng chữ. |
+| GD-84 | UC-20, UC-21 | Trong lúc chờ tự hủy (tối đa 1 phút), trang ẩn mã QR và báo đơn đã quá hạn. |
+| GD-88 | UC-48 | Giao dịch mới nhất trước, 10 giao dịch mỗi trang. |
+| GD-89 | UC-48 | Các cột hiển thị; chỉ giao dịch khớp có liên kết sang đơn; không hiện webhook gốc. |
+| GD-90 | UC-48 | Tìm một phần nội dung, không phân biệt hoa thường, kết hợp AND với bộ lọc. |
+| GD-92 | UC-02 | Khách bấm tim ở trang ưu đãi, đăng nhập xong được quay lại trang đó. |
+| GD-93 | UC-02, UC-21 | Trang đơn hàng được phép quay lại gồm cả danh sách và chi tiết đơn. |
+| GD-94 | UC-42 | Email Nhân viên hoặc Admin được xử lý như email không có tài khoản. |
+| GD-95 | UC-42 | Email không được gửi mã vẫn thấy cùng màn hình, đồng hồ, giới hạn sai và thông báo lỗi. |
+| GD-96 | UC-42 | Khách có 10 phút để đặt mật khẩu sau khi nhập đúng mã. |
+| GD-97 | UC-42 | Gửi email lỗi thì ghi log và vẫn hiện thông báo chung. |
+| GD-98 | UC-42 | Khách đang đăng nhập mà mở trang quên mật khẩu thì về trang chủ. |
+| GD-99 | UC-42 | Tài khoản bị khóa trước khi lưu mật khẩu thì phải làm lại từ đầu. |
+| GD-101 | UC-46, UC-47, UC-10, UC-11, UC-12, UC-38 | Điểm lưu 2 chữ số thập phân, hiển thị 1 chữ số. |
+| GD-102 | UC-46 | Cắt khoảng trắng hai đầu nhận xét trước khi đếm ký tự. |
+| GD-103 | UC-46 | Khách sửa đánh giá đang ẩn thì đánh giá vẫn ẩn; khách vẫn xóa được. |
+| GD-104 | UC-46 | Xóa đánh giá xong được viết lại cho cùng đơn, kể cả khi đánh giá cũ đang bị ẩn; đánh giá mới hiện ngay. |
+| GD-105 | UC-46, UC-12 | Tên che còn từ đầu và chữ cái đầu của từ cuối. |
+| GD-106 | UC-47 | Portal hiện 20 đánh giá mỗi trang, mới nhất trước, không có lọc hay tìm kiếm. |
+| GD-107 | UC-12 | 10 đánh giá mỗi trang, mới nhất trước. |
+| GD-108 | UC-12 | Chưa có đánh giá thì ghi "Chưa có đánh giá nào", không hiện điểm 0. |
+| GD-109 | UC-11 | Gửi tìm kiếm bằng Enter hoặc nút tìm trong ô. |
+| GD-110 | UC-11 | Trang bán chạy trong tuần giữ 12 sản phẩm mỗi trang, nên 15 sản phẩm chia 2 trang. |
+| GD-111 | UC-46 | Vẫn đánh giá được sản phẩm đã ngừng bán. |
+| GD-112 | UC-45 | Tiêu đề bài viết tối đa 255 ký tự. |
+| GD-113 | UC-45 | Nội dung bài chỉ giữ ảnh do Nhân viên tải lên, bỏ ảnh trỏ ra ngoài. |
+| GD-114 | UC-45 | Nhân viên gỡ được ảnh đại diện để dùng lại ảnh mặc định. |
+| GD-115 | UC-45 | Địa chỉ bài dùng chữ thường không dấu, trùng thì thêm số; tiêu đề không có chữ hoặc số thì báo lỗi. |
+| GD-116 | UC-45 | Mỗi lần chuyển từ Ẩn sang Hiển thị, kể cả lần đầu, bài xuống cuối thứ tự. |
+| GD-117 | UC-45 | Portal hiện mọi bài trên một trang, kéo thả hoặc Lên/Xuống rồi bấm lưu. |
+| GD-118 | UC-44 | 12 bài mỗi trang; chưa có bài thì báo "Chưa có bài viết". |
+| GD-119 | UC-44 | Trang bài viết hiện ngày tạo và đọc thẳng DB. |
+| GD-121 | UC-09, UC-30, UC-43 | Chỉ hiện voucher khi chiến dịch còn ngân sách; xóa cache khi hết hoặc được hoàn lượt, ngân sách. |
+| GD-122 | UC-09, UC-29 | Thanh ưu đãi lấy voucher từ cache, khuyến mãi theo hóa đơn từ DB; lỗi thì ẩn thanh. |
+| GD-123 | UC-09 | Khối Đánh giá đọc DB mỗi lần tải; lỗi voucher hoặc đánh giá chỉ ẩn khối đó. |
+| GD-124 | UC-09, UC-43 | Trình duyệt chặn sao chép thì báo khách chép mã thủ công. |
+| GD-125 | UC-09, UC-17 | Giữ "Mô tả banner" trên portal nhưng không hiện ở trang chủ. |
+| GD-126 | UC-09, UC-43 | Đơn tối thiểu 0đ thì bỏ cụm "cho đơn từ …". |
+| GD-127 | UC-09, UC-13 | Footer giữ liên kết Giới thiệu, FAQ và Chính sách. |
+| GD-128 | UC-17 | Đổi tên bộ sưu tập mà không chọn ảnh mới thì chặn lưu. |
+| GD-131 | UC-43 | Chiến dịch đang diễn ra xếp trước theo ngày kết thúc, rồi sắp diễn ra theo ngày bắt đầu. |
+| GD-132 | UC-43 | Ẩn ưu đãi đã ngừng hoặc hết lượt, và chiến dịch đã ngừng, kết thúc, hết ngân sách hoặc trống. |
+| GD-133 | UC-43 | Hiện hết ưu đãi trong mỗi chiến dịch, không phân trang; thứ tự từng loại ghi trong UC. |
+| GD-134 | UC-29, UC-43 | Trang ưu đãi đọc DB mỗi lần tải, không thêm cache. |
+| GD-135 | UC-43 | Tải ưu đãi lỗi thì giữ header, footer và báo thử lại. |
+| GD-140 | UC giai đoạn 2 | Thứ tự làm và các UC phải xong trước ghi trong [docs/TASKS.md](../../docs/TASKS.md). |
 
 ## Câu hỏi mở (từ BR-GIAIDOAN1)
 
 - Chung: phạm vi constraint cache — đã chốt 21/11/2026, cập nhật cho SSR (xem bảng quyết định, dòng "Cache"): danh sách quản trị không cache; không dùng `ETag`.
 - Chung `[GD]`: cách gom In Scope thành 7 BR; Success Metric của từng BR suy ra từ metric tổng.
+- UC-28 `[GD]`: UC-28 ghi khuyến mãi theo sản phẩm có hiệu lực ngay khi tạo và không có trạng thái "Sắp diễn ra", nhưng luồng chính lại theo thời gian chiến dịch. BR-012 và UC-43 cần trạng thái sắp diễn ra. Chờ developer xác nhận để sửa UC-28 (25/12/2026).

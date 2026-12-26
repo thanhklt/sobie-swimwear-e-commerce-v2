@@ -1,3 +1,5 @@
+@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;1,800&display=swap");
+
 .identity-shell {
   max-width: 960px;
   margin-inline: auto;
@@ -90,4 +92,45 @@
   .identity-panel {
     padding-inline: 20px;
   }
+}
+
+/* Only the customer password form uses this shell. */
+.identity-page:has(.identity-shell #current_password) {
+  --ink: #001f44;
+  --accent: var(--ink);
+  --accent-dark: #003565;
+  background: white;
+  font-family: "Be Vietnam Pro", sans-serif;
+
+  .identity-brand,
+  h1 {
+    font: italic 800 clamp(1.8rem, 3.4vw, 2.6rem)/1.2 "Be Vietnam Pro", sans-serif;
+    letter-spacing: -.03em;
+  }
+
+  h1 { margin: 0 0 24px; }
+
+  .identity-card {
+    border: 1px solid #d5d9e2;
+    border-radius: 16px;
+    box-shadow: none;
+  }
+
+  .identity-art { background: var(--ink); }
+  .identity-art::after { background: #00bdcd; }
+  .identity-form { gap: 8px; grid-template-columns: minmax(0, 1fr); }
+  label { font-weight: 700; }
+  input {
+    min-width: 0;
+    min-height: 48px;
+    margin-bottom: 10px;
+    padding: 8px 12px;
+    border: 1px solid #9aa3b5;
+    border-radius: 10px;
+    color: inherit;
+    font: inherit;
+  }
+  [role="alert"] { margin: 0 0 10px; color: #c62828; }
+  .identity-button { margin-top: 8px; border-radius: 12px; }
+  :focus-visible { outline: 3px solid #00bdcd; outline-offset: 3px; }
 }
