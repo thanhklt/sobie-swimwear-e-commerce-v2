@@ -1,4 +1,5 @@
 import re
+from datetime import UTC, datetime
 from io import BytesIO
 from tempfile import SpooledTemporaryFile
 from types import SimpleNamespace
@@ -11,7 +12,8 @@ from PIL import Image
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import select
 
-from app.modules.catalog import cache, models
+from app.modules.catalog import cache, gallery_storage, models
+from app.modules.catalog.repository import taxonomy as catalog_repository
 from app.modules.catalog.services import taxonomy as service
 
 
@@ -106,6 +108,7 @@ def test_uc17_ac3_ac5_ac29_collection_banner_create_edit(pr25, monkeypatch, r2, 
 
 # UC-17 AC-17: Xóa mục chưa được sử dụng
 # UC-17 AC-29: Tạo, thay và giữ ảnh banner bộ sưu tập
+# UC-17 AC-80: Giữ banner còn tham chiếu khi xóa bộ
 def test_uc17_ac17_ac29_deletes_empty_collection_and_keeps_shared_banner_until_last_reference(
     pr25, monkeypatch, r2,
 ):
@@ -140,13 +143,15 @@ def test_uc17_ac17_ac29_deletes_empty_collection_and_keeps_shared_banner_until_l
 
 
 # UC-17 AC-30: Đổi tên bộ sưu tập đang được sử dụng
-def test_uc17_ac30_rename_collection_without_constraint(pr25, catalog_product):
+@pytest.mark.parametrize("files", [None, {"banner_image": ("he.png", PNG.ljust(2 * 1024 * 1024, b"x"), "image/png")}])
+def test_uc17_ac30_rename_collection_without_constraint(pr25, r2, catalog_product, files):
     old = f"Mùa hè {uuid4().hex}"
     product = catalog_product("Áo bơi", "Bikini", "Nữ", collections=(old,))
     key = pr25.sql("SELECT collection_key FROM catalog.collection WHERE collection_name = $1", old)[0][0]
     new = f"{old} mới"
-    response = pr25.staff_client().post(f"{COLLECTIONS}/{key}/edit", data={"name": new}, headers=pr25.origin)
+    response = pr25.staff_client().post(f"{COLLECTIONS}/{key}/edit", data={"name": new}, files=files, headers=pr25.origin)
     assert response.status_code == 303
+    assert len(r2.objects) == (1 if files else 0)
     assert tuple(pr25.sql("""
         SELECT c.collection_name, pc.product_collection_product_key
         FROM catalog.collection c JOIN catalog.product_collection pc
@@ -221,8 +226,6 @@ def test_uc17_ac55_creates_collection_with_products(pr25, monkeypatch, r2, with_
 # UC-17 AC-56: Lỗi liên kết rollback bộ sưu tập và dọn banner mới
 @pytest.mark.parametrize("missing_product", [False, True])
 def test_uc17_ac56_rolls_back_collection_and_banner(pr25, monkeypatch, r2, missing_product):
-    from app.modules.catalog.repository import taxonomy as catalog_repository
-
     product = pr25.product()
     name = f"Rollback collection {uuid4().hex}"
     delete = AsyncMock()
@@ -398,3 +401,217 @@ def test_uc17_ac66_opens_new_collection_on_its_left_page(pr25, monkeypatch, r2, 
         assert "Bộ sưu tập chưa có sản phẩm" in page.text
     finally:
         pr25.sql("DELETE FROM catalog.collection WHERE collection_name = ANY($1::text[])", [*names, name])
+
+
+@pytest.fixture
+def storefront_cache(monkeypatch):
+    """Redis giả giữ dữ liệu, để trang chủ chỉ đổi khi hệ thống thật sự gửi DEL."""
+    data = {}
+
+    async def store(key, payload, *, ex):
+        data[key] = payload
+
+    async def drop(*keys):
+        for key in keys:
+            data.pop(key, None)
+
+    redis = SimpleNamespace(get=AsyncMock(side_effect=data.get), set=store, delete=AsyncMock(side_effect=drop))
+    monkeypatch.setattr(cache, "get_redis", lambda: redis)
+    return redis
+
+
+@pytest.fixture
+def home_collection(pr25, r2, empty_home_collection_slots):
+    """Bộ "Biển" đang hiện ở vị trí 1 trên trang chủ, dùng một ảnh do ứng dụng quản lý."""
+    name = f"Biển {uuid4().hex}"
+    banner = f"sobie-collections/bien-{uuid4().hex}/bien.webp"
+    r2.objects[banner] = (_image("WEBP", "white"), "image/webp", {"owner": "sobie-product-gallery"})
+    url = f"{r2.base}/{banner}"
+    key = pr25.sql("""
+        INSERT INTO catalog.collection (
+            collection_name, collection_banner_image_url, collection_banner_description, collection_home_order_no
+        ) VALUES ($1, $2, 'Mô tả cũ', 1) RETURNING collection_key
+    """, name, url)[0][0]
+
+    def saved():
+        return tuple(pr25.sql("""
+            SELECT collection_name, collection_banner_image_url, collection_banner_description
+            FROM catalog.collection WHERE collection_key = $1
+        """, key)[0])
+
+    try:
+        yield SimpleNamespace(key=key, name=name, url=url, object=banner, saved=saved, page=f"{COLLECTIONS}/{key}")
+    finally:
+        pr25.sql("DELETE FROM catalog.collection WHERE collection_key = $1", key)
+
+
+def _home(client):
+    response = client.get("/", headers={"Accept": "text/html"})
+    assert response.status_code == 200
+    block = response.text.split('id="bo-suu-tap"', 1)[1].split('<ul class="home-benefits"', 1)[0]
+    banner, = response.context["home"].collections
+    return banner, block
+
+
+# UC-17 AC-73: Đổi tên bộ không thay ảnh
+def test_uc17_ac73_rename_keeps_image(pr25, r2, home_collection, storefront_cache):
+    client = pr25.staff_client()
+    before = dict(r2.objects)
+    name = f"Hè 2027 {uuid4().hex}"
+    response = client.post(f"{home_collection.page}/edit", headers=pr25.origin,
+                           data={"name": name, "banner_description": "Mô tả cũ"})
+    assert response.status_code == 303
+    assert home_collection.saved() == (name, home_collection.url, "Mô tả cũ")
+    assert r2.objects == before and not r2.attempts and not r2.deleted
+    storefront_cache.delete.assert_awaited_once_with(cache.TAXA, cache.PRODUCTS)
+    page = client.get(response.headers["location"])
+    assert name in page.text and 'role="alert"' not in page.text
+
+
+# UC-17 AC-74: Đổi tên và ảnh của bộ đang hiện trên trang chủ
+def test_uc17_ac74_home_uses_new_name_and_image(pr25, r2, home_collection, storefront_cache):
+    client = pr25.staff_client()
+    assert _home(client)[0].name == home_collection.name
+    suffix = uuid4().hex
+    response = client.post(
+        f"{home_collection.page}/edit", headers=pr25.origin, data={"name": f"Sóng {suffix}"},
+        files={"banner_image": ("song.jpg", JPEG.ljust(1024 * 1024, b"x"), "image/jpeg")},
+    )
+    assert response.status_code == 303
+    image = f"{r2.base}/sobie-collections/song-{suffix}/song.webp"
+    banner, block = _home(client)
+    assert (banner.name, banner.image_url) == (f"Sóng {suffix}", image)
+    assert re.search(rf'<img src="{re.escape(image)}" alt="Sóng {suffix}"', block)
+    assert home_collection.name not in block and home_collection.url not in block
+
+
+# UC-17 AC-75: Chỉ sửa mô tả banner. Vị trí mô tả trên trang chủ chờ UC-09.
+def test_uc17_ac75_edits_description_only(pr25, r2, home_collection, storefront_cache):
+    client = pr25.staff_client()
+    assert _home(client)[0].description == "Mô tả cũ"
+    response = client.post(
+        f"{home_collection.page}/edit", headers=pr25.origin,
+        data={"name": home_collection.name, "banner_description": "Mùa hè xanh"},
+    )
+    assert response.status_code == 303
+    assert home_collection.saved() == (home_collection.name, home_collection.url, "Mùa hè xanh")
+    page = client.get(response.headers["location"])
+    dialog = re.search(r'<dialog id="collection-edit"[^>]*>(.*?)</dialog>', page.text, re.S)[1]
+    assert ">Mùa hè xanh</textarea>" in dialog and f'src="{home_collection.url}"' in dialog
+    banner, _ = _home(client)
+    assert (banner.description, banner.image_url) == ("Mùa hè xanh", home_collection.url)
+    assert not r2.attempts and not r2.deleted
+
+
+# UC-17 AC-76: Nhắc về tên bộ tại ô ảnh
+def test_uc17_ac76_create_popup_reminds_name_in_image(pr25, home_collection):
+    page = pr25.staff_client().get(COLLECTIONS)
+    dialog = re.search(r'<dialog id="category-create-dialog"[^>]*>(.*?)</dialog>', page.text, re.S)[1]
+    field = next(label for label in re.findall(r"<label.*?</label>", dialog, re.S) if 'name="banner_image"' in label)
+    assert "Ảnh banner" in field and "Ảnh phải có sẵn tên bộ sưu tập" in field
+
+
+# UC-17 AC-77: Chọn lại bốn sản phẩm khi thêm vào bộ
+def test_uc17_ac77_home_reselects_four_products(pr25, home_collection, storefront_cache):
+    # A đến D tạo từ mới đến cũ, E tạo trước D.
+    products = [pr25.product(variants=(("M", 200_000, stock),)) for stock in (5, 5, 5, 0, 1)]
+    for age, product in enumerate(products):
+        pr25.sql("UPDATE catalog.product SET product_created_at = $2 WHERE product_key = $1",
+                 product.key, datetime(2026, 1, 10 - age, tzinfo=UTC))
+    a, b, c, d, e = products
+    client = pr25.staff_client()
+    add = f"{home_collection.page}/products"
+    assert client.post(add, headers=pr25.origin, data={
+        "product_key": [str(item.key) for item in (a, b, c, d)],
+    }).status_code == 303
+    assert [card.product_id for card in _home(client)[0].products] == [a.id, b.id, c.id, d.id]
+    assert client.post(add, headers=pr25.origin, data={"product_key": [str(e.key)]}).status_code == 303
+    banner, block = _home(client)
+    assert [card.product_id for card in banner.products] == [a.id, b.id, c.id, e.id]
+    assert block.count("<article") == 4 and d.url not in block
+
+
+# UC-17 AC-78: Gỡ sản phẩm cuối cùng của bộ
+def test_uc17_ac78_only_banner_after_last_product_removed(pr25, home_collection, storefront_cache):
+    product = pr25.product(variants=(("M", 200_000, 5),))
+    client = pr25.staff_client()
+    data = {"product_key": [str(product.key)]}
+    assert client.post(f"{home_collection.page}/products", headers=pr25.origin, data=data).status_code == 303
+    assert product.url in _home(client)[1]
+    response = client.post(f"{home_collection.page}/products/remove", headers=pr25.origin, data={**data, "confirm": "yes"})
+    assert response.status_code == 303
+    banner, block = _home(client)
+    assert not banner.products and "<article" not in block
+    assert f'alt="{home_collection.name}"' in block and home_collection.url in block
+
+
+# UC-17 AC-79: Từ chối ảnh thay thế không hợp lệ
+@pytest.mark.parametrize("filename, content, message", [
+    ("bien.png", PNG.ljust(6 * 1024 * 1024, b"x"), "Ảnh banner tối đa 5 MB"),
+    ("bien.jpeg", b"not a jpeg".ljust(1024 * 1024, b"x"), "Ảnh banner phải là JPEG, PNG hoặc WebP"),
+], ids=["png-6mb", "jpeg-sai-chu-ky"])
+def test_uc17_ac79_rejects_invalid_replacement(
+    pr25, r2, home_collection, storefront_cache, filename, content, message,
+):
+    before = home_collection.saved(), dict(r2.objects)
+    response = pr25.staff_client().post(
+        f"{home_collection.page}/edit", headers=pr25.origin,
+        data={"name": "Tên không được lưu", "banner_description": "Mô tả không được lưu"},
+        files={"banner_image": (filename, content, "image/jpeg")},
+    )
+    assert response.status_code == 400 and message in response.text
+    assert (home_collection.saved(), r2.objects) == before
+    assert not r2.attempts and not r2.deleted
+    storefront_cache.delete.assert_not_awaited()
+
+
+# UC-17 AC-81: Dọn banner hết tham chiếu khi xóa bộ
+@pytest.mark.parametrize("commits", [True, False])
+def test_uc17_ac81_removes_banner_only_after_commit(pr25, monkeypatch, r2, home_collection, commits):
+    remove_image = gallery_storage.delete_owned_image
+
+    async def remove_after_commit(url, write_id):
+        async with pr25.sessions() as db:
+            assert await db.get(models.Collection, home_collection.key) is None
+        await remove_image(url, write_id)
+
+    monkeypatch.setattr(gallery_storage, "delete_owned_image", remove_after_commit)
+    if not commits:
+        delete = catalog_repository.delete_a_taxonomy
+
+        async def fail_after_delete(db, kind, key):
+            await delete(db, kind, key)
+            raise SQLAlchemyError("Simulated delete failure")
+
+        monkeypatch.setattr(catalog_repository, "delete_a_taxonomy", fail_after_delete)
+    response = pr25.staff_client().post(f"{home_collection.page}/delete", headers=pr25.origin, data={"confirm": "yes"})
+    assert response.status_code == (303 if commits else 503)
+    assert r2.deleted == ([home_collection.object] if commits else [])
+    assert (home_collection.object in r2.objects) is not commits
+    rows = pr25.sql("SELECT 1 FROM catalog.collection WHERE collection_key = $1", home_collection.key)
+    assert bool(rows) is not commits
+
+
+# UC-17 AC-82: Lưu banner không có mô tả
+def test_uc17_ac82_banner_without_description(pr25, r2, empty_home_collection_slots, storefront_cache):
+    suffix = uuid4().hex
+    name = f"biển {suffix}"
+    client = pr25.staff_client()
+    try:
+        response = client.post(
+            COLLECTIONS, headers=pr25.origin, data={"name": name, "banner_description": ""},
+            files={"banner_image": ("Biển.jpg", JPEG.ljust(1024 * 1024, b"x"), "image/jpeg")},
+        )
+        assert response.status_code == 303
+        key, description = pr25.sql("""
+            SELECT collection_key, collection_banner_description FROM catalog.collection WHERE collection_name = $1
+        """, name)[0]
+        assert description is None
+        assert list(r2.objects) == [f"sobie-collections/bien-{suffix}/bien.webp"]
+        assert client.post(HOME_ORDER, headers=pr25.origin, data={"collection_key": [str(key)]}).status_code == 303
+        banner, block = _home(client)
+        assert banner.name == name and banner.description is None
+        visual = re.search(r'class="home-collection__visual"[^>]*>(.*?)</div>', block, re.S)[1]
+        assert not re.sub("<[^>]+>", "", visual).strip()
+    finally:
+        pr25.sql("DELETE FROM catalog.collection WHERE collection_name = $1", name)

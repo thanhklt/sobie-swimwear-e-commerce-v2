@@ -1,7 +1,9 @@
 import asyncio
 import re
 from contextlib import ExitStack, contextmanager
+from hashlib import sha256
 from html import unescape
+from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -9,6 +11,7 @@ from uuid import uuid4
 
 import pytest
 from passlib.hash import bcrypt as fixture_bcrypt
+from PIL import Image
 from sqlmodel import func, select
 
 from app.modules.catalog.services import taxonomy as service
@@ -101,6 +104,12 @@ def _product_table(response, collection=False):
 
 def _query(path):
     return parse_qs(urlsplit(unescape(path)).query)
+
+
+def _png(color):
+    content = BytesIO()
+    Image.new("RGB", (200, 49), color).save(content, "PNG")
+    return content.getvalue()
 
 
 @contextmanager
@@ -1386,3 +1395,202 @@ def test_uc17_ac70_category_candidates_and_filter_match_size_type(pr25, taxonomy
     """, target.category_key)
     assert str(shoes.category_key) in option_keys
     assert option_keys == {str(key) for key, in expected}
+
+
+# UC-17 AC-2: Chặn thêm trùng tên (không phân biệt hoa/thường)
+def test_uc17_ac2_rejects_duplicate_name_ignoring_case(pr25, taxonomy):
+    taxonomy.create(f"Bikini {taxonomy.suffix}")
+    response = taxonomy.post(CATEGORIES, name=f"bikini {taxonomy.suffix}")
+    assert response.status_code == 409 and "Tên đã tồn tại" in response.text
+    assert pr25.sql("SELECT category_name FROM catalog.category WHERE lower(category_name) = $1",
+                    f"bikini {taxonomy.suffix}") == [(f"Bikini {taxonomy.suffix}",)]
+
+
+# UC-17 AC-18: Phân quyền - Chặn Admin truy cập
+@pytest.mark.parametrize("path", [CATEGORIES, COLLECTIONS])
+def test_uc17_ac18_blocks_admin(pr25, path):
+    client = pr25.staff_client()
+    pr25.sql("""
+        UPDATE identity.account
+        SET account_role_key = (SELECT role_key FROM identity.role WHERE role_code = 'admin'),
+            account_id = 'AD' || substr(account_id, 3)
+        FROM identity.session
+        WHERE session_account_key = account_key AND session_token_hash = $1
+    """, sha256(client.cookies["portal_session"].encode()).hexdigest())
+    response = client.get(path)
+    assert response.status_code == 403
+    assert "Chức năng chỉ dành cho Nhân viên" in response.text
+
+
+# UC-17 AC-19: Phân quyền - Chặn người dùng chưa đăng nhập hoặc Khách hàng
+@pytest.mark.parametrize("path", [CATEGORIES, COLLECTIONS])
+@pytest.mark.parametrize("customer", [False, True])
+def test_uc17_ac19_redirects_to_portal_login(pr25, path, customer):
+    from app.main import app
+
+    client = pr25.client(pr25.customer() if customer else None)
+    if customer:
+        client.cookies.set("portal_session", client.cookies["storefront_session"])
+    response = client.get(path)
+    assert response.status_code == 303
+    assert response.headers["location"] == app.url_path_for("portal_login")
+
+
+# UC-17 AC-21: Chặn tên Danh mục/Bộ sưu tập vượt quá 255 ký tự
+@pytest.mark.parametrize("path, table", [(CATEGORIES, "category"), (COLLECTIONS, "collection")])
+def test_uc17_ac21_rejects_256_character_name(pr25, taxonomy, path, table):
+    name = taxonomy.suffix.ljust(256, "x")
+    response = taxonomy.post(path, name=name)
+    assert response.status_code == 400 and "Tên vượt quá độ dài cho phép" in response.text
+    assert not pr25.sql(f"SELECT 1 FROM catalog.{table} WHERE {table}_name LIKE $1", f"{taxonomy.suffix}%")
+
+
+@contextmanager
+def _collection_popup(browser_type_launch_args, origin, client):
+    with _staff_browser(browser_type_launch_args, origin, client.cookies["portal_session"]) as page:
+        page.set_viewport_size({"width": 1366, "height": 900})
+        assert page.goto(f"{origin}{COLLECTIONS}", wait_until="domcontentloaded").status == 200
+        page.get_by_role("button", name="+ Thêm bộ sưu tập", exact=True).click()
+        yield page, page.locator("#category-create-dialog")
+
+
+# UC-17 AC-52: Lọc sản phẩm theo bộ sưu tập trong popup thêm bộ sưu tập
+# UC-17 AC-53: Lọc sản phẩm chưa thuộc bộ sưu tập trong popup thêm bộ sưu tập
+def test_uc17_ac52_ac53_filters_keep_ticks_and_submit_hidden_products(
+    pr25, r2, taxonomy, live_server, browser_type_launch_args,
+):
+    from playwright.sync_api import expect
+
+    first, second, empty = [
+        taxonomy.create(f"{label} {taxonomy.suffix}", collection=True) for label in ("Bộ một", "Bộ hai", "Bộ rỗng")
+    ]
+    category = taxonomy.create(f"Danh mục {taxonomy.suffix}")
+    a, shared, b, outside = [pr25.product() for _ in range(4)]
+    assert taxonomy.add(category, shared).status_code == 303
+    assert taxonomy.add(first, a, shared, collection=True).status_code == 303
+    assert taxonomy.add(second, shared, b, collection=True).status_code == 303
+    name = f"Bộ mới {taxonomy.suffix}"
+    try:
+        with _collection_popup(browser_type_launch_args, live_server, taxonomy.client) as (page, dialog):
+            by_collection = dialog.locator("#category-collection-filter")
+            by_category = dialog.locator("#category-product-filter")
+            search = dialog.locator("#category-product-search")
+            empty_message = dialog.get_by_text("Không tìm thấy sản phẩm phù hợp.")
+
+            def shown(*products):
+                rows = dialog.locator("[data-category-product]:visible")
+                expect(rows).to_have_count(len(products))
+                assert set(rows.locator("input").evaluate_all("items => items.map(item => item.value)")) == {
+                    str(product.key) for product in products
+                }
+                expect(dialog.locator("#category-selection-count")).to_have_text(f"Đã chọn {ticked} sản phẩm")
+
+            ticked = 0
+            by_collection.select_option(str(first))
+            shown(a, shared)
+            dialog.get_by_label(f"Chọn {a.id}").check()
+            ticked = 1
+            by_collection.select_option(str(second))
+            shown(shared, b)
+            by_category.select_option(str(category))
+            shown(shared)
+            by_category.select_option("")
+            search.fill(b.id)
+            shown(b)
+            by_collection.select_option(str(empty))
+            shown()
+            expect(empty_message).to_be_visible()
+
+            by_collection.select_option("none")
+            search.fill(outside.id.lower())
+            shown(outside)
+            dialog.get_by_label(f"Chọn {outside.id}").check()
+            ticked = 2
+            search.fill(a.id)
+            shown()
+            by_collection.select_option("")
+            shown(a)
+            expect(dialog.get_by_label(f"Chọn {a.id}")).to_be_checked()
+            search.fill(b.id)
+            shown(b)
+
+            dialog.locator('input[name="name"]').fill(name)
+            dialog.locator('input[name="banner_image"]').set_input_files(
+                {"name": "bo-moi.png", "mimeType": "image/png", "buffer": _png("red")},
+            )
+            with page.expect_navigation():
+                dialog.get_by_role("button", name="Tạo bộ sưu tập").click()
+            assert "created=1" in page.url
+        key = pr25.sql("SELECT collection_key FROM catalog.collection WHERE collection_name = $1", name)[0][0]
+        assert collection_members(pr25, key) == {a.key, outside.key}
+        assert collection_members(pr25, first) == {a.key, shared.key}
+        assert a.key in category_members(pr25, a.category_key)
+    finally:
+        pr25.sql("DELETE FROM catalog.collection WHERE collection_name = $1", name)
+
+
+# UC-17 AC-54: Popup thêm bộ sưu tập có banner và bộ lọc sản phẩm
+@pytest.mark.parametrize("dismiss", ["Hủy", "Escape"])
+def test_uc17_ac54_collection_popup_layout_and_dismiss(
+    pr25, r2, taxonomy, live_server, browser_type_launch_args, dismiss,
+):
+    from playwright.sync_api import expect
+
+    name = f"Chưa lưu {taxonomy.suffix}"
+    with _collection_popup(browser_type_launch_args, live_server, taxonomy.client) as (page, dialog):
+        fields = {
+            field: dialog.locator(f'[name="{field}"]') for field in ("name", "banner_image", "banner_description")
+        }
+        for field in ("name", "banner_image"):
+            assert fields[field].get_attribute("required") is not None
+        assert fields["banner_description"].evaluate("item => item.tagName") == "TEXTAREA"
+        assert fields["banner_description"].get_attribute("maxlength") == "300"
+        name_box, image_box, description_box = [field.bounding_box() for field in fields.values()]
+        assert name_box["y"] < image_box["y"] + image_box["height"]
+        assert image_box["y"] < name_box["y"] + name_box["height"]
+        assert description_box["y"] >= max(box["y"] + box["height"] for box in (name_box, image_box))
+        assert description_box["width"] > name_box["width"] + image_box["width"]
+        assert dialog.locator("#category-create-products").bounding_box()["y"] > description_box["y"]
+
+        fields["name"].fill(name)
+        if dismiss == "Escape":
+            page.keyboard.press("Escape")
+        else:
+            dialog.get_by_role("button", name="Hủy").click()
+        expect(dialog).to_be_hidden()
+    assert not pr25.sql("SELECT 1 FROM catalog.collection WHERE collection_name = $1", name)
+    assert not r2.attempts
+
+
+# UC-17 AC-57: Xem trước ảnh banner ngay trong ô chọn tệp
+def test_uc17_ac57_previews_banner_before_submit(taxonomy, live_server, browser_type_launch_args):
+    from playwright.sync_api import expect
+
+    with _collection_popup(browser_type_launch_args, live_server, taxonomy.client) as (page, dialog):
+        posts = []
+        page.on("request", lambda request: posts.append(request.url) if request.method == "POST" else None)
+        banner = dialog.locator('input[name="banner_image"]')
+        preview = dialog.locator("[data-banner-upload] img")
+
+        def choose(name, content):
+            banner.set_input_files({"name": name, "mimeType": "image/png", "buffer": content})
+
+        choose("bien.png", _png("red"))
+        expect(preview).to_be_visible()
+        expect(preview).to_have_attribute("alt", "Ảnh banner: bien.png")
+        image, control = preview.bounding_box(), banner.bounding_box()
+        assert image["x"] + image["width"] <= control["x"]
+        first_source = preview.get_attribute("src")
+
+        choose("song.png", _png("blue"))
+        expect(preview).to_have_attribute("alt", "Ảnh banner: song.png")
+        expect(preview).to_have_count(1)
+        assert preview.get_attribute("src") != first_source
+
+        choose("hong.png", b"not an image")
+        expect(preview).to_have_count(0)
+        choose("bien.png", _png("red"))
+        expect(preview).to_have_count(1)
+        banner.set_input_files([])
+        expect(preview).to_have_count(0)
+        assert not posts
