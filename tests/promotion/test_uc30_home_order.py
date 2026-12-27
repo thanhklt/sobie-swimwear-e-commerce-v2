@@ -23,9 +23,10 @@ def promotions(pr25):
             campaign_key = pr25.sql("""
                 INSERT INTO promotion.campaign (
                     campaign_id, campaign_name, campaign_budget_amount,
-                    campaign_start_date, campaign_end_date
+                    campaign_start_date, campaign_end_date, campaign_display_order_no
                 )
-                SELECT 'CD-' || suffix, 'Chiến dịch UC-30 ' || suffix, 10000000, $1, $2
+                SELECT 'CD-' || suffix, 'Chiến dịch UC-30 ' || suffix, 10000000, $1, $2,
+                       (SELECT COALESCE(MAX(campaign_display_order_no), 0) + 1 FROM promotion.campaign)
                 FROM generate_series(9999, 9000, -1) AS suffix
                 WHERE NOT EXISTS (SELECT 1 FROM promotion.campaign WHERE campaign_id = 'CD-' || suffix)
                 LIMIT 1 RETURNING campaign_key

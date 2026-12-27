@@ -31,6 +31,7 @@ sequenceDiagram
             CS->>CR: create_a_campaign(db, data)
             CR->>CR: _next_campaign_id(db)
             CR->>DB: _next_campaign_id() — SELECT max(campaign_id) cộng 1 → CD-xxxx
+            CR->>DB: read max(campaign_display_order_no) + 1 → campaign_display_order_no
             CR->>DB: create_a_campaign() — INSERT promotion.campaign (flush)
         end
         CS->>CS: campaign_display_status(created)

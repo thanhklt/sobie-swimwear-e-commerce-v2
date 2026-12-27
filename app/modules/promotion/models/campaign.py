@@ -51,3 +51,6 @@ class Campaign(SQLModel, table=True):
         sa_column_kwargs={"server_default": "ENABLED"},
         sa_column_args=(CheckConstraint("campaign_status IN ('ENABLED', 'DISABLED')"),),
     )
+    campaign_display_order_no: int = Field(
+        sa_column_args=(CheckConstraint("campaign_display_order_no > 0"),),
+    )
