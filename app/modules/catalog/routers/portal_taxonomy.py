@@ -110,7 +110,7 @@ async def staff_collection_home_order(
         await taxonomy_service.set_collection_home_order(session_factory, body.collection_key)
     except ValidationError as exc:
         kinds = {error["type"] for error in exc.errors()}
-        code = "too_many" if "too_long" in kinds else "duplicate" if "catalog_collection_home_duplicate" in kinds else "invalid"
+        code = "duplicate" if "catalog_collection_home_duplicate" in kinds else "invalid"
         feedback = {"home_order_error": code}
     except HTTPException as exc:
         if exc.status_code != 400:

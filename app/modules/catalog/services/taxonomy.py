@@ -326,8 +326,8 @@ async def rename_taxonomy(
 
 # UC-17 Quản lý danh mục và bộ sưu tập — Luồng 2b, khóa và lưu toàn bộ thứ tự trang chủ (specs/use-cases/catalog/UC-17-manage-taxonomy.md)
 async def set_collection_home_order(session_factory: Callable[[], AsyncSession], keys: list[UUID]) -> None:
-    if len(keys) > 5 or len(keys) != len(set(keys)):
-        raise CatalogError("Chỉ chọn tối đa 5 bộ sưu tập khác nhau")
+    if len(keys) != len(set(keys)):
+        raise CatalogError("Không chọn trùng bộ sưu tập")
     async with _common._write_transaction(session_factory) as db:
         await taxonomy_repository.create_a_catalog_lock(db, f"catalog.name.{_common._TAXONOMY_TABLES['collections']}")
         collections = await taxonomy_repository.read_collections_for_update(db, keys)

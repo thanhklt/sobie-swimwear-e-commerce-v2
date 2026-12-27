@@ -51,7 +51,6 @@
 {% if is_collection %}
   {% set selected = home_collections|selectattr('home_order_no')|sort(attribute='home_order_no') %}
   {% set order_errors = {
-    'too_many': 'Chỉ chọn tối đa 5 bộ sưu tập',
     'duplicate': 'Không chọn trùng bộ sưu tập',
     'not_found': 'Không tìm thấy bộ sưu tập đã chọn',
     'invalid': 'Dữ liệu biểu mẫu không hợp lệ',
@@ -60,7 +59,7 @@
   {% if order_error %}<p class="error" role="alert">{{ order_error }}</p>{% endif %}
   <section class="panel taxonomy-panel collection-home-order" aria-labelledby="collection-home-order-heading">
     <div class="panel-heading">
-      <h2 id="collection-home-order-heading">Hiển thị trên trang chủ (<span id="collection-home-order-count" aria-live="polite">{{ selected|length }}/5</span>)</h2>
+      <h2 id="collection-home-order-heading">Hiển thị trên trang chủ (<span id="collection-home-order-count" aria-live="polite">{{ selected|length }}</span>)</h2>
     </div>
     <form id="collection-home-order" method="post" action="{{ request.url_for('staff_collection_home_order').path ~ write_query }}">
       <div class="collection-home-order__columns">
@@ -77,7 +76,6 @@
           </ul>
         </div>
       </div>
-      <p id="collection-home-order-full" class="muted"{% if selected|length < 5 %} hidden{% endif %}>Kéo thả lên một bộ đang hiển thị để thay thế</p>
       <div id="collection-home-order-dirty" class="notice" role="status" hidden>Thứ tự trang chủ có thay đổi chưa lưu.</div>
       <div class="form-actions"><button type="submit" disabled>Lưu thứ tự trang chủ</button></div>
     </form>
@@ -94,34 +92,26 @@
   const home = document.getElementById('collection-home-list');
   const other = document.getElementById('collection-other-list');
   const count = document.getElementById('collection-home-order-count');
-  const fullHint = document.getElementById('collection-home-order-full');
   const dirtyHint = document.getElementById('collection-home-order-dirty');
   const save = form.querySelector('button[type="submit"]');
-  const limit = 5;
   const currentOrder = () => Array.from(home.children, row => row.dataset.collection).join(',');
   const savedOrder = currentOrder();
   let dragged = null;
   let dropTarget = null;
 
   function refresh() {
-    const full = home.children.length === limit;
     for (const row of form.querySelectorAll('[data-collection]')) {
       const selected = row.parentElement === home;
       row.querySelector('input').disabled = !selected;
       for (const button of row.querySelectorAll('[data-move]')) {
         const action = button.dataset.move;
         button.hidden = selected ? action === 'add' : action !== 'add';
-        if (action === 'add') {
-          if (full) button.setAttribute('aria-describedby', fullHint.id);
-          else button.removeAttribute('aria-describedby');
-        }
-        button.disabled = button.hidden || (action === 'add' && full)
+        button.disabled = button.hidden
           || (action === 'up' && row === home.firstElementChild)
           || (action === 'down' && row === home.lastElementChild);
       }
     }
-    count.textContent = home.children.length + '/' + limit;
-    fullHint.hidden = !full;
+    count.textContent = home.children.length;
     save.disabled = dirtyHint.hidden = currentOrder() === savedOrder;
   }
 
@@ -165,10 +155,6 @@
   home.addEventListener('dragover', event => {
     if (!dragged) return;
     const target = event.target.closest('[data-collection]');
-    if (!target && dragged.parentElement !== home && home.children.length === limit) {
-      markDropTarget(null);
-      return;
-    }
     event.preventDefault();
     event.dataTransfer.dropEffect = 'move';
     markDropTarget(target || home);
@@ -184,15 +170,12 @@
     const fromHome = dragged.parentElement === home;
     event.preventDefault();
     if (target && target !== dragged) {
-      if (!fromHome && home.children.length === limit) {
-        target.replaceWith(dragged);
-        other.append(target);
-      } else if (fromHome && dragged.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING) {
+      if (fromHome && dragged.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING) {
         target.after(dragged);
       } else {
         target.before(dragged);
       }
-    } else if (!target && (fromHome || home.children.length < limit)) {
+    } else if (!target) {
       home.append(dragged);
     }
     markDropTarget(null);
