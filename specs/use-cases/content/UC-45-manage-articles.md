@@ -21,7 +21,7 @@ Nhân viên mở mục quản lý bài viết Góc SOBIE tại portal.
 2. Nhân viên chọn tạo bài, nhập tiêu đề và nội dung, có thể tải ảnh đại diện và chèn ảnh vào nội dung rồi bấm lưu.
 3. Máy chủ cắt khoảng trắng hai đầu tiêu đề, yêu cầu từ 1 đến 255 ký tự.
 4. Máy chủ lọc nội dung trước khi lưu. Chỉ giữ văn bản và 6 loại định dạng gồm đề mục, chữ đậm, chữ nghiêng, danh sách, liên kết và ảnh. Loại script, thuộc tính sự kiện, liên kết `javascript:` và mọi thành phần ngoài danh sách cho phép. Giữ ảnh ngoài trong nội dung bài nếu địa chỉ dùng HTTP hoặc HTTPS. Loại mọi kiểu địa chỉ ảnh ngoài khác, kể cả `javascript:` và `data:`.
-5. Hệ thống yêu cầu nội dung sau lọc có chữ hoặc ảnh. Với tệp tải lên làm ảnh đại diện hoặc ảnh trong bài, hệ thống nhận diện JPEG, PNG hoặc WebP bằng chữ ký tệp, giới hạn 5 MB mỗi ảnh và tải ảnh hợp lệ lên R2.
+5. Hệ thống yêu cầu nội dung sau lọc có chữ hoặc ảnh, tối đa 20.000 ký tự chữ. Với tệp tải lên làm ảnh đại diện hoặc ảnh trong bài, hệ thống nhận diện JPEG, PNG hoặc WebP bằng chữ ký tệp, giới hạn 5 MB mỗi ảnh và tải ảnh hợp lệ lên R2.
 6. Trong một transaction, hệ thống sinh địa chỉ duy nhất từ tiêu đề, lưu bài ở trạng thái Ẩn, cuối thứ tự, cùng thời điểm tạo và cập nhật theo UTC. Địa chỉ dùng chữ thường không dấu và số, nối bằng dấu gạch ngang. Nếu trùng, thêm số vào cuối địa chỉ bài sau, kể cả khi ghi đồng thời.
 7. Sau khi PostgreSQL commit, hệ thống xóa cache Redis của danh sách bài Hiển thị, dọn ảnh hết tham chiếu theo 7a và báo thành công. Áp dụng cho tạo, sửa, đổi trạng thái, đổi thứ tự và xóa bài.
 
@@ -34,7 +34,7 @@ Nhân viên mở mục quản lý bài viết Góc SOBIE tại portal.
 
 ## Exceptions
 - **E1. Sai quyền:** Từ chối Admin và Khách hàng kể cả khi gửi yêu cầu trực tiếp. Không trả dữ liệu quản lý hay ghi thay đổi.
-- **E2. Thiếu hoặc sai dữ liệu:** Tiêu đề rỗng, quá dài, không có chữ cái hay chữ số nào để sinh địa chỉ, hoặc nội dung sau lọc không có chữ và không có ảnh thì báo lỗi và từ chối lưu.
+- **E2. Thiếu hoặc sai dữ liệu:** Tiêu đề rỗng, quá dài, không có chữ cái hay chữ số nào để sinh địa chỉ, nội dung sau lọc không có chữ và không có ảnh, hoặc nội dung quá 20.000 ký tự thì báo lỗi và từ chối lưu.
 - **E3. Lỗi ảnh:** Chỉ cần một tệp sai định dạng, vượt 5 MB hoặc tải lên R2 thất bại, từ chối cả lần lưu. Báo lỗi, giữ dữ liệu đã nhập và bài hiện có. Dọn ảnh theo 7a.
 - **E4. Danh sách thay đổi:** Nếu danh sách gửi lên không còn khớp do bài được thêm hoặc xóa, từ chối toàn bộ thứ tự mới và yêu cầu tải lại.
 - **E5. Lỗi ghi DB:** Khi rollback, giữ nguyên dữ liệu cũ, không xóa cache và áp dụng 7a. Nếu chưa rõ kết quả commit, giữ ảnh và ghi log theo UC-14 E11.
@@ -182,6 +182,12 @@ Given: Nhân viên có 1 bài
 When: Nhân viên mở danh sách, trang tạo và trang sửa
 Then: cả 3 trang không có hẹn giờ đăng, bình luận, chia sẻ, phân loại, tìm kiếm bài viết hay xem trước
 
+### AC-28: Giới hạn số ký tự của nội dung
+Given: tiêu đề hợp lệ
+When: Nhân viên lần lượt lưu nội dung có 20.000 và 20.001 ký tự chữ, cả hai có thêm định dạng và ảnh
+Then: lần đầu lưu được, lần sau báo lỗi kèm số ký tự hiện có, không tạo bài và giữ nội dung đã nhập
+And: nội dung ngắn dán kèm hơn 1 MB định dạng và ảnh nhúng vẫn lưu được, phần dán kèm bị loại
+
 ## Dependencies
 - **Downstream UC:** [UC-44 Xem bài viết Góc SOBIE](UC-44-view-articles.md), [UC-09 Xem trang chủ](../catalog/UC-09-view-home-page.md).
 - **Related:** [UC-14 E11](../catalog/UC-14-manage-products.md) về ảnh và [UC-17 E4](../catalog/UC-17-manage-taxonomy.md) về lỗi Redis sau commit.
@@ -202,6 +208,7 @@ Then: cả 3 trang không có hẹn giờ đăng, bình luận, chia sẻ, phân
 - Portal hiện mọi bài trên một trang theo thứ tự đã lưu, cho kéo thả hoặc dùng nút Lên/Xuống rồi bấm Lưu. Danh sách không còn khớp với DB thì từ chối và yêu cầu tải lại. (GD-117, đã chốt 27/12/2026)
 - Bảng `content.article` không có bảng ảnh riêng. Khi dọn ảnh R2, hệ thống tìm địa chỉ ảnh trong ảnh đại diện và nội dung của các bài còn lại. Không lưu người viết. (GD-156, đã chốt 26/12/2026)
 - Bài không có ảnh đại diện dùng ảnh mặc định ghi ở UC-44. (GD-166, đã chốt 27/12/2026)
+- Nội dung mỗi bài tối đa 20.000 ký tự, chỉ đếm chữ người đọc thấy kể cả khoảng trắng, không tính tiêu đề, ảnh và mã định dạng. Không giới hạn theo dung lượng. (đã chốt 27/12/2026)
 
 ### Giả định [GD]
 Không còn giả định chờ duyệt.
@@ -212,3 +219,4 @@ Không còn giả định chờ duyệt.
 - v3 (2026-12-26): Chấp nhận ảnh ngoài HTTP và HTTPS trong nội dung bài.
 - v4 (2026-12-26): thử lại tối đa 3 lần khi xóa cache lỗi, theo quy tắc chung của UC dùng cache.
 - v5 (2026-12-27): chốt cách xếp thứ tự (GD-117), bảng `content.article` (GD-156) và ảnh mặc định (GD-166).
+- v6 (2026-12-27): giới hạn nội dung 20.000 ký tự, thêm AC-28.

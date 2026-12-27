@@ -11,6 +11,7 @@ from app.modules.content import article_html, article_images, cache, models, sch
 from app.modules.content.errors import ContentError
 from app.modules.content.repository import articles as article_repository
 from app.modules.content.services import _common
+from app.shared.formatting import group_thousands
 from app.shared.slugs import slugify
 
 
@@ -145,6 +146,9 @@ async def _prepare(
         errors["title"] = "Tiêu đề cần có ít nhất một chữ cái hoặc chữ số."
     if not draft.has_content:
         errors["content"] = "Vui lòng nhập nội dung có chữ hoặc ảnh."
+    elif draft.text_length > schemas.MAX_CONTENT_LENGTH:
+        limit, length = group_thousands(schemas.MAX_CONTENT_LENGTH), group_thousands(draft.text_length)
+        errors["content"] = f"Nội dung tối đa {limit} ký tự, hiện có {length} ký tự."
     if errors:
         raise ContentError("Bài viết chưa được lưu.", errors=errors)
 

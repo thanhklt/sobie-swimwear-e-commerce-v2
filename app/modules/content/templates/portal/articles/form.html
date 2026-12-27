@@ -33,6 +33,7 @@
   </fieldset>
 
   <p id="article-content-label" class="article-label">Nội dung <span class="required" aria-hidden="true">*</span></p>
+  <p id="article-content-hint" class="muted">Tối đa 20.000 ký tự, không tính ảnh.</p>
   <div id="article-editor-tools" class="article-tools" role="toolbar" aria-label="Định dạng nội dung" aria-controls="article-editor" hidden>
     <button type="button" class="button-secondary" data-format="heading">Đề mục</button>
     <button type="button" class="button-secondary" data-format="bold"><strong>Đậm</strong></button>
@@ -42,8 +43,8 @@
     <button type="button" class="button-secondary" data-format="link">Liên kết</button>
     <button type="button" class="button-secondary" data-format="image">Ảnh</button>
   </div>
-  <div id="article-editor" class="article-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="article-content-label" aria-required="true" data-field="content"{% if errors.content %} aria-invalid="true"{% endif %} hidden></div>
-  <textarea id="article-content" name="content" aria-labelledby="article-content-label">{{ content }}</textarea>
+  <div id="article-editor" class="article-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="article-content-label" aria-describedby="article-content-hint" aria-required="true" data-field="content"{% if errors.content %} aria-invalid="true"{% endif %} hidden></div>
+  <textarea id="article-content" name="content" aria-labelledby="article-content-label" aria-describedby="article-content-hint">{{ content }}</textarea>
   <input id="article-content-images" type="file" name="content_image" multiple hidden>
   <input id="article-image-picker" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
 

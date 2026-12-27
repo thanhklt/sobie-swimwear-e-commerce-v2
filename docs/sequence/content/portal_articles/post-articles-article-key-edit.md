@@ -28,8 +28,8 @@ sequenceDiagram
         Router-->>Browser: 404 error.html
     end
     Service->>Html: clean(content, upload:N)
-    Html-->>Service: HTML đã lọc, địa chỉ ảnh, có nội dung hay không
-    alt Tiêu đề hoặc nội dung không hợp lệ (E2)
+    Html-->>Service: HTML đã lọc, địa chỉ ảnh, có nội dung hay không, số ký tự chữ
+    alt Tiêu đề không hợp lệ, nội dung trống hoặc quá 20.000 ký tự (E2)
         Service-->>Router: ContentError 400
         Router-->>Browser: 400 form.html giữ tiêu đề và nội dung
     end

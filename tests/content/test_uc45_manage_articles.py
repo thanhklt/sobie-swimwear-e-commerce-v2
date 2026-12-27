@@ -548,3 +548,18 @@ def test_uc45_ac27_no_out_of_scope_features(articles, staff):
         for feature in ("hẹn giờ", "bình luận", "chia sẻ", "phân loại", "danh mục", "tìm kiếm", "xem trước"):
             assert feature not in content.lower(), (path, feature)
         assert not re.search(r'type="(?:search|date|datetime-local|time)"', content)
+
+
+# UC-45 AC-28: Giới hạn số ký tự của nội dung
+def test_uc45_ac28_content_length_counts_visible_text(articles, staff):
+    def content(length):
+        words = "ơ" * (length - 4)
+        return f'<h2>a&amp;</h2><p><strong> b</strong>{words}<img src="https://example.org/a.jpg" alt="Áo bơi"></p>'
+
+    assert_saved(create(staff, "Vừa đủ", content(20_000)))
+    assert [row["article_content"] for row in articles.rows()] == [content(20_000)]
+    response = create(staff, "Quá dài", content(20_001))
+    assert response.status_code == 400
+    assert "Nội dung tối đa 20.000 ký tự, hiện có 20.001 ký tự." in response.text
+    assert form_content(response) == content(20_001)
+    assert articles.titles() == ["Vừa đủ"]

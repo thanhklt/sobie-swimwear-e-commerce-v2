@@ -23,8 +23,8 @@ sequenceDiagram
     Note over Router: _employee → require_roles(Role.EMPLOYEE): thiếu phiên 303 → đăng nhập, sai vai trò 403. Mọi phản hồi có Cache-Control: no-store
     Router->>Service: create_article(session_factory, form)
     Service->>Html: clean(content, upload:N)
-    Html-->>Service: HTML đã lọc, địa chỉ ảnh, có nội dung hay không
-    alt Tiêu đề hoặc nội dung không hợp lệ (E2)
+    Html-->>Service: HTML đã lọc, địa chỉ ảnh, có nội dung hay không, số ký tự chữ
+    alt Tiêu đề không hợp lệ, nội dung trống hoặc quá 20.000 ký tự (E2)
         Service-->>Router: ContentError 400
         Router-->>Browser: 400 form.html giữ tiêu đề và nội dung
     end

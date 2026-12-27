@@ -9,6 +9,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstr
 from starlette.datastructures import UploadFile as StarletteUploadFile
 
 MAX_TITLE_LENGTH = 255
+MAX_CONTENT_LENGTH = 20_000  # ký tự chữ người đọc thấy, không tính ảnh và mã định dạng
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 ArticleStatus = Literal["HIDDEN", "VISIBLE"]

@@ -180,3 +180,17 @@ def test_uc45_ac19_reorder_with_keyboard_only(articles, open_staff):
         expect(page.get_by_role("status").filter(has_text="Đã lưu thứ tự")).to_be_visible()
         assert shown_titles(page) == ["A", "C", "B"]
     assert articles.titles() == ["A", "C", "B"]
+
+
+# UC-45 AC-28: Giới hạn số ký tự, không giới hạn dung lượng phần dán kèm
+def test_uc45_ac28_heavy_paste_is_saved(articles, open_staff):
+    with open_staff(f"{URL}/new") as page:
+        page.get_by_label("Tiêu đề").fill("Dán từ Word")
+        page.get_by_role("textbox", name="Nội dung").evaluate("""editor => {
+            const style = `font-family: ${'x'.repeat(700000)}`;
+            editor.innerHTML = `<p><span style="${style}">Chữ dán</span>`
+                + `<img src="data:image/png;base64,${'A'.repeat(700000)}"></p>`;
+        }""")
+        page.get_by_role("button", name="Lưu bài viết").click()
+        expect(page.get_by_role("status").filter(has_text="Đã thêm bài viết")).to_be_visible()
+    assert [row["article_content"] for row in articles.rows()] == ["<p>Chữ dán</p>"]

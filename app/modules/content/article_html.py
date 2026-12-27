@@ -36,6 +36,7 @@ class ArticleHtml:
     html: str
     image_urls: frozenset[str]
     has_content: bool
+    text_length: int  # số ký tự chữ được giữ lại, kể cả khoảng trắng
 
 
 def clean_text(value: str) -> str:
@@ -51,7 +52,10 @@ def clean(html: str, uploads: Mapping[str, str] | None = None) -> ArticleHtml:
     parser.feed(html[:end] + html[end:].replace("<", "&lt;"))
     parser.close()
     parser.finish()
-    return ArticleHtml("".join(parser.out), frozenset(parser.image_urls), parser.has_text or bool(parser.image_urls))
+    return ArticleHtml(
+        "".join(parser.out), frozenset(parser.image_urls), parser.has_text or bool(parser.image_urls),
+        parser.text_length,
+    )
 
 
 def _clean_url(value: str) -> str:
@@ -84,6 +88,7 @@ class _Rebuilder(HTMLParser):
         self.dropped: str | None = None
         self.dropped_depth = 0
         self.has_text = False
+        self.text_length = 0
         self.image_urls: list[str] = []
 
     def finish(self) -> None:
@@ -209,6 +214,7 @@ class _Rebuilder(HTMLParser):
             return  # khoảng trắng giữa các khối
         self._open_flow()
         self.out.append(escape(data, quote=False))
+        self.text_length += len(data)
         self.has_text = self.has_text or any(
             not char.isspace() and unicodedata.category(char)[0] != "C" for char in data
         )

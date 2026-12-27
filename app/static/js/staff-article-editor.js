@@ -113,6 +113,9 @@
       image.setAttribute('src', `upload:${used.items.length}`);
       used.items.add(file);
     }
+    // Máy chủ luôn bỏ style và ảnh nhúng data:. Bỏ trước khi gửi để nội dung dán từ Word không vượt cỡ biểu mẫu.
+    for (const image of copy.querySelectorAll('img[src^="data:" i]')) image.remove();
+    for (const element of copy.querySelectorAll('[style]')) element.removeAttribute('style');
     source.value = copy.body.innerHTML;
     contentImages.files = used.files;
   }, { capture: true });

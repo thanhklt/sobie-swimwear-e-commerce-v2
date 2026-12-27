@@ -54,7 +54,7 @@ class _ArticleRoute(APIRoute):
                 # FastAPI đọc form trước khi kiểm tra quyền, nên phải kiểm tra quyền rồi mới trả trang lỗi.
                 await _employee(request)
                 return _error_page(request, ContentError(
-                    "Không đọc được biểu mẫu. Nội dung bài viết tối đa 1 MB, không tính ảnh.",
+                    "Không đọc được biểu mẫu. Hãy bỏ bớt định dạng hoặc ảnh dán kèm trong nội dung rồi lưu lại.",
                 ))
 
         return respond
