@@ -22,7 +22,7 @@ class Product(SQLModel, table=True):
     product_name: str = Field(max_length=255)
     product_description: str | None = Field(default=None, sa_type=Text)
     product_total_score_review: Decimal = Field(
-        max_digits=3, decimal_places=2, sa_column_kwargs={"server_default": literal(0)},
+        max_digits=2, decimal_places=1, sa_column_kwargs={"server_default": literal(0)},
     )
     product_status: str = Field(
         max_length=20, sa_column_kwargs={"server_default": "INACTIVE"},

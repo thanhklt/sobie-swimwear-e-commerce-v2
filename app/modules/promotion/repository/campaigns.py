@@ -36,6 +36,9 @@ async def _next_campaign_id(db: AsyncSession) -> str:
 
 async def create_a_campaign(db: AsyncSession, data: dict[str, Any]) -> dict[str, Any]:
     campaign_id = await _next_campaign_id(db)
+    campaign_display_order_no = int((await db.exec(
+        select(func.coalesce(func.max(col(models.Campaign.campaign_display_order_no)), 0))
+    )).one()) + 1
     row = models.Campaign(
         campaign_id=campaign_id,
         campaign_name=data["campaign_name"],
@@ -45,6 +48,7 @@ async def create_a_campaign(db: AsyncSession, data: dict[str, Any]) -> dict[str,
         campaign_start_date=data["start_date"],
         campaign_end_date=data["end_date"],
         campaign_status="ENABLED",
+        campaign_display_order_no=campaign_display_order_no,
     )
     db.add(row)
     await db.flush()

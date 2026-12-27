@@ -339,7 +339,6 @@ def test_uc17_ac33_rejects_invalid_home_order_without_writing(pr25, collection_k
     monkeypatch.setattr(cache, "get_redis", lambda: SimpleNamespace(delete=delete))
     client = pr25.staff_client()
     for keys, code, message in [
-        (collection_keys, "too_many", "Chỉ chọn tối đa 5 bộ sưu tập"),
         ([collection_keys[0], collection_keys[0]], "duplicate", "Không chọn trùng bộ sưu tập"),
         ([collection_keys[1], deleted], "not_found", "Không tìm thấy bộ sưu tập đã chọn"),
     ]:
@@ -350,17 +349,6 @@ def test_uc17_ac33_rejects_invalid_home_order_without_writing(pr25, collection_k
         assert message in client.get(response.headers["location"]).text
         assert saved_home_keys(pr25) == collection_keys[:5]
     delete.assert_not_awaited()
-
-
-# UC-17 AC-34: Hoán đổi bộ sưu tập khi đủ 5
-def test_uc17_ac34_saves_replacement_in_the_same_home_position(pr25, collection_keys):
-    new_order = [*collection_keys[:2], collection_keys[5], *collection_keys[3:5]]
-    response = submit_home_order(pr25, new_order)
-    assert response.status_code == 303 and response.headers["location"] == f"{COLLECTIONS}?saved=1"
-    assert saved_home_keys(pr25) == new_order
-    page = pr25.staff_client().get(COLLECTIONS)
-    _, other_list = page.text.split('<ul id="collection-other-list"', 1)
-    assert f'data-collection="{collection_keys[2]}"' in other_list.split("</ul>", 1)[0]
 
 
 # UC-17 AC-66: Giữ bộ hợp lệ và cập nhật hai khung sau khi ghi

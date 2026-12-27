@@ -30,10 +30,11 @@ def orders(pr25, request):
         campaign_key = saved("""
             INSERT INTO promotion.campaign (
                 campaign_id, campaign_name, campaign_budget_amount, campaign_used_amount,
-                campaign_start_date, campaign_end_date
+                campaign_start_date, campaign_end_date, campaign_display_order_no
             )
             SELECT 'CD-' || n, 'Chiến dịch kiểm thử UC-22', 10000000, 60000,
-                   now() - interval '1 day', now() + interval '1 day'
+                   now() - interval '1 day', now() + interval '1 day',
+                   (SELECT COALESCE(MAX(campaign_display_order_no), 0) + 1 FROM promotion.campaign)
             FROM generate_series(9000, 9999) AS n
             WHERE NOT EXISTS (SELECT 1 FROM promotion.campaign WHERE campaign_id = 'CD-' || n)
             LIMIT 1 RETURNING campaign_key

@@ -31,9 +31,10 @@ def test_uc37_ac12_statistics_uses_net_checkout_revenue(reporting_db, place_orde
     campaign_key = data._value(
         """
         INSERT INTO promotion.campaign (
-            campaign_id, campaign_name, campaign_budget_amount, campaign_start_date, campaign_end_date
+            campaign_id, campaign_name, campaign_budget_amount, campaign_start_date, campaign_end_date,
+            campaign_display_order_no
         )
-        VALUES ('CD-0001', 'Chiến dịch thống kê UC-37', 10000000, now() - interval '1 day', now() + interval '1 day')
+        VALUES ('CD-0001', 'Chiến dịch thống kê UC-37', 10000000, now() - interval '1 day', now() + interval '1 day', 1)
         RETURNING campaign_key
         """
     )

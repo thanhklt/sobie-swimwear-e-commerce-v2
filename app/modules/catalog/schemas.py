@@ -339,7 +339,7 @@ class CollectionCreateForm(CollectionForm):
 
 
 class CollectionHomeOrderForm(BaseModel):
-    collection_key: list[UUID] = Field(default_factory=list, max_length=5)
+    collection_key: list[UUID] = Field(default_factory=list)
 
     @field_validator("collection_key")
     @classmethod

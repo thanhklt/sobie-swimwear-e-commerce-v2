@@ -1,8 +1,8 @@
 # POST /portal/catalog/taxonomy/collections/home-order
 
-Luồng 2b của UC-17. Form gửi `collection_key` lặp lại theo thứ tự hiển thị. Danh sách có từ 0 đến 5 khóa.
+Luồng 2b của UC-17. Form gửi `collection_key` lặp lại theo thứ tự hiển thị. Danh sách có thể rỗng và không giới hạn số khóa.
 Query của form giữ trạng thái hai khung để dùng cho URL chuyển hướng.
-Mã lỗi `home_order_error` (`too_many`, `duplicate`, `not_found`, `invalid`) được tab Bộ sưu tập đổi sang câu thông báo cố định,
+Mã lỗi `home_order_error` (`duplicate`, `not_found`, `invalid`) được tab Bộ sưu tập đổi sang câu thông báo cố định,
 không in nguyên văn chuỗi trên URL.
 
 ```mermaid
@@ -21,10 +21,10 @@ sequenceDiagram
     Router->>Router: kiểm tra content-type, request.form_error, submission.form_data()
     Router->>Router: CollectionHomeOrderForm.model_validate({"collection_key": [...]})
     alt ValidationError hoặc form lỗi
-        Router-->>Browser: 303 → taxonomy_url(collections, home_order_error=too_many, duplicate hoặc invalid)
+        Router-->>Browser: 303 → taxonomy_url(collections, home_order_error=duplicate hoặc invalid)
     end
     Router->>Service: set_collection_home_order(session_factory, body.collection_key)
-    alt Hơn 5 khóa hoặc trùng
+    alt Khóa trùng
         Service-->>Router: CatalogError 400
         Router-->>Browser: 303 → taxonomy_url(collections, home_order_error=invalid)
     end

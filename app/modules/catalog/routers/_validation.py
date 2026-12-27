@@ -39,8 +39,6 @@ def _field_errors(exc: ValidationError | RequestValidationError) -> dict[str, st
             message = "Trang phải là số nguyên dương"
         elif field == "banner_image" and code == "missing":
             message = "Vui lòng chọn ảnh banner"
-        elif field == "collection_key" and code == "too_long":
-            message = "Chỉ chọn tối đa 5 bộ sưu tập"
         elif field == "size_key" and code in {"missing", "too_short"}:
             message = "Vui lòng chọn size"
         elif field == "sell_price" and code == "less_than_equal":

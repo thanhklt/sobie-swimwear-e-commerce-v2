@@ -1233,18 +1233,79 @@ def test_uc17_ac67_preserves_panel_state_after_home_order_and_frees_deleted_slot
     badge = r'\s*<span class="collection-home-badge"><span[^>]*>⌂</span> Trang chủ #1</span>'
     assert re.search(rf'{re.escape(names[-1])}</span>{badge}', workspace)
     assert re.search(rf'<h2 id="collection-products-heading">{re.escape(names[-1])}</h2>{badge}', workspace)
-    assert 'id="collection-home-order-count" aria-live="polite">3/5</span>' in refreshed.text
+    assert 'id="collection-home-order-count" aria-live="polite">3</span>' in refreshed.text
 
     deleted = taxonomy.post(f"{COLLECTIONS}/{removed}/delete?{urlencode(filters)}", confirm="yes")
     assert deleted.status_code == 303
     redirected = taxonomy.client.get(deleted.headers["location"])
     assert _collection_rows(redirected) == [names[-1]]
-    assert 'id="collection-home-order-count" aria-live="polite">2/5</span>' in redirected.text
+    assert 'id="collection-home-order-count" aria-live="polite">2</span>' in redirected.text
     home = pr25.sql("""
         SELECT collection_key, collection_home_order_no FROM catalog.collection
         WHERE collection_home_order_no IS NOT NULL ORDER BY collection_home_order_no
     """)
     assert [tuple(item) for item in home] == [(selected, 1), (third, 3)]
+
+
+# UC-17 AC-71: Lưu bảy bộ sưu tập trên trang chủ
+def test_uc17_ac71_saves_seven_home_collections(
+    pr25, empty_home_collection_slots, taxonomy, live_server, browser_type_launch_args,
+):
+    from playwright.sync_api import expect
+
+    names = [f"{letter} {taxonomy.suffix}" for letter in "ABCDEFG"]
+    keys = [
+        taxonomy.create(name, collection=True, home_order=index + 1 if index < 5 else None)
+        for index, name in enumerate(names)
+    ]
+    with _staff_browser(browser_type_launch_args, live_server, taxonomy.client.cookies["portal_session"]) as page:
+        response = page.goto(f"{live_server}{COLLECTIONS}?q={taxonomy.suffix}", wait_until="domcontentloaded")
+        assert response and response.status == 200
+        for name in names[5:]:
+            page.get_by_role("button", name=f"Thêm · {name}").click()
+        expect(page.locator("#collection-home-order-heading")).to_have_text("Hiển thị trên trang chủ (7)")
+        page.get_by_role("button", name="Lưu thứ tự trang chủ").click()
+        expect(page).to_have_url(re.compile(r"[?&]saved=1(&|$)"))
+        expect(page.locator("#collection-home-order-heading")).to_have_text("Hiển thị trên trang chủ (7)")
+
+    home = pr25.sql("""
+        SELECT collection_key, collection_home_order_no FROM catalog.collection
+        WHERE collection_key = ANY($1::uuid[]) ORDER BY collection_home_order_no
+    """, keys)
+    assert [tuple(row) for row in home] == [(key, index) for index, key in enumerate(keys, 1)]
+    storefront = pr25.client().get("/", headers={"Accept": "text/html"})
+    assert storefront.status_code == 200
+    block = storefront.text.split('id="bo-suu-tap"', 1)[1].split('<ul class="home-benefits"', 1)[0]
+    assert re.findall(r'<img [^>]*alt="([^"]+)"', block) == names
+
+
+# UC-17 AC-72: Chèn bộ chưa chọn vào giữa danh sách
+def test_uc17_ac72_drop_inserts_at_position(
+    pr25, empty_home_collection_slots, taxonomy, live_server, browser_type_launch_args,
+):
+    from playwright.sync_api import expect
+
+    names = [f"{letter} {taxonomy.suffix}" for letter in "ABCDEF"]
+    keys = [
+        taxonomy.create(name, collection=True, home_order=index + 1 if index < 5 else None)
+        for index, name in enumerate(names)
+    ]
+    with _staff_browser(browser_type_launch_args, live_server, taxonomy.client.cookies["portal_session"]) as page:
+        response = page.goto(f"{live_server}{COLLECTIONS}?q={taxonomy.suffix}", wait_until="domcontentloaded")
+        assert response and response.status == 200
+        source = page.locator(f'#collection-other-list li[data-collection="{keys[5]}"] .collection-home-order__handle')
+        target = page.locator(f'#collection-home-list li[data-collection="{keys[2]}"]')
+        source.drag_to(target)
+        expect(page.locator("#collection-home-order-count")).to_have_text("6")
+        page.get_by_role("button", name="Lưu thứ tự trang chủ").click()
+        expect(page).to_have_url(re.compile(r"[?&]saved=1(&|$)"))
+
+    ordered_keys = [keys[0], keys[1], keys[5], keys[2], keys[3], keys[4]]
+    home = pr25.sql("""
+        SELECT collection_key, collection_home_order_no FROM catalog.collection
+        WHERE collection_key = ANY($1::uuid[]) ORDER BY collection_home_order_no
+    """, keys)
+    assert [tuple(row) for row in home] == [(key, index) for index, key in enumerate(ordered_keys, 1)]
 
 
 # UC-17 AC-1: Tạo danh mục với loại size

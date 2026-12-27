@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, Index, SmallInteger, func, text
+from sqlalchemy import CheckConstraint, Index, func, text
 from sqlmodel import Field, SQLModel
 
 
@@ -23,7 +23,7 @@ class Category(SQLModel, table=True):
 class Collection(SQLModel, table=True):
     __tablename__ = "collection"
     __table_args__ = (
-        CheckConstraint("collection_home_order_no BETWEEN 1 AND 5", name="collection_home_order_no_ck"),
+        CheckConstraint("collection_home_order_no > 0", name="collection_home_order_no_ck"),
         Index(
             "collection_home_order_no_uq",
             "collection_home_order_no",
@@ -39,7 +39,7 @@ class Collection(SQLModel, table=True):
     collection_name: str = Field(max_length=255, unique=True)
     collection_banner_image_url: str = Field(max_length=500, nullable=False)
     collection_banner_description: str | None = Field(default=None, max_length=300)
-    collection_home_order_no: int | None = Field(default=None, sa_type=SmallInteger)
+    collection_home_order_no: int | None = Field(default=None)
 
 
 class Gender(SQLModel, table=True):

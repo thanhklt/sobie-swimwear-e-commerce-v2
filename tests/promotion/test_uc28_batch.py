@@ -23,10 +23,12 @@ def test_uc28_batch(pr25, monkeypatch):
     b, c = pr25.product(variants=variants), pr25.product(variants=variants)
     campaign_key, campaign_id = pr25.sql("""
         INSERT INTO promotion.campaign (
-            campaign_id, campaign_name, campaign_budget_amount, campaign_start_date, campaign_end_date
+            campaign_id, campaign_name, campaign_budget_amount, campaign_start_date, campaign_end_date,
+            campaign_display_order_no
         )
         SELECT 'CD-' || suffix, 'Chiến dịch kiểm thử UC-28 Batch', 20000000,
-               now() - interval '1 day', now() + interval '7 days'
+               now() - interval '1 day', now() + interval '7 days',
+               (SELECT COALESCE(MAX(campaign_display_order_no), 0) + 1 FROM promotion.campaign)
         FROM generate_series(9999, 9000, -1) AS suffix
         WHERE NOT EXISTS (SELECT 1 FROM promotion.campaign WHERE campaign_id = 'CD-' || suffix)
         LIMIT 1 RETURNING campaign_key, campaign_id
