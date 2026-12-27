@@ -4,7 +4,7 @@ from uuid import UUID
 
 from sqlalchemy import Integer, Uuid, any_, bindparam, cast, delete, func, literal, true
 from sqlalchemy.dialects.postgresql import ARRAY
-from sqlmodel import select
+from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.catalog import models
@@ -305,3 +305,12 @@ async def read_products_ids_by_keys(db, product_keys):
         models.Product.product_key.in_(product_keys)
     )
     return dict((await db.exec(query)).all())
+
+
+async def read_products_for_share(db: AsyncSession, product_ids: Iterable[str]) -> list[UUID]:
+    p = models.Product
+    statement = (
+        select(p.product_key).where(col(p.product_id).in_(product_ids))
+        .order_by(col(p.product_key)).with_for_update(read=True)
+    )
+    return list((await db.exec(statement)).all())

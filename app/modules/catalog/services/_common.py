@@ -2,6 +2,7 @@ import logging
 import unicodedata
 from collections.abc import AsyncIterator, Callable, Iterable
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 
@@ -55,6 +56,7 @@ async def _product_availability(db: AsyncSession, rows):
 
 
 # UC-18 Quản lý giỏ hàng — Main 1a (specs/use-cases/shopping/UC-18-manage-cart.md)
+# UC-28 Quản lý khuyến mãi theo sản phẩm — AC-4 Giới hạn thời gian lưu giá (specs/use-cases/promotion/UC-28-manage-product-promotion.md)
 async def _storefront_products(db: AsyncSession) -> list[cache.Product]:
     products = await cache.read(cache.PRODUCTS, cache.PRODUCT_LIST)
     # Bỏ qua bản cache cũ thiếu ưu đãi theo size hoặc điểm đánh giá.
@@ -65,6 +67,9 @@ async def _storefront_products(db: AsyncSession) -> list[cache.Product]:
     keys = [row.product_key for row in rows]
     categories = await taxonomy_repository.read_products_taxonomies(db, "categories", keys) if keys else {}
     collections = await taxonomy_repository.read_products_taxonomies(db, "collections", keys) if keys else {}
+    from app.modules.promotion import facade as promotion
+
+    boundary = await promotion.next_product_boundary(db, datetime.now(UTC))
     availability = await _product_availability(db, rows)
     products = []
     for row in rows:
@@ -84,7 +89,9 @@ async def _storefront_products(db: AsyncSession) -> list[cache.Product]:
                 for key, name in zip(row.variant_keys, row.variant_size_names, strict=True)
             ],
         ))
-    await cache.write(cache.PRODUCTS, cache.PRODUCT_LIST, products)
+    remaining = boundary - datetime.now(UTC) if boundary else None
+    if remaining is None or remaining >= timedelta(seconds=1):
+        await cache.write(cache.PRODUCTS, cache.PRODUCT_LIST, products, ttl=cache.voucher_ttl(remaining))
     return products
 
 

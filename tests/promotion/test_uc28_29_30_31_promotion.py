@@ -1,7 +1,8 @@
 """Kiểm tra tiêu chí UC-28..31, UC-36 và UC-40 ở tầng nghiệp vụ."""
 
 import asyncio
-from contextlib import asynccontextmanager, nullcontext
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager, contextmanager, nullcontext
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 import os
@@ -9,11 +10,15 @@ from pathlib import Path
 import re
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
-from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
 
+from playwright.sync_api import expect
+
+from .test_uc28_batch import ADMIN, campaign_data, staff_browser
+from .test_campaign_promotions import _SHIPPING, _quote_fields
+from app.modules.catalog.services import _common as storefront
 from app.database.dependencies import get_session_factory
 from app.modules.catalog.services import lookups as catalog_service
 from app.modules.promotion import errors as promotion_errors
@@ -23,20 +28,15 @@ from app.modules.promotion.services import _common as promotion_common
 from app.modules.promotion.services import campaigns, discounts, listing, management
 from app.modules.shopping.repository import carts as cart_repository
 from app.modules.shopping.services import carts as shopping_service
-from app.shared.money import discounted_price, percent_of
+from app.shared.money import discounted_price
 
 
+# UC-28 AC-10: Làm tròn giá sau giảm
 def test_uc28_ac10_round_half_up_product_price():
     assert discounted_price(199_999, Decimal("15")) == 169_999
 
 
-def test_uc28_ac4_product_promotion_is_immediately_active():
-    row = {"promotion_status": "ENABLED", "promotion_start_date": None,
-           "promotion_end_date": None, "promotion_used_amount": 0,
-           "promotion_quantity": None}
-    assert listing.display_status(row) == "Đang hiệu lực"
-
-
+# UC-28 AC-1: Tạo khuyến mãi hợp lệ
 def test_uc28_ac1_product_price_uses_active_product_promotion(monkeypatch):
     async def product_key(_db, product_id):
         assert product_id == "SP-0001"
@@ -54,6 +54,7 @@ def test_uc28_ac1_product_price_uses_active_product_promotion(monkeypatch):
     {"promotion_type": "PRODUCT", "discount_percentage": 120, "product_id": "SP-0001"},
     {"promotion_type": "PRODUCT", "discount_percentage": 10, "product_id": ""},
 ])
+# UC-28 AC-5: Thiếu hoặc sai dữ liệu
 def test_uc28_ac5_invalid_product_promotion_is_rejected_before_save(form):
     with pytest.raises(ValueError):
         asyncio.run(management.create_promotion(lambda: nullcontext(object()), form))
@@ -520,6 +521,7 @@ def test_promotion_list_renders_threshold_price_with_vnd_filter(monkeypatch):
 
 
 # UC-28 AC-6: Sản phẩm đã thuộc khuyến mãi khác có thời gian chiến dịch chồng lấn thì báo lỗi, không lưu
+# UC-28 AC-6: Sản phẩm đã thuộc khuyến mãi khác
 def test_uc28_ac6_product_already_in_active_promotion_is_rejected(monkeypatch):
     @asynccontextmanager
     async def fake_tx(_db):
@@ -539,6 +541,7 @@ def test_uc28_ac6_product_already_in_active_promotion_is_rejected(monkeypatch):
     monkeypatch.setattr(management, "transaction", fake_tx)
     monkeypatch.setattr(promotion_repository, "create_a_promotion_lock", AsyncMock())
     monkeypatch.setattr(campaign_repository, "read_a_campaign_by_id", AsyncMock(return_value=open_campaign))
+    monkeypatch.setattr(catalog_service, "lock_products", AsyncMock())
     monkeypatch.setattr(catalog_service, "active_product_key", AsyncMock(return_value="prod-key"))
     monkeypatch.setattr(
         promotion_repository,
@@ -815,6 +818,7 @@ def test_uc31_ac3_ac6_ac7_ac8_voucher_notices_and_order_beats_voucher(monkeypatc
 
 
 # UC-28 AC-1 / AC-10: Khuyến mãi theo sản phẩm hiển thị giá gốc và giá sau giảm làm tròn ROUND_HALF_UP
+# UC-28 AC-10: Làm tròn giá sau giảm
 def test_uc28_ac10_product_promotion_shows_original_and_discounted_prices(monkeypatch):
     from fastapi.testclient import TestClient
     from app.main import app
@@ -916,3 +920,225 @@ def test_uc28_ac10_product_promotion_shows_original_and_discounted_prices(monkey
         {"size": "S", "original": "199.999đ", "discounted": "169.999đ"},
         {"size": "M", "original": "300.000đ", "discounted": "255.000đ"},
     ]
+
+
+def _confirm(page, data):
+    page.locator(f'[data-add-to-campaign="{data.cid}"]').click()
+    page.locator('[data-pick-kind="PRODUCT"]').click()
+    page.locator("#discount-input").fill("10")
+    page.locator(f'input[name=product_id][value="{data.a.id}"]').check()
+    submit = page.locator("#create-promotion [type=submit]")
+    submit.click()
+    expect(page.locator("#batch-review")).to_be_visible()
+    submit.click()
+    expect(page.locator("#batch-info")).to_contain_text("không thể chỉnh sửa")
+    return submit
+
+
+def _detail(data, code):
+    html = data.staff.get(ADMIN + "?kind=PRODUCT&campaign=" + data.cid).text
+    return html.split(f'data-detail-for="{code}"', 1)[1].split("</article>", 1)[0]
+
+
+# UC-28 AC-1: Tạo khuyến mãi hợp lệ
+def test_uc28_ac1_create_and_display_product_discount(pr25, live_server, browser_type_launch_args, monkeypatch):
+    with campaign_data(pr25, monkeypatch) as data:
+        with staff_browser(browser_type_launch_args, live_server, data.staff) as page:
+            _confirm(page, data).click()
+            page.wait_for_url("**/*notice=*")
+        row, = data.saved()
+        assert row[1:3] == ("ENABLED", data.a.key)
+        assert "Đang hiệu lực" in _detail(data, row[0])
+        data.redis.delete.assert_awaited_once_with("catalog:products", "promotion:offers_page")
+        html = pr25.client().get(data.a.url).text
+        assert 'id="original-price">300.000₫' in html
+        assert 'id="current-price">270.000₫' in html
+
+
+# UC-28 AC-2: Popup xác nhận trước khi lưu
+def test_uc28_ac2_confirmation_precedes_database_insert(pr25, live_server, browser_type_launch_args, monkeypatch):
+    with campaign_data(pr25, monkeypatch) as data:
+        with staff_browser(browser_type_launch_args, live_server, data.staff) as page:
+            submit = _confirm(page, data)
+            review = page.locator("#batch-review")
+            for value in (data.cid, data.name, data.a.id, "10%", "thời gian chiến dịch", "hạn mức", "chỉ có thể kết thúc"):
+                expect(review).to_contain_text(value)
+            today = datetime.now(UTC).date()
+            for days in (-2, 3):
+                expect(review).to_contain_text((today + timedelta(days=days)).strftime("%d/%m/%Y"))
+            with ThreadPoolExecutor() as pool:
+                assert not pool.submit(data.saved).result()
+            submit.click()
+            page.wait_for_url("**/*notice=*")
+        assert [r[2] for r in data.saved()] == [data.a.key]
+
+
+# UC-28 AC-3: Hủy tại popup xác nhận
+def test_uc28_ac3_cancel_confirmation_keeps_database_unchanged(pr25, live_server, browser_type_launch_args, monkeypatch):
+    with campaign_data(pr25, monkeypatch) as data:
+        with staff_browser(browser_type_launch_args, live_server, data.staff) as page:
+            _confirm(page, data)
+            page.locator("#create-cancel").click()
+            page.locator("#create-cancel").click()
+            expect(page.locator("#discount-input")).to_have_value("10")
+            expect(page.locator(f'input[name=product_id][value="{data.a.id}"]')).to_be_checked()
+            page.locator("#create-cancel").click()
+            page.locator("#discard-yes").click()
+            expect(page.locator("#create-promotion")).to_be_hidden()
+        assert not data.saved()
+        assert not pr25.sql("SELECT 1 FROM promotion.product_promotion WHERE product_promotion_product_key=$1", data.a.key)
+        data.redis.delete.assert_not_awaited()
+
+
+def _add_item(pr25, shopper, product):
+    assert shopper.post("/api/v1/storefront/shopping/cart/items", headers=pr25.origin,
+                        json={"variant_key": str(product.sizes["M"]), "quantity": 1}).status_code == 200
+
+
+# UC-28 AC-4: Hiệu lực theo chiến dịch
+def test_uc28_ac4_campaign_window_and_product_cache_ttl(pr25, monkeypatch):
+    class Clock(datetime):
+        instant = datetime(2026, 12, 26, tzinfo=UTC)
+
+        @classmethod
+        def now(cls, tz=None):
+            return cls.instant.astimezone(tz)
+
+    for module in (campaigns, management, listing, discounts, promotion_repository, storefront):
+        monkeypatch.setattr(module, "datetime", Clock)
+    start = datetime(2026, 12, 31, 17, tzinfo=UTC)
+    end = datetime(2027, 1, 7, 17, tzinfo=UTC)
+    second = timedelta(seconds=1)
+    with campaign_data(pr25, monkeypatch, start="2027-01-01", end="2027-01-07") as data:
+        assert tuple(pr25.sql("SELECT campaign_start_date, campaign_end_date FROM promotion.campaign WHERE campaign_id=$1",
+                              data.cid)[0]) == (start, end)
+        assert data.create(data.a).status_code == 200
+        shopper = pr25.client(pr25.customer())
+        _add_item(pr25, shopper, data.a)
+        entries = {}
+
+        async def read(key):
+            if key in entries and Clock.instant < entries[key][0]:
+                return entries[key][1]
+
+        async def write(key, payload, *, ex):
+            entries[key] = (Clock.instant + timedelta(seconds=ex), payload)
+
+        data.redis.get.side_effect = read
+        data.redis.set.side_effect = write
+
+        async def price():
+            async with pr25.sessions() as db:
+                cards = await storefront._storefront_products(db)
+                return storefront._effective_price(next(c for c in cards if c.product_key == data.a.key))
+
+        for instant, status, expected, ttl in (
+            (Clock.instant, "Sắp diễn ra", 300_000, 3600),
+            (start - second, "Sắp diễn ra", 300_000, 1),
+            (start, "Đang hiệu lực", 270_000, 3600),
+            (end - second, "Đang hiệu lực", 270_000, 1),
+            (end, "Đã kết thúc", 300_000, 3600),
+        ):
+            Clock.instant = instant
+            rows = asyncio.run(listing.list_promotions(pr25.sessions, "PRODUCT", campaign_id=data.cid))
+            assert [row["status"] for row in rows] == [status]
+            assert asyncio.run(price()) == expected
+            assert entries["catalog:products"][0] == instant + timedelta(seconds=ttl)
+            assert shopper.get("/api/v1/storefront/shopping/cart").json()["items"][0]["unit_price"] == expected
+            assert _quote_fields(shopper.get("/checkout").text)["quoted_subtotal"] == str(expected)
+
+
+# UC-28 AC-5: Thiếu hoặc sai dữ liệu
+def test_uc28_ac5_invalid_fields_block_confirmation(pr25, live_server, browser_type_launch_args, monkeypatch):
+    with campaign_data(pr25, monkeypatch) as data:
+        url = "/api/v1/portal/promotion/promotions/validate"
+        body = {"promotion_type": "PRODUCT", "product_batch": "1"}
+        response = data.staff.post(url, headers=pr25.origin, data=body)
+        assert response.status_code == 422
+        assert set(response.json()["errors"]) == {"campaign_id", "discount_percentage", "product_id"}
+        with staff_browser(browser_type_launch_args, live_server, data.staff) as page:
+            page.locator(f'[data-add-to-campaign="{data.cid}"]').click()
+            page.locator('[data-pick-kind="PRODUCT"]').click()
+            for value, field in (("10", "product_id"), ("0", "discount_percentage"), ("120", "discount_percentage")):
+                if field == "discount_percentage":
+                    page.locator(f'input[name=product_id][value="{data.a.id}"]').check()
+                page.locator("#discount-input").fill(value)
+                with page.expect_response("**" + url) as result:
+                    page.locator("#create-promotion [type=submit]").click()
+                assert result.value.status == 422 and set(result.value.json()["errors"]) == {field}
+                expect(page.locator(f'#create-promotion [data-error-for="{field}"]')).to_be_visible()
+                expect(page.locator("#batch-review")).to_be_hidden()
+        assert not data.saved()
+        data.redis.delete.assert_not_awaited()
+
+
+# UC-28 AC-7: Không có thao tác sửa
+def test_uc28_ac7_list_has_no_edit_and_only_ends_open_promotion(pr25, monkeypatch):
+    with campaign_data(pr25, monkeypatch) as data:
+        assert data.create(data.a).status_code == 200
+        code = data.saved()[0][0]
+        detail = _detail(data, code)
+        assert detail.count("<button") == 1 and "Kết thúc chương trình" in detail
+        assert "/edit" not in detail and f"{ADMIN}/{code}/end" in detail
+        assert data.staff.post(f"{ADMIN}/{code}/end", headers=pr25.origin).status_code == 303
+        ended = _detail(data, code)
+        assert "Không thể bật lại" in ended and "<button" not in ended and "/edit" not in ended
+
+
+@contextmanager
+def _orders(pr25, product):
+    account = pr25.customer()
+    client = pr25.client(account)
+
+    def place():
+        _add_item(pr25, client, product)
+        fields = _quote_fields(client.get("/checkout").text)
+        assert fields["quoted_subtotal"] == "270000"
+        response = client.post("/checkout/cod", headers=pr25.origin, data={**_SHIPPING, **fields})
+        assert response.status_code == 303 and "/placed" in response.headers["location"]
+
+    def snapshots():
+        return pr25.sql("""
+            SELECT order_code, order_total_price, order_detail_unit_price, order_detail_net_amount
+            FROM ordering."order" JOIN ordering.order_detail ON order_detail_order_key=order_key
+            WHERE order_account_key=$1 ORDER BY order_code
+        """, account.key)
+
+    try:
+        yield place, snapshots
+    finally:
+        pr25.sql('DELETE FROM ordering."order" WHERE order_account_key=$1', account.key)
+
+
+# UC-28 AC-8: Kết thúc chương trình
+def test_uc28_ac8_end_only_selected_product_promotion(pr25, monkeypatch):
+    with campaign_data(pr25, monkeypatch) as data, _orders(pr25, data.a) as (place, snapshots):
+        assert data.create(data.a, data.b).status_code == 200
+        code = next(r[0] for r in data.saved() if r[2] == data.a.key)
+        place()
+        before = snapshots()
+        assert len(before) == 1 and before[0][3] == 270_000
+        data.redis.reset_mock()
+        assert data.staff.post(f"{ADMIN}/{code}/end", headers=pr25.origin).status_code == 303
+        data.redis.delete.assert_awaited_once_with("catalog:products", "promotion:offers_page")
+        assert snapshots() == before
+        assert {r[2]: r[1] for r in data.saved()} == {data.a.key: "DISABLED", data.b.key: "ENABLED"}
+        detail = _detail(data, code)
+        assert "Đã kết thúc" in detail and "<button" not in detail
+        html = pr25.client().get(data.a.url).text
+        assert 'id="current-price">300.000₫' in html and 'id="original-price" hidden' in html
+        assert data.create(data.a).status_code == 200
+        assert any(r[0] != code and r[1] == "ENABLED" and r[2] == data.a.key for r in data.saved())
+
+
+# UC-28 AC-9: Không giới hạn số lượng áp dụng
+def test_uc28_ac9_product_promotion_has_no_usage_limit(pr25, monkeypatch):
+    with campaign_data(pr25, monkeypatch) as data, _orders(pr25, data.a) as (place, snapshots):
+        assert data.create(data.a).status_code == 200
+        for count in range(1, 4):
+            place()
+            assert data.saved()[0][3:] == (None, 0)
+            assert pr25.sql("SELECT campaign_used_amount FROM promotion.campaign WHERE campaign_id=$1",
+                            data.cid)[0][0] == count * 30_000
+        rows = snapshots()
+        assert len(rows) == 3 and all(row[3] == 270_000 for row in rows)

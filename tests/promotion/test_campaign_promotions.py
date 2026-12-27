@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock
 from urllib.parse import urlencode
 from uuid import uuid4
 
+from .test_uc28_batch import ADMIN, campaign_data
 from app.main import app
 from app.modules.promotion.routers import _portal
 from app.modules.promotion.services import campaigns as campaign_service
@@ -35,10 +36,8 @@ def _quote_fields(html: str) -> dict[str, str]:
 # và cho phép cùng 1 sản phẩm ở 2 chiến dịch không chồng lấn thời gian.
 def test_campaign_lifecycle_three_promotion_types_overlap_and_stop(pr25, monkeypatch):
     monkeypatch.setitem(app.dependency_overrides, _portal._employee_only, lambda: None)
-    inv_products = AsyncMock()
-    inv_vouchers = AsyncMock()
-    monkeypatch.setattr(campaign_service.catalog, "invalidate_product_list", inv_products)
-    monkeypatch.setattr(campaign_service.catalog, "invalidate_home_vouchers", inv_vouchers)
+    invalidate = AsyncMock()
+    monkeypatch.setattr(campaign_service.catalog, "invalidate_storefront_caches", invalidate)
 
     staff = pr25.client()
     product = pr25.product(variants=(("M", 200_000, 5),))
@@ -121,6 +120,7 @@ def test_campaign_lifecycle_three_promotion_types_overlap_and_stop(pr25, monkeyp
             ),
         )
         assert res_prod.status_code == 200, res_prod.text
+        invalidate.assert_awaited_with(products=True, offers_page=True)
 
         res_order = staff.post(
             "/portal/promotion/promotions/new",
@@ -134,6 +134,7 @@ def test_campaign_lifecycle_three_promotion_types_overlap_and_stop(pr25, monkeyp
             },
         )
         assert res_order.status_code == 303
+        invalidate.assert_awaited_with(offers_page=True, promo_bar=True)
 
         voucher_code = f"CAMP-{uuid4().hex[:8].upper()}"
         res_code = staff.post(
@@ -149,6 +150,7 @@ def test_campaign_lifecycle_three_promotion_types_overlap_and_stop(pr25, monkeyp
             },
         )
         assert res_code.status_code == 303
+        invalidate.assert_awaited_with(home_vouchers=True, offers_page=True, promo_bar=True)
 
         # Kiểm tra trang quản trị lọc theo chiến dịch C1 hiển thị đủ 3 chương trình kế thừa thời gian chiến dịch
         list_json = staff.get(
@@ -199,12 +201,10 @@ def test_campaign_lifecycle_three_promotion_types_overlap_and_stop(pr25, monkeyp
         assert len(c3_promos) == 1 and c3_promos[0]["status"] == "Sắp diễn ra"
 
         # 7. Ngừng chiến dịch C1 -> tắt đồng thời chiến dịch C1 và cả 3 khuyến mãi con, xóa cache
-        inv_products.reset_mock()
-        inv_vouchers.reset_mock()
+        invalidate.reset_mock()
         stop_res = staff.post(f"/portal/promotion/campaigns/{c1_id}/end", headers=pr25.origin, data={})
         assert stop_res.status_code == 303
-        inv_products.assert_awaited_once()
-        inv_vouchers.assert_awaited_once()
+        invalidate.assert_awaited_once_with(products=True, home_vouchers=True, offers_page=True, promo_bar=True)
 
         c1_after = staff.get(
             f"/portal/promotion/promotions?campaign={c1_id}",
@@ -371,3 +371,33 @@ def test_campaign_budget_deducted_on_checkout_blocks_overbudget_and_refunded_on_
                 campaign_id,
             )
             pr25.sql("DELETE FROM promotion.campaign WHERE campaign_id = $1", campaign_id)
+
+
+# UC-28 AC-13: Ngừng chiến dịch hết hạn
+def test_uc28_ac13_expired_campaign_can_be_stopped_and_clears_all_keys(pr25, monkeypatch):
+    with campaign_data(pr25, monkeypatch) as data:
+        assert data.create(data.a, data.b).status_code == 200
+        pr25.sql("""UPDATE promotion.campaign SET campaign_start_date=now()-interval '3 days',
+                    campaign_end_date=now()-interval '1 day' WHERE campaign_id=$1""", data.cid)
+        code = data.saved()[0][0]
+        html = data.staff.get(ADMIN + "?campaign=" + data.cid).text
+        card = html.split(f'data-campaign-card="{data.cid}"')[1].split("</article>")[0]
+        assert "Ngừng chiến dịch" in card and "Thêm khuyến mãi" not in card
+        assert f'data-promo-id="{code}"' not in html
+        data.redis.reset_mock()
+        child_url = f"{ADMIN}/{code}/end"
+        assert "error=" in data.staff.post(child_url, headers=pr25.origin).headers["location"]
+        assert [r[1] for r in data.saved()] == ["ENABLED", "ENABLED"]
+        data.redis.delete.assert_not_awaited()
+        url = f"/portal/promotion/campaigns/{data.cid}/end"
+        invalidate = AsyncMock(wraps=campaign_service.catalog.invalidate_storefront_caches)
+        monkeypatch.setattr(campaign_service.catalog, "invalidate_storefront_caches", invalidate)
+        assert "notice=" in data.staff.post(url, headers=pr25.origin).headers["location"]
+        assert pr25.sql("SELECT campaign_status FROM promotion.campaign WHERE campaign_id=$1", data.cid)[0][0] == "DISABLED"
+        assert [r[1] for r in data.saved()] == ["DISABLED", "DISABLED"]
+        for path in (url, child_url):
+            assert "error=" in data.staff.post(path, headers=pr25.origin).headers["location"]
+        invalidate.assert_awaited_once_with(products=True, home_vouchers=True, offers_page=True, promo_bar=True)
+        data.redis.delete.assert_awaited_once_with(
+            "catalog:products", "catalog:home_vouchers", "promotion:offers_page", "promotion:promo_bar",
+        )

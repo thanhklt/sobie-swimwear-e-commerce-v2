@@ -40,8 +40,8 @@ def _format_price_range(min_price: int | None, max_price: int | None) -> str:
 async def _resolve_open_campaign(
     db, campaign_id: str, now: datetime | None = None, *, for_update: bool = False,
 ) -> dict[str, Any]:
-    current = now or datetime.now(UTC)
     campaign = await campaign_repository.read_a_campaign_by_id(db, campaign_id, for_update=for_update)
+    current = now or datetime.now(UTC)
     if campaign is None:
         raise promotion_errors.PromotionValidationError(
             "campaign_id", "Không tìm thấy chiến dịch khuyến mãi.",
@@ -56,10 +56,11 @@ async def _resolve_open_campaign(
 # UC-28 Quản lý khuyến mãi theo sản phẩm — Tạo khuyến mãi và xóa cache sau commit (specs/use-cases/promotion/UC-28-manage-product-promotion.md)
 async def product_batch(session_factory, form: dict[str, Any], *, save: bool) -> list[dict[str, Any]]:
     """UC-28: kiểm tra chiến dịch và toàn bộ lựa chọn sản phẩm trước khi ghi từng chương trình độc lập."""
-    now = datetime.now(UTC)
     async with session_factory() as db:
         ids = [value.strip().upper() for value in form.get("product_ids", ())]
-        if form.get("promotion_type") != "PRODUCT" or not ids:
+        if not ids:
+            _normalise_promotion_form({**form, "product_id": ""})
+        if form.get("promotion_type") != "PRODUCT":
             raise promotion_errors.PromotionValidationError("product_id", "Vui lòng chọn sản phẩm.")
         if len(set(ids)) != len(ids):
             raise promotion_errors.PromotionValidationError("product_id", "Danh sách có sản phẩm trùng lặp.")
@@ -67,7 +68,9 @@ async def product_batch(session_factory, form: dict[str, Any], *, save: bool) ->
         async with transaction(db):
             if save:
                 await promotion_repository.create_a_promotion_lock(db)
-            campaign = await _resolve_open_campaign(db, items[0]["campaign_id"], now, for_update=save)
+                await catalog.lock_products(db, ids)
+            campaign = await _resolve_open_campaign(db, items[0]["campaign_id"], for_update=save)
+            now = datetime.now(UTC)
             for item in items:
                 item.update(
                     campaign_key=campaign["campaign_key"],
@@ -98,19 +101,22 @@ async def product_batch(session_factory, form: dict[str, Any], *, save: bool) ->
                     }
                     for item in items
                 ]
-        await catalog.invalidate_product_list()
+        await _invalidate_promotion("PRODUCT")
         return []
 
 
 # UC-30 Quản lý voucher — Tạo voucher và chọn thứ tự trang chủ (specs/use-cases/promotion/UC-30-manage-vouchers.md)
+# UC-28 Quản lý khuyến mãi theo sản phẩm — Tạo một chương trình (specs/use-cases/promotion/UC-28-manage-product-promotion.md)
 async def create_promotion(session_factory, form: dict[str, Any]):
-    now = datetime.now(UTC)
     async with session_factory() as db:
         data = _normalise_promotion_form(form)
         kind = data["promotion_type"]
         async with transaction(db):
             await promotion_repository.create_a_promotion_lock(db)
-            campaign = await _resolve_open_campaign(db, data["campaign_id"], now, for_update=True)
+            if kind == "PRODUCT":
+                await catalog.lock_products(db, [data["product_id"]])
+            campaign = await _resolve_open_campaign(db, data["campaign_id"], for_update=True)
+            now = datetime.now(UTC)
             data.update(
                 campaign_key=campaign["campaign_key"],
                 campaign_id=campaign["campaign_id"],
@@ -120,10 +126,7 @@ async def create_promotion(session_factory, form: dict[str, Any]):
             )
             await _validate_promotion_references(db, data, now)
             created = await promotion_repository.create_a_promotion(db, data)
-        if kind == "PRODUCT":
-            await catalog.invalidate_product_list()
-        elif kind == "CODE":
-            await catalog.invalidate_home_vouchers()
+        await _invalidate_promotion(kind)
         created["status"] = listing.display_status(
             {
                 "promotion_status": "ENABLED",
@@ -372,14 +375,28 @@ async def validate_promotion(session_factory, form: dict[str, Any]) -> dict[str,
         return data
 
 
-# UC-28 Quản lý khuyến mãi theo sản phẩm — Kết thúc khuyến mãi (specs/use-cases/promotion/UC-28-manage-product-promotion.md)
 # UC-30 Quản lý voucher — Ngừng voucher và xóa cache sau commit (specs/use-cases/promotion/UC-30-manage-vouchers.md)
+# UC-28 Quản lý khuyến mãi theo sản phẩm — Kết thúc khuyến mãi (specs/use-cases/promotion/UC-28-manage-product-promotion.md)
 async def end_promotion(session_factory, promotion_id: str) -> bool:
     async with session_factory() as db:
         async with transaction(db):
-            kind = await promotion_repository.update_a_promotion_to_disabled(db, promotion_id.strip().upper())
-        if kind == "PRODUCT":
-            await catalog.invalidate_product_list()
-        elif kind == "CODE":
-            await catalog.invalidate_home_vouchers()
+            code = promotion_id.strip().upper()
+            key = await promotion_repository.read_a_promotion_campaign_key_by_id(db, code)
+            if key is None:
+                return False
+            parent = await campaign_repository.read_a_campaign_for_update(db, key)
+            if not parent or parent.campaign_status != "ENABLED" or datetime.now(UTC) >= parent.campaign_end_date:
+                return False
+            kind = await promotion_repository.update_a_promotion_to_disabled(db, code)
+        if kind:
+            await _invalidate_promotion(kind)
         return bool(kind)
+
+
+async def _invalidate_promotion(kind: str) -> None:
+    if kind == "PRODUCT":
+        await catalog.invalidate_storefront_caches(products=True, offers_page=True)
+    elif kind == "CODE":
+        await catalog.invalidate_storefront_caches(home_vouchers=True, offers_page=True, promo_bar=True)
+    else:
+        await catalog.invalidate_storefront_caches(offers_page=True, promo_bar=True)

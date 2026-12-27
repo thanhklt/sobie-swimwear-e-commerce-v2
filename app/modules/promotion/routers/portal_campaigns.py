@@ -25,6 +25,7 @@ def _wants_json(request: Request) -> bool:
 
 @router.post("/new", name="campaign_create")
 # UC-28/29/30 — Tạo chiến dịch trước khi thêm chương trình khuyến mãi (specs/use-cases/promotion/)
+# UC-28 Quản lý khuyến mãi theo sản phẩm — Tạo chiến dịch (specs/use-cases/promotion/UC-28-manage-product-promotion.md)
 async def campaign_create(
     session_factory: SessionFactoryDep,
     request: Request,
@@ -67,6 +68,7 @@ async def campaign_create(
 
 @router.post("/{campaign_id}/end", name="campaign_end")
 # UC-28/29/30 — Ngừng chiến dịch: ngừng mọi chương trình con đang bật (specs/use-cases/promotion/)
+# UC-28 Quản lý khuyến mãi theo sản phẩm — Ngừng chiến dịch (specs/use-cases/promotion/UC-28-manage-product-promotion.md)
 async def campaign_end(
     session_factory: SessionFactoryDep,
     params: Annotated[schemas.CampaignIdParams, PathParam()],
@@ -87,3 +89,23 @@ async def campaign_end(
         _append_query_param(return_to, "notice", f"Đã ngừng chiến dịch {campaign_id} và các chương trình thuộc chiến dịch."),
         status_code=303, headers=_NO_STORE,
     )
+
+
+@router.post("/display-order", name="campaign_display_order")
+# UC-28 Quản lý khuyến mãi theo sản phẩm — Lưu thứ tự chiến dịch (specs/use-cases/promotion/UC-28-manage-product-promotion.md)
+async def campaign_order_batch(
+    session_factory: SessionFactoryDep,
+    request: Request,
+    form: Annotated[schemas.CampaignOrderForm, Form()],
+    _employee=Depends(_employee_only),
+):
+    if not _same_origin(request):
+        return HTMLResponse("Yêu cầu không hợp lệ.", status_code=403, headers=_NO_STORE)
+    return_to = _safe_return_url(form.return_to)
+    try:
+        await campaign_service.reorder_campaigns(session_factory, form.campaign_id, form.campaign_order_version)
+    except errors.PromotionValidationError as exc:
+        destination = _append_query_param(return_to, "error", str(exc))
+    else:
+        destination = _append_query_param(return_to, "notice", "Đã lưu thứ tự chiến dịch.")
+    return RedirectResponse(destination, status_code=303, headers=_NO_STORE)

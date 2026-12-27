@@ -33,6 +33,7 @@
         <button type="button" id="open-home-order-modal" class="btn btn--outline">
           <span aria-hidden="true">⌂</span> Thứ tự trang chủ
         </button>
+        <button type="button" id="open-campaign-order" class="btn btn--outline">Sắp thứ tự chiến dịch</button>
         <button type="button" id="open-create-campaign-modal" class="btn btn--navy">+ Tạo chiến dịch</button>
         <button type="button" id="open-create-modal" class="btn btn--lime">+ Tạo chương trình</button>
       </div>
@@ -101,6 +102,8 @@
               <div class="campaign-card__foot">
                 {% if c.can_add_promotions %}
                   <button type="button" class="text-action-btn" data-add-to-campaign="{{ c.campaign_id }}">+ Thêm khuyến mãi</button>
+                {% endif %}
+                {% if c.can_end %}
                   <form
                     method="post"
                     action="{{ request.url_for('campaign_end', campaign_id=c.campaign_id).path }}"
@@ -611,6 +614,49 @@
       </div>
     </div>
 
+    <div id="campaign-order-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="campaign-order-modal-title">
+      <div class="modal-box modal-box--xl">
+        <div class="modal-box__head modal-box__head--split">
+          <h3 id="campaign-order-modal-title">Thứ tự chiến dịch trên trang ưu đãi</h3>
+          <button type="button" id="campaign-order-close" class="modal-close" aria-label="Đóng hộp thoại">×</button>
+        </div>
+        <div class="modal-box__body">
+          <p class="hint">
+            Kéo thả hoặc bấm <strong>Lên / Xuống</strong> để sắp thứ tự chiến dịch chưa ngừng trên trang ưu đãi.
+          </p>
+          <form method="post" action="{{ request.url_for('campaign_display_order').path }}" id="campaign-order-batch-form">
+            <input type="hidden" name="campaign_order_version">
+            {% if current_filter_url is defined %}
+              <input type="hidden" name="return_to" value="{{ current_filter_url }}">
+            {% endif %}
+            <div class="home-manager-col">
+              <ol id="campaign-order-list" class="home-voucher-list" aria-label="Thứ tự chiến dịch"></ol>
+            </div>
+            <p id="campaign-order-dirty" class="home-dirty-note" role="status" hidden>Thứ tự hiển thị chiến dịch có thay đổi chưa lưu.</p>
+            <div class="modal-actions">
+              <button type="button" id="campaign-order-cancel" class="btn btn--outline">Đóng</button>
+              <button type="submit" id="campaign-order-save" class="btn btn--lime" disabled>Lưu thứ tự chiến dịch</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <template id="campaign-order-row">
+      <li class="home-voucher-item">
+        <div class="home-voucher-item__left">
+          <span class="home-voucher-handle" draggable="true" aria-hidden="true">⠿</span>
+          <span class="home-voucher-rank"></span>
+          <div class="home-voucher-meta">
+            <div class="home-voucher-meta__top"></div>
+            <div class="home-voucher-meta__sub"></div>
+          </div>
+        </div>
+        <input type="hidden" name="campaign_id">
+        <div class="home-voucher-item__btns"></div>
+      </li>
+    </template>
+
     <!-- MODAL TẠO CHIẾN DỊCH KHUYẾN MÃI -->
     <div id="create-campaign-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="create-campaign-title">
       <div class="modal-box modal-box--create">
@@ -735,7 +781,7 @@
               <div class="kind-picker" role="radiogroup" aria-label="Chọn loại khuyến mãi">
                 <button type="button" class="kind-card" data-pick-kind="PRODUCT" role="radio" aria-checked="false">
                   <strong class="kind-card__name">Theo sản phẩm</strong>
-                  <span class="kind-card__desc">Giảm giá trực tiếp, hiệu lực ngay</span>
+                  <span class="kind-card__desc">Giảm giá trực tiếp theo thời gian chiến dịch</span>
                 </button>
                 <button type="button" class="kind-card" data-pick-kind="ORDER" role="radio" aria-checked="false">
                   <strong class="kind-card__name">Theo hóa đơn</strong>
@@ -806,7 +852,7 @@
 
             {% include "promotion/portal/promotions/_product_batch.html" %}
             <p id="create-rule-hint" class="create-rule-hint">
-              Khuyến mãi theo sản phẩm có hiệu lực ngay khi xác nhận và không giới hạn số lượt sử dụng.
+              Khuyến mãi theo sản phẩm tuân theo thời gian và ngân sách chiến dịch và không giới hạn số lượt sử dụng.
             </p>
 
             <div class="modal-actions modal-actions--create">
@@ -904,6 +950,115 @@
         }
       });
     });
+
+    (function setupCampaignOrder() {
+      const modal = document.querySelector('#campaign-order-modal');
+      const openBtn = document.querySelector('#open-campaign-order');
+      const list = modal.querySelector('#campaign-order-list');
+      const saveBtn = modal.querySelector('#campaign-order-save');
+      const dirtyNote = modal.querySelector('#campaign-order-dirty');
+      const version = modal.querySelector('[name=campaign_order_version]');
+      let original = '';
+      let dragged = null;
+      let loadId = 0;
+
+      function closeModal() {
+        loadId++;
+        modal.hidden = true;
+        openBtn.focus();
+      }
+
+      function syncOrder() {
+        const rows = [...list.children];
+        rows.forEach((row, index) => {
+          row.querySelector('.home-voucher-rank').textContent = index + 1;
+          const [up, down] = row.querySelectorAll('button');
+          up.disabled = index === 0;
+          down.disabled = index === rows.length - 1;
+        });
+        const order = rows.map(row => row.querySelector('input').value).join(',');
+        dirtyNote.hidden = saveBtn.disabled = order === original;
+      }
+
+      function addRow(campaign) {
+        const row = document.querySelector('#campaign-order-row').content.firstElementChild.cloneNode(true);
+        const code = campaign.campaign_id;
+        row.querySelector('input').value = code;
+        const start = formatDateVi(campaign.start_date.slice(0, 10));
+        const end = formatDateVi(campaign.end_date.slice(0, 10));
+        row.querySelector('.home-voucher-meta__top').textContent = code + ' · ' + campaign.campaign_name;
+        row.querySelector('.home-voucher-meta__sub').textContent = start + ' – ' + end + ' · ' + campaign.status;
+        for (const label of ['Lên', 'Xuống']) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'btn btn--outline btn--xs';
+          button.textContent = label;
+          button.setAttribute('aria-label', label + ' ' + code);
+          button.addEventListener('click', () => {
+            if (label === 'Lên') row.previousElementSibling.before(row);
+            else row.nextElementSibling.after(row);
+            syncOrder();
+            (button.disabled ? row.querySelector('button:enabled') : button).focus();
+          });
+          row.querySelector('.home-voucher-item__btns').append(button);
+        }
+        list.append(row);
+      }
+
+      list.addEventListener('dragstart', event => {
+        if (!event.target.closest('.home-voucher-handle')) return;
+        dragged = event.target.closest('li');
+        event.dataTransfer.setData('text/plain', dragged.querySelector('input').value);
+        event.dataTransfer.effectAllowed = 'move';
+      });
+      list.addEventListener('dragover', event => {
+        if (dragged) event.preventDefault();
+      });
+      list.addEventListener('drop', event => {
+        if (!dragged) return;
+        event.preventDefault();
+        const target = event.target.closest('li');
+        if (!target) list.append(dragged);
+        else if (target !== dragged) {
+          if (dragged.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING) target.after(dragged);
+          else target.before(dragged);
+        }
+        syncOrder();
+      });
+      list.addEventListener('dragend', () => { dragged = null; });
+
+      openBtn.addEventListener('click', async () => {
+        const id = ++loadId;
+        modal.hidden = false;
+        modal.querySelector('#campaign-order-close').focus();
+        version.value = '';
+        dirtyNote.hidden = saveBtn.disabled = true;
+        list.textContent = 'Đang tải danh sách chiến dịch…';
+        try {
+          const res = await fetch("{{ request.url_for('promotion_admin').path }}", {
+            headers: { Accept: 'application/json' }, credentials: 'same-origin',
+          });
+          if (!res.ok) throw new Error('load_failed');
+          const data = await res.json();
+          if (loadId !== id) return;
+          if (!data.campaign_order_version) throw new Error('missing_version');
+          const rows = data.campaigns.filter(c => c.can_end).sort((a, b) =>
+            a.campaign_display_order_no - b.campaign_display_order_no || a.campaign_id.localeCompare(b.campaign_id));
+          version.value = data.campaign_order_version;
+          original = rows.map(c => c.campaign_id).join(',');
+          list.textContent = rows.length ? '' : 'Chưa có chiến dịch để sắp xếp.';
+          rows.forEach(addRow);
+          syncOrder();
+        } catch {
+          if (loadId === id) list.textContent = 'Không thể tải danh sách chiến dịch. Vui lòng thử lại.';
+        }
+      });
+      modal.querySelector('#campaign-order-close').addEventListener('click', closeModal);
+      modal.querySelector('#campaign-order-cancel').addEventListener('click', closeModal);
+      document.addEventListener('keydown', event => {
+        if (!modal.hidden && event.key === 'Escape') closeModal();
+      });
+    })();
 
     // Create campaign & create promotion modals
     const createCampaignModal = document.querySelector('#create-campaign-modal');
@@ -1052,7 +1207,7 @@
     const kindMeta = {
       PRODUCT: {
         subtitle: 'Áp dụng một mức giảm cho một hoặc nhiều sản phẩm.',
-        rule: 'Khuyến mãi theo sản phẩm có hiệu lực ngay khi xác nhận và không giới hạn lượt. Đã tạo không thể sửa, chỉ có thể kết thúc.',
+        rule: 'Khuyến mãi theo sản phẩm tuân theo thời gian và ngân sách chiến dịch và không giới hạn lượt. Đã tạo không thể sửa, chỉ có thể kết thúc.',
       },
       ORDER: {
         subtitle: 'Tự động áp dụng khi tổng đơn hàng đạt giá trị tối thiểu.',
@@ -1275,7 +1430,7 @@
         pendingEndForm = f;
         if (endTitle) endTitle.textContent = 'Xác nhận ngừng chiến dịch';
         const cname = f.dataset.campaignName ? ` (${f.dataset.campaignName})` : '';
-        endMessage.textContent = `Bạn có chắc muốn ngừng chiến dịch ${f.dataset.campaignId}${cname}? Toàn bộ chương trình khuyến mãi đang mở thuộc chiến dịch sẽ hết hiệu lực ngay và không thể bật lại.`;
+        endMessage.textContent = `Bạn có chắc muốn ngừng chiến dịch ${f.dataset.campaignId}${cname}? Chiến dịch và mọi chương trình thuộc chiến dịch sẽ bị tắt và không thể bật lại.`;
         endAccept.textContent = 'Ngừng chiến dịch';
         endModal.hidden = false;
       });

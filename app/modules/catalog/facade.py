@@ -24,7 +24,7 @@ __all__ = (
     "get_cart_variants", "get_product_key", "get_products_by_keys", "get_product_variant_prices",
     "get_wishlist_products", "active_products_for_promotion", "active_product_key",
     "product_ids_for_variants", "quick_add_options", "invalidate_product_list", "invalidate_home_vouchers",
-    "invalidate_storefront_caches",
+    "invalidate_storefront_caches", "lock_products",
     "get_inventory_variants", "list_inventory_variants", "inventory_categories", "bump_catalog_version",
     "get_variants", "get_product_thumbnails", "find_variant_keys_by_product_name",
     "get_stock", "lock_stock", "deduct_stock", "restore_stock", "get_cost_price", "set_stock",
@@ -184,3 +184,7 @@ async def invoice_variant_details(db: AsyncSession, variant_keys):
 # UC-41 – bước 2 (specs/use-cases/search/UC-41-portal-global-search.md)
 async def search_staff_products(db, q, limit) -> tuple[list[dict], int]:
     return await lookups.search_staff_products(db, q, limit)
+
+
+async def lock_products(db: AsyncSession, product_ids: Iterable[str]) -> None:
+    await lookups.lock_products(db, product_ids)

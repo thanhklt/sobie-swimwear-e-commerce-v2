@@ -11,6 +11,8 @@ sequenceDiagram
     participant PR as promotion.repository.promotions
     participant CR as promotion.repository.campaigns
     participant DB as PostgreSQL
+    participant CF as catalog.facade
+    participant Redis as Redis
     B->>R: campaign_create() — POST /portal/promotion/campaigns/new
     Note over B,R: SessionMiddleware đã xác thực cookie portal_session, _employee_only = require_roles(EMPLOYEE)
     R->>R: _same_origin(request)
@@ -34,6 +36,9 @@ sequenceDiagram
             CR->>DB: read max(campaign_display_order_no) + 1 → campaign_display_order_no
             CR->>DB: create_a_campaign() — INSERT promotion.campaign (flush)
         end
+        Note over CS,DB: Commit thành công
+        CS->>CF: invalidate_storefront_caches(offers_page=True, promo_bar=True)
+        CF->>Redis: DEL promotion:offers_page promotion:promo_bar qua catalog.cache
         CS->>CS: campaign_display_status(created)
         CS-->>R: created (campaign_id, ...)
         alt Accept application/json

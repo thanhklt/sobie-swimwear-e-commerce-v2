@@ -71,6 +71,7 @@ async def read_campaigns(db: AsyncSession) -> list[dict[str, Any]]:
     statement = (
         sa_select(
             col(c.campaign_key).label("campaign_key"),
+            col(c.campaign_display_order_no),
             col(c.campaign_id).label("campaign_id"),
             col(c.campaign_name).label("campaign_name"),
             col(c.campaign_description).label("campaign_description"),
@@ -211,3 +212,25 @@ async def update_a_campaign_used_amount_decrement(
         .returning(col(models.Campaign.campaign_key))
     )
     return (await db.exec(stmt)).first() is not None
+
+
+async def read_campaigns_for_update(db: AsyncSession) -> list[models.Campaign]:
+    c = models.Campaign
+    statement = (
+        select(c).where(c.campaign_status == "ENABLED")
+        .order_by(col(c.campaign_key)).with_for_update()
+    )
+    return list((await db.exec(statement)).all())
+
+
+async def update_campaigns_display_order_no(
+    db: AsyncSession, rows: list[models.Campaign], positions: dict[str, int],
+) -> None:
+    for row in rows:
+        row.campaign_display_order_no = positions[row.campaign_id]
+    await db.flush()
+
+
+async def read_a_campaign_for_update(db: AsyncSession, key: UUID) -> models.Campaign | None:
+    statement = select(models.Campaign).where(models.Campaign.campaign_key == key).with_for_update()
+    return (await db.exec(statement)).one_or_none()
