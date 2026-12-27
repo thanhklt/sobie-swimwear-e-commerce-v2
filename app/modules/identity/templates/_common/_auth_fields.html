@@ -27,7 +27,8 @@
   </div>
 {% endmacro %}
 
-{% macro login_notices(result, registered, password_changed, self_locked, role_changed) %}
+{% macro login_notices(result, registered, password_changed, self_locked, role_changed, password_reset=false) %}
+  {% if password_reset %}<p class="identity-notice" role="status">Đặt lại mật khẩu thành công.</p>{% endif %}
   {% if registered %}<p class="identity-notice" role="status">Đăng ký thành công.</p>{% endif %}
   {% if password_changed %}<p class="identity-notice" role="status">Đổi mật khẩu thành công.</p>{% endif %}
   {% if self_locked %}<p class="identity-notice" role="status">Đã khóa tài khoản.</p>{% endif %}
@@ -49,4 +50,38 @@
       });
     });
   </script>
+{% endmacro %}
+
+{% macro otp_countdown() %}
+    <script>
+      const otpRequest = document.querySelector("[data-otp-request]");
+      const otpButton = otpRequest.querySelector("button[type=submit]");
+      const countdown = otpRequest.querySelector("[data-resend-after]");
+
+      otpRequest.addEventListener("submit", (event) => {
+        if (otpButton.disabled) {
+          event.preventDefault();
+          return;
+        }
+        otpButton.disabled = true;
+      });
+
+      if (countdown) {
+        const display = countdown.querySelector("span");
+        const deadline = Date.now() + Number(countdown.dataset.resendAfter) * 1000;
+        const interval = window.setInterval(() => {
+          const seconds = Math.ceil((deadline - Date.now()) / 1000);
+          if (seconds <= 0) {
+            window.clearInterval(interval);
+            otpButton.textContent = "Gửi lại mã";
+            otpButton.disabled = false;
+            countdown.replaceWith(otpButton);
+            return;
+          }
+          const minutes = String(Math.floor(seconds / 60)).padStart(2, "0");
+          const remainder = String(seconds % 60).padStart(2, "0");
+          display.textContent = `${minutes}:${remainder}`;
+        }, 1000);
+      }
+    </script>
 {% endmacro %}
