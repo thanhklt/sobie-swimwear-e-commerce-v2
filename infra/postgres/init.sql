@@ -6,7 +6,7 @@
 --
 -- Quy ước:
 --   - 1 module = 1 schema: identity, catalog, shopping, ordering, payment,
---     promotion, inventory (shipping, reporting không có bảng).
+--     promotion, inventory, review, content (shipping, reporting không có bảng).
 --   - Khóa chính uuid hậu tố _key; mã tự nhiên hậu tố _id (do service cấp).
 --   - Tiền numeric(12,0) (số nguyên VND); thời gian timestamptz (UTC).
 --   - Trạng thái là varchar + CHECK, không dùng PostgreSQL enum.
@@ -26,6 +26,8 @@ CREATE SCHEMA ordering;
 CREATE SCHEMA payment;
 CREATE SCHEMA promotion;
 CREATE SCHEMA inventory;
+CREATE SCHEMA review;
+CREATE SCHEMA content;
 
 -- ---------------------------------------------------------------------
 -- identity
@@ -158,8 +160,9 @@ CREATE TABLE catalog.collection (
   collection_name varchar(255) NOT NULL UNIQUE,
   collection_banner_image_url varchar(500) NOT NULL,
   collection_banner_description varchar(300) NULL,
-  collection_home_order_no smallint NULL,
-  CONSTRAINT collection_home_order_no_ck CHECK (collection_home_order_no BETWEEN 1 AND 5)
+  -- Không giới hạn số bộ trên trang chủ (UC-17, giai đoạn 2).
+  collection_home_order_no int NULL,
+  CONSTRAINT collection_home_order_no_ck CHECK (collection_home_order_no > 0)
 );
 CREATE UNIQUE INDEX collection_normalized_name_uq ON catalog.collection (lower(regexp_replace(trim(collection_name), '[[:space:]]+', ' ', 'g')));
 CREATE UNIQUE INDEX collection_home_order_no_uq
@@ -183,7 +186,7 @@ CREATE TABLE catalog.product (
   product_id                 varchar(10)  NOT NULL UNIQUE CHECK (product_id ~ '^SP-[0-9]{4}$'),
   product_name               varchar(255) NOT NULL,
   product_description        text,
-  product_total_score_review numeric(3,2) NOT NULL DEFAULT 0,
+  product_total_score_review numeric(2,1) NOT NULL DEFAULT 0,
   product_status             varchar(20)  NOT NULL DEFAULT 'INACTIVE' CHECK (product_status IN ('ACTIVE', 'INACTIVE')),
   product_created_at         timestamptz  NOT NULL DEFAULT now(),
   product_updated_at         timestamptz  NOT NULL DEFAULT now(),
@@ -470,6 +473,42 @@ CREATE TABLE payment.bank_transaction (
   bank_transaction_raw_payload    jsonb,
   CONSTRAINT bank_transaction_matched_order_ck
     CHECK (bank_transaction_match_status = 'UNMATCHED' OR bank_transaction_order_key IS NOT NULL)
+);
+
+-- ---------------------------------------------------------------------
+-- review
+-- ---------------------------------------------------------------------
+
+-- Mỗi khách đánh giá một sản phẩm một lần, dù mua nhiều size hay nhiều đơn (GD-154, GD-155).
+CREATE TABLE review.review (
+  review_key         uuid          PRIMARY KEY DEFAULT gen_random_uuid(),
+  review_account_key uuid          NOT NULL REFERENCES identity.account (account_key) ON DELETE RESTRICT,
+  review_product_key uuid          NOT NULL REFERENCES catalog.product (product_key) ON DELETE RESTRICT,
+  review_order_key   uuid          NOT NULL REFERENCES ordering."order" (order_key) ON DELETE RESTRICT,
+  review_rating      smallint      NOT NULL CHECK (review_rating BETWEEN 1 AND 5),
+  review_comment     varchar(1000),  -- toàn khoảng trắng thì service lưu NULL
+  review_status      varchar(20)   NOT NULL DEFAULT 'VISIBLE' CHECK (review_status IN ('VISIBLE', 'HIDDEN')),
+  review_created_at  timestamptz   NOT NULL DEFAULT now(),
+  CONSTRAINT review_account_product_uq UNIQUE (review_account_key, review_product_key)
+);
+CREATE INDEX review_product_created_idx ON review.review (review_product_key, review_created_at DESC);
+
+-- ---------------------------------------------------------------------
+-- content
+-- ---------------------------------------------------------------------
+
+CREATE TABLE content.article (
+  article_key             uuid         PRIMARY KEY DEFAULT gen_random_uuid(),
+  article_title           varchar(255) NOT NULL CHECK (btrim(article_title) <> ''),
+  article_slug            varchar(300) NOT NULL UNIQUE CHECK (article_slug ~ '^[a-z0-9-]+$'),
+  article_content         text         NOT NULL,  -- HTML đã lọc
+  article_cover_image_url varchar(500),           -- NULL thì trang dùng ảnh mặc định
+  article_status          varchar(20)  NOT NULL DEFAULT 'HIDDEN' CHECK (article_status IN ('HIDDEN', 'VISIBLE')),
+  article_order_no        int          NOT NULL CHECK (article_order_no > 0),
+  article_created_at      timestamptz  NOT NULL DEFAULT now(),
+  article_updated_at      timestamptz  NOT NULL DEFAULT now(),
+  -- Kiểm tra trùng khi kết thúc transaction để đổi thứ tự nhiều bài cùng lúc (UC-45).
+  CONSTRAINT article_order_no_uq UNIQUE (article_order_no) DEFERRABLE INITIALLY DEFERRED
 );
 
 COMMIT;

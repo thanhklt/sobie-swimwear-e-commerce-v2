@@ -9,7 +9,7 @@
 -- Vẫn có thể ghi đè bằng bcrypt hash qua PGOPTIONS: -c sobie.seed_test_password_hash=...
 -- (dùng chung cho mọi tài khoản), hoặc riêng sobie.seed_employee_password_hash / sobie.seed_customer_password_hash.
 --
--- Mọi sản phẩm đều lấy từ sobie.vn, ảnh nằm trên Cloudflare R2 (không có ảnh sản phẩm local).
+-- Mọi sản phẩm đều lấy từ sobie.vn, trừ SP-0199 dùng để demo thanh toán QR (UC-25); ảnh nằm trên Cloudflare R2 (không có ảnh sản phẩm local).
 -- Đơn hàng giả lập trải đều từ 01/01 của năm (hiện tại - 2) đến thời điểm seed, có mùa cao điểm
 -- hè và ngày đôi, để dashboard và trang thống kê có dữ liệu ở mọi ngày / tháng / quý / năm.
 -- Tồn kho đi qua phiếu nhập đã xác nhận (tồn đầu kỳ + nhập bù hằng tháng) để tồn kho và giá vốn khớp nhau.
@@ -363,7 +363,9 @@ VALUES
   ('SP-0195', 'Nón bơi trẻ em sIlicone cao cấp SOBIE - Black S22', 'Nón bơi', 'Trẻ em'),
   ('SP-0196', 'Nón bơi trẻ em sIlicone cao cấp SOBIE Ribbon Pink S23', 'Nón bơi', 'Trẻ em'),
   ('SP-0197', 'Mút nâng ngực tam giác loại dày siêu đàn hồi cao cấp SOBIE ĐEN', 'Mút ngực', 'Unisex'),
-  ('SP-0198', 'Mút nâng ngực tam giác loại dày siêu đàn hồi cao cấp SOBIE DA', 'Mút ngực', 'Unisex');
+  ('SP-0198', 'Mút nâng ngực tam giác loại dày siêu đàn hồi cao cấp SOBIE DA', 'Mút ngực', 'Unisex'),
+  -- Sản phẩm demo giá 2.000đ để thử chuyển khoản QR thật (GD-167).
+  ('SP-0199', 'Nón bơi SOBIE demo thanh toán QR', 'Nón bơi', 'Unisex');
 
 INSERT INTO catalog.product
   (product_id, product_name, product_status, product_gender_key, product_category_key)
@@ -570,7 +572,8 @@ FROM (VALUES
   ('SP-0195', 'Black S22 là nón bơi silicone màu đen dành cho trẻ em.'),
   ('SP-0196', 'Ribbon Pink S23 là mẫu nón bơi silicone dành cho trẻ em, phiên bản Ribbon Pink.'),
   ('SP-0197', 'Mút nâng ngực SOBIE màu đen có dạng tam giác, loại dày và có độ đàn hồi.'),
-  ('SP-0198', 'Mút nâng ngực SOBIE màu da có dạng tam giác, loại dày và có độ đàn hồi.')
+  ('SP-0198', 'Mút nâng ngực SOBIE màu da có dạng tam giác, loại dày và có độ đàn hồi.'),
+  ('SP-0199', 'Sản phẩm dùng để demo thanh toán bằng mã QR.')
 ) AS v(product_id, description)
 WHERE p.product_id = v.product_id;
 
@@ -1811,7 +1814,9 @@ FROM (VALUES
   ('SP-0198', 2, 'https://product.hstatic.net/1000040071/product/at1a9705_805ca555c86f45b6a7fbfc42e07b9849.jpg'),
   ('SP-0198', 3, 'https://product.hstatic.net/1000040071/product/at1a9706_c8b855bd2bb844afb62e8d348a816d61.jpg'),
   ('SP-0198', 4, 'https://product.hstatic.net/1000040071/product/at1a9704_5fa34426b16449bcbd53413c18098ceb.jpg'),
-  ('SP-0198', 5, 'https://product.hstatic.net/1000040071/product/at1a9709_462e51ad0cbb4eeaa6af5e5e1349cf6b.jpg')
+  ('SP-0198', 5, 'https://product.hstatic.net/1000040071/product/at1a9709_462e51ad0cbb4eeaa6af5e5e1349cf6b.jpg'),
+  -- Dùng lại ảnh của SP-0122.
+  ('SP-0199', 1, 'https://cdn.hstatic.net/products/1000040071/sobie0009_f29df014ac214134b63fb84a636ac051.jpg')
 ) AS g (product_id, order_no, url)
 JOIN catalog.product p ON p.product_id = g.product_id;
 
@@ -2327,7 +2332,8 @@ VALUES
   ('SP-0195', 'Free size', 'FREESIZE', 90000),
   ('SP-0196', 'Free size', 'FREESIZE', 90000),
   ('SP-0197', 'Free size', 'FREESIZE', 40000),
-  ('SP-0198', 'Free size', 'FREESIZE', 40000);
+  ('SP-0198', 'Free size', 'FREESIZE', 40000),
+  ('SP-0199', 'Free size', 'FREESIZE', 2000);
 
 INSERT INTO catalog.variant (variant_id, variant_product_key, variant_size_key, variant_sell_price)
 SELECT p.product_id || '-' || i.size_code, p.product_key, s.size_key, i.sell_price
@@ -2635,6 +2641,7 @@ FROM sobie_seed_clock c;
 
 -- Sản phẩm ngoài nhóm bán thường xuyên chia tầng tồn: hết hàng, còn một size, tồn thấp, tồn thường.
 -- Bốn sản phẩm hết hàng trong danh sách yêu thích demo không có tồn.
+-- SP-0199 (demo QR) có dòng nhập riêng bên dưới.
 -- Thứ tự size giống catalog.repository._variant_size_order.
 CREATE TEMP TABLE sobie_seed_stock_tiers ON COMMIT DROP AS
 SELECT v.variant_key, p.product_id, v.variant_sell_price AS sell_price,
@@ -2651,7 +2658,7 @@ FROM catalog.product p
 JOIN catalog.variant v ON v.variant_product_key = p.product_key
 JOIN catalog.size s ON s.size_key = v.variant_size_key
 WHERE p.product_status = 'ACTIVE' AND v.variant_sell_price > 0
-  AND p.product_id NOT IN ('SP-0003', 'SP-0015', 'SP-0043', 'SP-0192')
+  AND p.product_id NOT IN ('SP-0003', 'SP-0015', 'SP-0043', 'SP-0192', 'SP-0199')
   AND p.product_id NOT IN (SELECT product_id FROM sobie_seed_sales_products);
 
 INSERT INTO sobie_seed_receipt_lines (receipt_id, variant_key, quantity, unit_price)
@@ -2669,7 +2676,10 @@ FROM (
 WHERE t.quantity > 0
 UNION ALL
 SELECT 'PN-0001', sv.variant_key, 10 + (sv.n * 7 + ascii(right(sv.variant_id, 1))) % 21, sv.cost_price
-FROM sobie_seed_sales_variants sv;
+FROM sobie_seed_sales_variants sv
+UNION ALL
+SELECT 'PN-0001', v.variant_key, 100, 1000
+FROM catalog.variant v WHERE v.variant_id = 'SP-0199-FREESIZE';
 
 -- Giá vốn có trước khi tạo đơn; các phiếu nhập bù dùng lại giá này nên bình quân không đổi.
 UPDATE catalog.variant v
