@@ -1,0 +1,12 @@
+{% extends "layouts/portal.html" %}
+{% set portal_heading_id = "articles-heading" %}
+{% block title %}Góc SOBIE · Sobie{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ static_url(request, 'css/catalog-staff.css') }}">
+{{ super() }}
+{% endblock %}
+{% block account_content %}
+<h1 id="articles-heading">Góc SOBIE</h1>
+{% include "content/portal/articles/_feedback.html" %}
+<p><a class="button button-secondary" href="{{ request.url_for('staff_articles').path }}">Về danh sách bài viết</a></p>
+{% endblock %}
