@@ -1,6 +1,6 @@
 # UC-20 — POST /checkout/qr
 
-Đặt hàng QR (`checkout_qr`). UC-20 Main, AC-1, AC-3, AC-6–AC-8, AC-10–AC-13; UC-19 AC-20 (giai đoạn 1 chỉ COD). Hiện `Config.QR_PAYMENT_ENABLED = False` nên mọi yêu cầu của Khách hàng đều trả 409 và không tạo đơn; nhánh cờ bật giữ lại cho giai đoạn có SePay. Form và cách render lỗi giống `post-checkout-cod.md`. Khác COD: luồng QR không so `quote_token`, chỉ so `quoted_subtotal`, `quoted_discount`, `quoted_source` qua `confirm_order_discount`; đơn tạo với phương thức QR và chuyển tới chi tiết đơn để hiện VietQR. Cache: `Cache-Control: no-store`.
+Đặt hàng QR (`checkout_qr`). UC-20 Main, AC-1, AC-3, AC-6–AC-8, AC-10–AC-13; UC-19 AC-20 (giai đoạn 1 chỉ COD). `Config.QR_PAYMENT_ENABLED = False` mặc định nên yêu cầu của Khách hàng trả 409 và không tạo đơn; nhánh cờ bật dùng sau khi UC-20, UC-24 và UC-25 hoàn thành. Form và cách render lỗi giống `post-checkout-cod.md`. QR và COD đều so `quote_token` cùng báo giá để phát hiện thay đổi từng dòng dù tạm tính giữ nguyên; đơn QR tạo với phương thức QR và chuyển tới chi tiết đơn để hiện VietQR. Cache: `Cache-Control: no-store`.
 
 ```mermaid
 sequenceDiagram
@@ -103,7 +103,10 @@ sequenceDiagram
         alt Voucher lỗi, báo giá trước không hợp lệ, subtotal đổi hoặc requires_reconfirm
             Service-->>Router: DiscountChangedError
         end
-        Note over Service: Luồng QR không so quote_token
+        Service->>Service: _quote_token(account_key, lines, discount, shipping_fee, code)
+        alt quote_token gửi lên không khớp (hmac.compare_digest)
+            Service-->>Router: DiscountChangedError
+        end
         Service->>Service: _allocate_net_amounts(lines, subtotal, discount_amount)
         Service->>OrderRepo: read_a_payment_key_by_name(db, "QR")
         OrderRepo->>DB: read_a_payment_key_by_name() — SELECT payment
@@ -164,13 +167,10 @@ sequenceDiagram
         ShopCartRepo->>DB: delete_cart_items() — DELETE cart_item
         Note over Service,DB: COMMIT khi thoát khối, lỗi bất kỳ thì ROLLBACK
     end
-    opt Có biến thể về tồn 0 hoặc đã trừ ngân sách chiến dịch
-        Service->>CatCache: invalidate(PRODUCTS)
-        CatCache->>Redis: invalidate() — DEL catalog:products
-    end
-    opt Voucher vừa hết lượt hoặc chiến dịch vừa hết hạn mức
-        Service->>CatCache: invalidate(HOME_VOUCHERS)
-        CatCache->>Redis: invalidate() — DEL catalog:home_vouchers
+    opt Thay đổi tồn kho, lượt khuyến mãi hoặc ngân sách
+        Service->>CatCache: invalidate_storefront_caches(products, home_vouchers, offers_page, promo_bar)
+        CatCache->>Redis: Một lệnh DEL với các key bị ảnh hưởng
+        Note over CatCache,Redis: Mỗi DEL tối đa 1 giây; thử tối đa 4 lần, lỗi cuối ghi warning và không rollback đơn
     end
     Service-->>Router: order dict
     alt Thành công

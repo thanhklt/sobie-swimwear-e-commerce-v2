@@ -31,6 +31,21 @@ async def authenticate_session(
         )
 
 
+async def authenticate_session_read_only(
+    session_factory, token: str, portal: SessionPortal,
+) -> AuthenticatedSession | None:
+    if not token:
+        return None
+    allowed_roles, _ = _rules.SESSION_POLICIES[portal]
+    async with session_factory() as db:
+        return await sessions.read_a_session_for_token(
+            db,
+            token_hash=_rules.hash_token(token),
+            allowed_roles=allowed_roles,
+            seen_at=_rules.utc_now(),
+        )
+
+
 async def login_with_password(
     session_factory, identifier: str, password: str, portal: SessionPortal, client_ip: str
 ) -> RegistrationResult:

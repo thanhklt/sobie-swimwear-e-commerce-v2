@@ -254,21 +254,20 @@ async def _place_order(
                 "Vui lòng xác nhận lại tổng thanh toán trước khi đặt hàng."
             )
         shipping_fee = int(STORE_SHIPPING_FEE)
-        if payment_name == "COD":
-            submitted_token = previous_quote.get("quote_token")
-            current_token = _quote_token(
-                account_key,
-                (
-                    (str(line.variant_key), line.quantity, line.unit_price, line.subtotal,
-                     str(line.product_promotion_key or ""))
-                    for line in lines
-                ),
-                discount, shipping_fee, code,
-            )
-            if not isinstance(submitted_token, str) or not submitted_token.isascii() or not hmac.compare_digest(
-                submitted_token, current_token,
-            ):
-                raise errors.DiscountChangedError("Vui lòng xác nhận lại tổng thanh toán trước khi đặt hàng.")
+        submitted_token = previous_quote.get("quote_token")
+        current_token = _quote_token(
+            account_key,
+            (
+                (str(line.variant_key), line.quantity, line.unit_price, line.subtotal,
+                 str(line.product_promotion_key or ""))
+                for line in lines
+            ),
+            discount, shipping_fee, code,
+        )
+        if not isinstance(submitted_token, str) or not submitted_token.isascii() or not hmac.compare_digest(
+            submitted_token, current_token,
+        ):
+            raise errors.DiscountChangedError("Vui lòng xác nhận lại tổng thanh toán trước khi đặt hàng.")
         discount_amount = int(discount.get("selected_discount") or 0)
         net_amounts = _allocate_net_amounts(lines, subtotal, discount_amount)
         total_price = subtotal - discount_amount + shipping_fee
@@ -296,8 +295,8 @@ async def _place_order(
         if selected_promotion_key and selected_campaign_key is not None and discount_amount > 0:
             campaign_spends[selected_campaign_key] = campaign_spends.get(selected_campaign_key, 0) + discount_amount
 
-        voucher_exhausted = False
-        campaign_exhausted = False
+        promotion_changed = bool(selected_promotion_key)
+        budget_changed = bool(campaign_spends)
         # Khóa chiến dịch trước khuyến mãi con như khi ngừng chiến dịch.
         if campaign_spends:
             budget_consumed = await promotion_facade.consume_campaign_budgets(db, campaign_spends)
@@ -305,7 +304,6 @@ async def _place_order(
                 raise errors.DiscountChangedError(
                     "Hạn mức chiến dịch khuyến mãi vừa thay đổi hoặc đã hết. Vui lòng xác nhận lại tổng thanh toán."
                 )
-            campaign_exhausted = budget_consumed == "EXHAUSTED"
 
         if selected_promotion_key:
             consumed = await promotion_facade.consume_promotion(db, selected_promotion_key)
@@ -313,7 +311,6 @@ async def _place_order(
                 raise errors.DiscountChangedError(
                     "Khuyến mãi vừa hết lượt hoặc không còn hiệu lực. Vui lòng xác nhận lại tổng thanh toán."
                 )
-            voucher_exhausted = code_promo_key is not None and consumed == "EXHAUSTED"
 
         stock_exhausted = False
         for line in lines:
@@ -357,10 +354,12 @@ async def _place_order(
         await shopping_facade.remove_ordered_variants(
             db, account_key, [line.variant_key for line in lines]
         )
-    if stock_exhausted or campaign_spends:
-        await catalog_facade.invalidate_product_list()
-    if voucher_exhausted or campaign_exhausted:
-        await catalog_facade.invalidate_home_vouchers()
+    await catalog_facade.invalidate_storefront_caches(
+        products=stock_exhausted or budget_changed,
+        home_vouchers=code_promo_key is not None or budget_changed,
+        offers_page=stock_exhausted or promotion_changed or budget_changed,
+        promo_bar=promotion_changed or budget_changed,
+    )
     return order
 
 

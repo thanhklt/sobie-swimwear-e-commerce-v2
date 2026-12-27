@@ -48,10 +48,13 @@ sequenceDiagram
         CatLookups-->>Service: variants
     end
     Service->>Service: net_line_amounts(row), _payment_status_label(...), _vietqr_image_url(...) khi show_qr
-    Service-->>Router: order dict (lines, timeline, payment_note, ...)
+    Service-->>Router: order dict (lines, timeline, payment_note, payment_poll_delay_ms, ...)
     alt order_status khác PENDING
         Router-->>Browser: 303 → /account/orders/{order_code}
     else PENDING
         Router-->>Browser: 200 ordering/storefront/orders/placed.html
+        opt Đơn QR còn chờ thanh toán và chưa đủ 24 giờ
+            Note over Browser: _payment_qr.html hỏi payment-status mỗi 5 giây và đúng lúc hết hạn; polling không gia hạn phiên
+        end
     end
 ```

@@ -50,7 +50,7 @@ sequenceDiagram
         CatLookups-->>Service: variants
     end
     Service->>Service: net_line_amounts(row), _payment_status_label(...), _vietqr_image_url(...) khi show_qr
-    Service-->>Router: order dict (lines, timeline, show_qr, ...)
+    Service-->>Router: order dict (lines, timeline, show_qr, payment_poll_delay_ms, ...)
     opt order_status = DELIVERED
         Router->>InvService: customer_invoice_id_for_order(session_factory, account_key, order_code)
         InvService->>InvRepo: read_a_invoice_id_for_customer(db, account_key, order_code)
@@ -60,4 +60,7 @@ sequenceDiagram
         InvService-->>Router: invoice_id
     end
     Router-->>Browser: 200 ordering/storefront/orders/detail.html (cancel_success, cancel_error theo query)
+    opt Đơn QR còn chờ thanh toán và chưa đủ 24 giờ
+        Note over Browser: _payment_qr.html hỏi payment-status mỗi 5 giây và đúng lúc hết hạn; polling không gia hạn phiên
+    end
 ```

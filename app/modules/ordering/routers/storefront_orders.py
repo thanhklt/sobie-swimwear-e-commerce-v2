@@ -4,7 +4,7 @@ from typing import Annotated
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Path, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from app.database.dependencies import SessionFactoryDep
 from app.error.handlers import register_validation_page, render_not_found_page
@@ -157,6 +157,35 @@ async def customer_order_detail(
         },
         headers=_NO_STORE | {"Referrer-Policy": "strict-origin"},
     )
+
+
+# UC-20 Đặt hàng thanh toán chuyển khoản QR — kiểm tra trạng thái thanh toán và dừng hỏi khi kết thúc (specs/use-cases/ordering/UC-20-place-order-qr.md)
+@router.get(
+    "/{order_code}/payment-status", response_class=HTMLResponse,
+    name="customer_order_payment_status",
+)
+async def customer_order_payment_status(
+    session_factory: SessionFactoryDep,
+    request: Request,
+    params: Annotated[OrderCodeParams, Path()],
+):
+    actor = _require_customer(request)
+    if actor is None:
+        order_path = request.url_for("customer_order_detail", order_code=params.order_code).path
+        login_path = request.url_for("storefront_login").path
+        login_url = f"{login_path}?{urlencode({'return_url': order_path})}"
+        return templates.TemplateResponse(
+            request,
+            "ordering/storefront/orders/_payment_session_expired.html",
+            {"login_url": login_url},
+            headers=_NO_STORE,
+        )
+    is_pending = await customer_orders_service.is_customer_order_payment_pending(
+        session_factory, actor.account_key, params.order_code,
+    )
+    if is_pending:
+        return Response(status_code=204, headers=_NO_STORE)
+    return Response(status_code=204, headers=_NO_STORE | {"HX-Refresh": "true"})
 
 
 # UC-22 Hủy đơn hàng — khách hủy (specs/use-cases/ordering/UC-22-cancel-order.md)

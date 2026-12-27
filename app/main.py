@@ -94,6 +94,7 @@ app.add_middleware(
     api_prefix=API_PREFIX,
     origin_exempt_paths={WEBHOOK_SHIPPING_PATH},
     public_path_prefixes=("/static/",),
+    read_only_session_path_patterns=("/account/orders/*/payment-status",),
 )
 app_dir = Path(__file__).parent
 # Mỗi module có thư mục templates/ được đăng ký dưới tiền tố trùng tên module.

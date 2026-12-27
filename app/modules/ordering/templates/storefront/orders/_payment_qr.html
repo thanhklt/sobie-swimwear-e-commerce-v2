@@ -1,7 +1,12 @@
 {% from "components/order_icons.html" import order_icon %}
 {% set paid_qr = order.payment_name == "QR" and order.order_payment_status == "PAID" %}
 {% if order.show_qr or paid_qr %}
-<section class="co-card order-qr">
+<section class="co-card order-qr" id="order-payment-qr"
+  {% if order.show_qr %}
+  hx-get="{{ request.url_for('customer_order_payment_status', order_code=order.order_code).path }}"
+  hx-trigger="every 5s, load delay:{{ order.payment_poll_delay_ms }}ms"
+  hx-swap="outerHTML"
+  {% endif %}>
   {% if paid_qr %}
   <span class="co-placed__icon" aria-hidden="true">{{ order_icon('check') }}</span>
   {% endif %}

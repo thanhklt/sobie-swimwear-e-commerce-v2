@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from io import BytesIO
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, call
 from uuid import uuid4
 
 import pytest
@@ -133,7 +133,7 @@ def test_uc14_ac26_delete_failure_preserves_committed_status(pr25, redis, monkey
     response = client.post(f"{STAFF}/products/{product.key}/status", headers=pr25.origin, data={"status": "INACTIVE"})
     assert response.status_code == 303
     assert pr25.sql("SELECT product_status FROM catalog.product WHERE product_key = $1", product.key)[0][0] == "INACTIVE"
-    delete.assert_awaited_once_with(cache.PRODUCTS, cache.TAXA)
+    assert delete.await_args_list == [call(cache.PRODUCTS, cache.TAXA)] * 4  # 1 lần đầu, 3 lần thử lại
     assert "Redis DEL catalog:products, catalog:taxa failed" in caplog.text
     assert redis.data[cache.PRODUCTS] == original
     assert product.name in client.get(SEARCH, params={"q": product.name}, headers=HTML).text
@@ -181,7 +181,7 @@ def test_uc17_ac24_redis_delete_failure_preserves_taxonomy(pr25, redis, monkeypa
         response = pr25.staff_client().post(f"{STAFF}/taxonomy/categories", headers=pr25.origin, data={"name": name, "size_type": "APPAREL"})
         assert response.status_code == 303
         assert pr25.sql("SELECT category_key FROM catalog.category WHERE category_name = $1", name)
-        delete.assert_awaited_once_with(cache.TAXA, cache.PRODUCTS)
+        assert delete.await_args_list == [call(cache.TAXA, cache.PRODUCTS)] * 4  # 1 lần đầu, 3 lần thử lại
         assert "Redis DEL catalog:taxa, catalog:products failed" in caplog.text
     finally:
         pr25.sql("DELETE FROM catalog.category WHERE category_name = $1", name)

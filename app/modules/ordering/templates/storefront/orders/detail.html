@@ -152,7 +152,7 @@
               Phương thức thanh toán
             </h2>
             <p><strong>{{ order.payment_label }}</strong></p>
-            <p class="muted">{{ order.payment_note }}</p>
+            {% if order.payment_note %}<p class="muted">{{ order.payment_note }}</p>{% endif %}
             <p class="muted" style="margin-top:.65rem">{{ order.payment_status_label }}</p>
           </section>
         </div>

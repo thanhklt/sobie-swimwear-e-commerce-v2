@@ -1,6 +1,7 @@
 """Typed Redis payloads for storefront catalog data."""
 
 import logging
+from asyncio import timeout
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import TypeVar
@@ -15,6 +16,8 @@ from app.redis.engine import get_redis
 PRODUCTS = "catalog:products"
 TAXA = "catalog:taxa"
 HOME_VOUCHERS = "catalog:home_vouchers"
+OFFERS_PAGE = "promotion:offers_page"
+PROMO_BAR = "promotion:promo_bar"
 TTL = 3600
 REDIS_ERRORS = (RedisError, OSError, RuntimeError)
 
@@ -94,10 +97,16 @@ async def write(key: str, codec: TypeAdapter[T], data: T, *, ttl: int = TTL) -> 
 
 
 async def invalidate(*keys: str) -> None:
-    try:
-        await get_redis().delete(*keys)
-    except REDIS_ERRORS as exc:
-        _logger.warning("Redis DEL %s failed: %s", ", ".join(keys), exc)
+    if not keys:
+        return
+    for attempt in range(4):
+        try:
+            async with timeout(1):
+                await get_redis().delete(*keys)
+            return
+        except (*REDIS_ERRORS, TimeoutError) as exc:
+            if attempt == 3:
+                _logger.warning("Redis DEL %s failed after 4 attempts: %s", ", ".join(keys), exc)
 
 
 def voucher_ttl(until_boundary: timedelta | None) -> int:
