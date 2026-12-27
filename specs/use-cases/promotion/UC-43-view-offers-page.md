@@ -19,7 +19,7 @@ Khách bấm "Xem chi tiết" trên thanh ưu đãi, bấm "Khám phá ngay" tr�
 ## Main Flow
 1. Hệ thống hiển thị header, thanh ưu đãi và footer chung theo UC-09. HTML trả `Cache-Control: private, no-cache`, không có `ETag`.
 2. Module `promotion` đọc key trang ưu đãi qua Redis theo cơ chế cache-aside ở Notes. Khi lấy dữ liệu từ PostgreSQL, lấy thông tin sản phẩm qua `facade` của `catalog`.
-3. Ẩn chiến dịch và ưu đãi đã ngừng. Ưu đãi hết lượt, hết hạn hoặc thuộc chiến dịch hết ngân sách vẫn hiện mờ với nhãn "Đã hết".
+3. Ẩn chiến dịch và ưu đãi đã ngừng. Voucher và khuyến mãi theo hóa đơn hết lượt, hết hạn hoặc thuộc chiến dịch hết ngân sách vẫn hiện mờ với nhãn "Đã hết". Thẻ sản phẩm áp dụng 6b.
 4. Xếp chiến dịch theo thứ tự Nhân viên đặt ở portal (UC-28). Chiến dịch bắt đầu, kết thúc hay hết ngân sách vẫn giữ nguyên vị trí. Mỗi chiến dịch hiện tên, mô tả nếu có và khoảng ngày áp dụng. Chiến dịch sắp diễn ra ghi rõ ngày bắt đầu.
 5. Hiện hết, không phân trang. Mục "Đã hết" giữ nguyên vị trí. Thứ tự từng loại như sau. Voucher và khuyến mãi theo hóa đơn ghi phần trăm giảm và "cho đơn từ …", kể cả "cho đơn từ 0đ".
    - **Voucher:** Chỉ đưa vào trang các mã có thứ tự trang chủ (UC-30), kể cả mã sắp diễn ra. Không giới hạn 3 mã. Xếp theo thứ tự trang chủ rồi `promotion_id` tăng dần. Thẻ hiện mã và nút "Lưu mã". Mục "Đã hết" không có nút này. Mã không có thứ tự không được xuất hiện ở bất cứ đâu trong HTML, kể cả dữ liệu nhúng.
@@ -32,7 +32,7 @@ Khách bấm "Xem chi tiết" trên thanh ưu đãi, bấm "Khám phá ngay" tr�
 - **4a. Mốc hiệu lực:** Lưu UTC, hiển thị theo `Asia/Ho_Chi_Minh`. Chiến dịch đang diễn ra khi `start <= now < end`. Mốc bắt đầu là 00:00 ngày đầu. Ngày kết thúc hiển thị là ngày cuối còn hiệu lực, mốc hết hiệu lực là 00:00 ngày kế tiếp.
 - **5a. Không có nội dung:** Ẩn từng phần trống. Ẩn chiến dịch không còn phần nào. Nếu không còn chiến dịch để hiện, báo "Hiện chưa có ưu đãi".
 - **6a. Chiến dịch sắp diễn ra:** Thẻ hiện giá gốc kèm phần trăm giảm và ngày bắt đầu, ví dụ "Giảm 10% từ 01/01". Chưa hiện giá sau giảm.
-- **6b. Sản phẩm hết khuyến mãi:** Hiện giá gốc.
+- **6b. Sản phẩm hết khuyến mãi:** Chỉ hiện giá gốc. Thẻ không làm mờ và không có nhãn "Đã hết".
 - **7a. Chọn sản phẩm:** Bấm thẻ mở UC-12. Yêu thích theo UC-38, thêm nhanh theo UC-18. Khách vãng lai bấm tim thì sau đăng nhập quay lại trang ưu đãi.
 - **7b. Nhập mã sớm:** Khách nhập mã trước ngày bắt đầu thì UC-31 E2 báo "Mã chưa có hiệu lực".
 
@@ -201,6 +201,12 @@ Given: Khách vãng lai đang xem SP-0001 trên trang ưu đãi
 When: khách bấm tim rồi đăng nhập thành công
 Then: khách trở lại trang ưu đãi
 
+### AC-32: Sản phẩm hết khuyến mãi
+Given: CD-0001 đã qua ngày kết thúc nhưng chưa bị ngừng, có mã TET10 công khai và SP-0001 giá 300.000đ giảm 10%
+When: khách mở trang ưu đãi
+Then: TET10 mờ với nhãn "Đã hết"
+And: thẻ SP-0001 hiện giá 300.000đ, không mờ, không có nhãn giảm hay nhãn "Đã hết"
+
 ## Dependencies
 - **Upstream UC:** [UC-09](../catalog/UC-09-view-home-page.md), [UC-28](UC-28-manage-product-promotion.md), [UC-29](UC-29-manage-order-promotion.md), [UC-30](UC-30-manage-vouchers.md)
 - **Downstream UC:** [UC-12](../catalog/UC-12-view-product-detail.md), [UC-18](../shopping/UC-18-manage-cart.md), [UC-31](UC-31-calculate-order-discount.md), [UC-38](../shopping/UC-38-manage-wishlist.md)
@@ -228,6 +234,7 @@ Then: khách trở lại trang ưu đãi
 - Không tải được ưu đãi thì hiện trang lỗi chung (GD-135, đã chốt 26/12/2026).
 - Key trang ưu đãi, thanh ưu đãi và khối Đánh giá có TTL 5 phút, rút ngắn nếu sắp đến mốc bắt đầu hoặc kết thúc chiến dịch. Các key catalog cũ giữ TTL tối đa 1 giờ. Thử lại tối đa 3 lần khi xóa lỗi áp dụng cho mọi key catalog hiện có. (GD-145, đã chốt 26/12/2026)
 - Mục "Đã hết" và chiến dịch hết hạn giữ nguyên vị trí, chỉ hiện mờ. Mục "Đã hết" không có nút "Lưu mã". Sản phẩm hết khuyến mãi hiện giá gốc. Không hiện chiến dịch không có ưu đãi. (GD-146, đã chốt 26/12/2026)
+- Thẻ sản phẩm hết khuyến mãi chỉ hiện giá gốc, không làm mờ, không có nhãn "Đã hết". (GD-161, đã chốt 27/12/2026, làm rõ GD-132 và GD-146)
 
 Không còn giả định chờ duyệt.
 
@@ -235,3 +242,4 @@ Không còn giả định chờ duyệt.
 - v1 (2026-12-25): đặc tả trang ưu đãi theo chiến dịch (BR-012).
 - v2 (2026-12-26): cập nhật mục đã hết, thứ tự, sao chép, đăng nhập và cache Redis.
 - v3 (2026-12-26): thứ tự chiến dịch do Nhân viên đặt, mục đã hết giữ nguyên vị trí, chốt TTL 5 phút.
+- v4 (2026-12-27): làm rõ thẻ sản phẩm hết khuyến mãi chỉ hiện giá gốc (GD-161, AC-32).

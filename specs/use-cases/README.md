@@ -43,8 +43,8 @@ Dự án là modular monolith gồm 13 module (thêm `content` và `review` ở 
 | [reporting](reporting/) | BR-007, BR-002 | Dashboard; tác vụ tổng hợp bán chạy cho trang chủ (đã chốt 22/11/2026, UC-09; catalog phụ trách hiển thị) | (không có — đọc qua service của module khác) |
 | notification | BR-001 | Gửi email OTP cho UC-01 và UC-42, không có thư mục UC | (không có) |
 | [search](search/) | BR-001, BR-002, BR-003 | Tìm kiếm toàn cục theo vai trò qua facade, không có bảng riêng |
-| [content](content/) | BR-009 | Giai đoạn 2: bài viết Góc SOBIE | Bài viết (chưa có trong data model) |
-| [review](review/) | BR-011 | Giai đoạn 2: đánh giá sản phẩm | Đánh giá (chưa có trong data model) |
+| [content](content/) | BR-009 | Giai đoạn 2: bài viết Góc SOBIE | article |
+| [review](review/) | BR-011 | Giai đoạn 2: đánh giá sản phẩm | review |
 
 Module giao tiếp qua service công khai; không đọc / ghi bảng hoặc gọi repository của module khác (AGENTS.md).
 
@@ -164,13 +164,13 @@ Chưa xử lý ──(UC-23 xác nhận)──► Đã xác nhận ──(UC-40 
 | Trang giả lập | Chỉ còn trang giả lập vận chuyển, không cần đăng nhập, 1 trang (cập nhật 20/11/2026) | UC-36 |
 | Thanh toán chuyển khoản (giai đoạn 2) | Dùng chung 1 tài khoản; SePay gửi webhook, hệ thống tự đối soát; nội dung `SOBIE` + mã đơn; thừa tiền vẫn khớp, thiếu là không khớp, không cộng dồn; không khớp thì khách liên hệ cửa hàng (20/11/2026) | UC-20, UC-25 |
 | Mã đơn hàng | 8 ký tự ngẫu nhiên Crockford Base32, UNIQUE, trùng thì sinh lại (20/11/2026) | UC-19, UC-20 (giai đoạn 2) |
-| Phí vận chuyển | 1 biến môi trường cho mọi đơn, mặc định 12.000đ. Demo QR giai đoạn 2 dùng sản phẩm 2.000đ (20/11/2026) | UC-19, UC-31; UC-20 (giai đoạn 2) |
+| Phí vận chuyển | 1 biến môi trường cho mọi đơn, mặc định 12.000đ. Demo QR giai đoạn 2 dùng sản phẩm `SP-0199` giá 2.000đ (20/11/2026, 27/12/2026) | UC-19, UC-31; UC-20 (giai đoạn 2) |
 | Hóa đơn | Tự xuất khi giao thành công; khách và Nhân viên chỉ xem (20/11/2026) | UC-26, UC-27 |
 | Hóa đơn (ERD) | Lưu snapshot thông tin đơn lúc xuất | UC-26 |
 | Dashboard | Bỏ chỉ số hiệu quả khuyến mãi | UC-37 |
 | Kỳ ghi nhận trên dashboard | Doanh thu, lợi nhuận gộp và sản phẩm bán chạy tính theo ngày đơn chuyển sang "Giao thành công" (22/11/2026). Doanh thu là tiền hàng sau giảm, không gồm phí vận chuyển. Tổng quan lấy Top 3, tab Sản phẩm bán chạy lấy Top 10 theo số lượng bán. Thống kê xếp Top 10 theo doanh thu sau giảm. | UC-37 |
 | Kỳ ghi nhận tiền nhập hàng | Cộng tiền các phiếu nhập đã xác nhận theo ngày lập phiếu và nhóm theo nhà cung cấp (22/11/2026) | UC-37 |
-| Bảng size | Một bảng size chung, nội dung cố định ; liên kết nằm ở footer (25/12/2026) | UC-12, UC-13, UC-14 |
+| Bảng size | Bộ bảng size tham khảo hard-code dùng chung cả cửa hàng, gồm ba bảng Nữ, Nam, Trẻ em và hai bảng chân vịt, giày đi biển; liên kết nằm ở footer (25/12/2026, làm rõ 27/12/2026) | UC-12, UC-13, UC-14 |
 | Giá theo size | Giữ `variant_sell_price`; mỗi size có một biến thể và một giá bán | UC-16 |
 | Từ chối đơn | Bỏ hẳn thao tác từ chối; Nhân viên dùng "Hủy đơn" có lý do (cập nhật 20/11/2026) | UC-22, UC-23 |
 | Lịch sử thanh toán | Đổi trạng thái thanh toán không ghi vào lịch sử trạng thái đơn | UC-26; UC-25 (giai đoạn 2) |
@@ -200,7 +200,7 @@ Chưa xử lý ──(UC-23 xác nhận)──► Đã xác nhận ──(UC-40 
 | Trạng thái sản phẩm | Đang bán (`ACTIVE`) hoặc Ngừng bán (`INACTIVE`); sản phẩm mới tạo ở trạng thái Ngừng bán (22/11/2026, Q1) | UC-14 |
 | Trường bắt buộc của sản phẩm | Tên sản phẩm, một giới tính, một danh mục và ít nhất một size thuộc loại size của danh mục (sinh biến thể cùng transaction; FREE tự chọn Free size) là bắt buộc khi tạo. Giới tính, size lấy từ danh sách cố định theo seed (22/11/2026, cập nhật 10/12/2026) | UC-14, UC-15 |
 | Khóa chỉnh sửa sau nhập kho | Phiếu CONFIRMED khóa tên, giới tính, gallery và thêm biến thể. Nhân viên vẫn sửa được Mô tả, trạng thái bán, giá bán và liên kết danh mục, bộ sưu tập. | UC-14, UC-15, UC-16, UC-17 |
-| Thứ tự khóa chống tương tranh | UC-14/15 không khóa Giới tính/Size vì hai danh sách cố định (06/12/2026); UC-17 sửa/xóa mục chỉ khóa dòng taxonomy `FOR UPDATE`, thêm sản phẩm vào mục khóa mục `FOR KEY SHARE`, không khóa sản phẩm và không gọi inventory (06/12/2026). Sản phẩm product_key ASC trước biến thể variant_key ASC. UC-34 khóa dòng phiếu rồi gọi Service Catalog cùng session khóa sản phẩm rồi biến thể (khóa biến thể bao gồm tồn kho/giá vốn trên `catalog.variant`, 06/12/2026) trước xác nhận; Catalog chỉ đọc CONFIRMED qua Service inventory, không khóa phiếu sau sản phẩm. Đọc lại dữ liệu sau chờ, giữ khóa tới commit/rollback (yêu cầu xử lý rà soát tại Codex 23/11/2026) | UC-14, UC-15, UC-17, UC-34 |
+| Thứ tự khóa chống tương tranh | UC-14/15 không khóa Giới tính/Size vì hai danh sách cố định (06/12/2026); UC-17 sửa/xóa mục chỉ khóa dòng taxonomy `FOR UPDATE`, thêm sản phẩm vào mục khóa mục `FOR KEY SHARE`, không khóa sản phẩm và không gọi inventory (06/12/2026). Sản phẩm product_key ASC trước biến thể variant_key ASC, rồi chiến dịch campaign_key ASC, rồi khuyến mãi; hủy đơn thì khóa dòng đơn trước (GD-160, 27/12/2026). UC-34 khóa dòng phiếu rồi gọi Service Catalog cùng session khóa sản phẩm rồi biến thể (khóa biến thể bao gồm tồn kho/giá vốn trên `catalog.variant`, 06/12/2026) trước xác nhận; Catalog chỉ đọc CONFIRMED qua Service inventory, không khóa phiếu sau sản phẩm. Đọc lại dữ liệu sau chờ, giữ khóa tới commit/rollback (yêu cầu xử lý rà soát tại Codex 23/11/2026) | UC-14, UC-15, UC-17, UC-34, UC-19, UC-20, UC-22, UC-24, UC-28, UC-31 |
 | Trạng thái bán sản phẩm | Chỉ sản phẩm có trạng thái `ACTIVE` hoặc `INACTIVE`. Nhân viên đổi được cả hai chiều bất cứ lúc nào. | UC-14 |
 | Bảo toàn sản phẩm | Nhân viên không xóa sản phẩm đã tạo. Chuyển sản phẩm sang Ngừng bán để chặn mua mọi size và giữ nguyên dữ liệu. | UC-14 |
 | Tồn kho biến thể mới | Tồn kho và giá vốn ban đầu bằng 0 theo DEFAULT cột `variant_quantity`, `variant_cost_price` của `catalog.variant`, không tạo dòng tồn kho riêng (06/12/2026); không sửa tồn kho trực tiếp trên màn hình biến thể (22/11/2026, Q1) | UC-14, UC-15 |
@@ -225,7 +225,7 @@ Nguồn: [BR-GIAIDOAN2.md](../business-requirements/BR-GIAIDOAN2.md). Bảng nà
 | Webhook mẫu | Chỉ bật ở môi trường dev | UC-25 |
 | Lưu mã | Chỉ sao chép mã vào bộ nhớ tạm, không cần đăng nhập, hệ thống không lưu mã vào tài khoản | UC-09, UC-43 |
 | Trang ưu đãi | Nhóm theo chiến dịch. Trang ưu đãi vẫn hiện mờ ưu đãi hết lượt, hết hạn hoặc thuộc chiến dịch hết ngân sách với nhãn "Đã hết". Chỉ ẩn khi Nhân viên ngừng ưu đãi hoặc chiến dịch. Chỉ công khai voucher có thứ tự trang chủ. | UC-43 |
-| Đánh giá | Mỗi đơn một đánh giá trên mỗi sản phẩm, hiện ngay, khách không sửa hay xóa; Nhân viên ẩn và hiện lại; điểm trung bình chỉ tính đánh giá đang hiển thị, lưu và hiện 1 chữ số thập phân | UC-46, UC-47, UC-10, UC-11, UC-12, UC-38 |
+| Đánh giá | Mỗi khách một đánh giá cho mỗi sản phẩm, mua lại không được đánh giá thêm, hiện ngay, khách không sửa hay xóa; Nhân viên ẩn và hiện lại; điểm trung bình chỉ tính đánh giá đang hiển thị, lưu và hiện 1 chữ số thập phân | UC-46, UC-47, UC-10, UC-11, UC-12, UC-38 |
 | Góc SOBIE | Bài mới ở trạng thái Ẩn và đứng cuối, chuyển sang Hiển thị cũng xuống cuối; địa chỉ đổi theo tiêu đề, địa chỉ cũ trả 404 | UC-44, UC-45 |
 
 ## Data model
@@ -356,7 +356,7 @@ Mỗi dòng là một giả định đang có trong mục *Notes* của UC, ch�
 | GD-143 | UC-17 | Ảnh bộ sưu tập lưu trên R2 tại `sobie-collections/<tên bộ không dấu>/`. Đổi tên bộ không chuyển ảnh cũ. |
 | GD-144 | UC-09, UC-11 | Khung tìm kiếm có từ khóa chọn nhanh và tối đa 8 sản phẩm cuộn ngang. Ô trống dùng lịch sử tìm kiếm hoặc sản phẩm bán chạy trong tuần. Bấm từ khóa mở kết quả của từ khóa đó. Bấm sản phẩm mở chi tiết. Enter hoặc nút tìm mở trang kết quả kể cả khi ô trống. Tải lỗi thì ẩn phần gợi ý, vẫn tìm được bằng Enter. |
 | GD-145 | UC-43, UC-09, catalog | Key trang ưu đãi, thanh ưu đãi và khối Đánh giá có TTL 5 phút, rút ngắn nếu sắp đến mốc bắt đầu hoặc kết thúc chiến dịch. Các key catalog cũ giữ TTL tối đa 1 giờ. Thử lại tối đa 3 lần khi xóa lỗi áp dụng cho mọi key catalog hiện có. |
-| GD-146 | UC-43 | Mục "Đã hết" và chiến dịch hết hạn giữ nguyên vị trí, chỉ hiện mờ. Mục "Đã hết" không có nút "Lưu mã". Sản phẩm hết khuyến mãi hiện giá gốc. Không hiện chiến dịch không có ưu đãi. |
+| GD-146 | UC-43 | Mục "Đã hết" và chiến dịch hết hạn giữ nguyên vị trí, chỉ hiện mờ. Mục "Đã hết" không có nút "Lưu mã". Sản phẩm hết khuyến mãi hiện giá gốc. Không hiện chiến dịch không có ưu đãi. Làm rõ ở GD-161. |
 | GD-147 | UC-28 | Nhân viên ngừng được cả chiến dịch đã qua ngày kết thúc để gỡ khỏi trang ưu đãi. |
 | GD-148 | UC-46, UC-12, UC-09, UC-47 | Với mọi khách, UC-09 và UC-12 chỉ hiện 8 ký tự đầu của `account_key` người đánh giá, ví dụ “3f9a1c7e”. HTML công khai không chứa họ tên hay `account_key` đầy đủ của người đánh giá. Portal UC-47 vẫn hiện họ tên đầy đủ. Thay GD-105 và GD-67. |
 | GD-149 | UC-45 | Giữ ảnh ngoài trong nội dung bài nếu địa chỉ dùng HTTP hoặc HTTPS. Loại mọi kiểu địa chỉ ảnh ngoài khác, kể cả `javascript:` và `data:`. |
@@ -364,15 +364,32 @@ Mỗi dòng là một giả định đang có trong mục *Notes* của UC, ch�
 | GD-151 | UC-48 | Mỗi giao dịch có nút “Dữ liệu gốc”. Phần này mặc định đóng, chỉ khi bấm mới hiện dữ liệu SePay dạng văn bản đã escape, chỉ đọc. |
 | GD-152 | UC-09, UC-11 | Hiện tối đa 3 từ khóa chọn nhanh. Khi khách gửi tìm kiếm có nội dung, `localStorage` giữ 3 từ khóa gần nhất, đưa từ trùng lên đầu. Nếu không dùng được `localStorage`, coi như khách mới. Khi ô trống mà từ khóa gần nhất không khớp sản phẩm nào, ẩn phần “Sản phẩm gợi ý”, chỉ hiện từ khóa. |
 | GD-153 | UC-28 | Danh sách sắp xếp gồm mọi chiến dịch chưa ngừng, có thêm nút Lên/Xuống cho bàn phím và cảm ứng, bấm Lưu mới áp dụng. Khi lưu, hệ thống khóa các chiến dịch trong danh sách bằng `SELECT ... FOR UPDATE`, so với thứ tự lúc Nhân viên mở trang rồi mới ghi, tất cả trong một transaction. Nếu thứ tự đã đổi thì không ghi, báo Nhân viên tải lại. Tên cột mới là `campaign_display_order_no` trong `promotion.campaign`. Dữ liệu mẫu đánh thứ tự theo mã chiến dịch tăng dần. |
+| GD-154 | UC-46, UC-21 | Mỗi khách chỉ đánh giá một sản phẩm một lần. Đã đánh giá rồi thì đơn mua sau không được đánh giá nữa, kể cả khi đánh giá bị ẩn. Thay quy tắc mỗi đơn một đánh giá. |
+
+### Quyết định bổ sung, chốt 26/12/2026 và 27/12/2026
+
+| Mã | UC | Quyết định |
+|---|---|---|
+| GD-117 | UC-45 | Portal hiện mọi bài trên một trang, kéo thả hoặc dùng nút Lên/Xuống rồi bấm Lưu. Danh sách không khớp thì yêu cầu tải lại. |
+| GD-118 | UC-44 | 12 bài mỗi trang. Chưa có bài thì báo "Chưa có bài viết" và ẩn phân trang. |
+| GD-155 | UC-46, UC-47 | Bảng `review.review`, duy nhất theo khách và sản phẩm, giữ mã đơn, không lưu người ẩn. |
+| GD-156 | UC-44, UC-45 | Bảng `content.article`, không có bảng ảnh riêng, không lưu người viết. |
+| GD-157 | UC-35, UC-31 | Giao không thành công không hoàn lượt khuyến mãi và không hoàn ngân sách chiến dịch. |
+| GD-158 | UC-31 | Voucher còn lượt nhưng chiến dịch không đủ ngân sách thì báo "Voucher đã hết lượt sử dụng". |
+| GD-159 | UC-19, UC-20 | Biến thể về tồn 0 thì sau commit xóa `catalog:products` và key trang ưu đãi, kể cả đơn không dùng ưu đãi. |
+| GD-160 | UC-19, UC-20, UC-22, UC-24, UC-28, UC-31 | Thứ tự khóa là sản phẩm (`product_key` tăng dần), biến thể (`variant_key` tăng dần), chiến dịch (`campaign_key` tăng dần), rồi khuyến mãi. Hủy đơn khóa dòng đơn trước. |
+| GD-161 | UC-43 | Thẻ sản phẩm hết khuyến mãi chỉ hiện giá gốc, không làm mờ, không có nhãn "Đã hết". |
+| GD-162 | UC-28, UC-29, UC-30 | Khuyến mãi con kết thúc theo chiến dịch. Khuyến mãi đã kết thúc không ngừng riêng, muốn gỡ khỏi trang ưu đãi thì ngừng cả chiến dịch. |
+| GD-163 | UC-12, UC-13, UC-14 | Giữ ba bảng size Nữ, Nam, Trẻ em và hai bảng chân vịt, giày đi biển, giá trị hard-code. |
+| GD-164 | UC-44 | Trang Góc SOBIE theo bản thiết kế mới, thay ảnh 12 và 13. Banner không có ba thẻ giới tính, trang chưa có bài có nút "Xem đồ bơi". |
+| GD-165 | UC-44 | Bài nổi bật lấy theo thứ tự đã lưu. Trang 1 lấy 4 bài đầu, cột bên lấy 5 bài đầu trừ bài đang đọc. |
+| GD-166 | UC-44, UC-45, UC-09 | Bài viết không có ảnh đại diện dùng `default-image.webp` trên R2. |
+| GD-167 | UC-20, UC-25 | Dữ liệu mẫu có `SP-0199` giá 2.000đ, Free size, tồn 100 để demo thanh toán QR. |
 
 ### Còn chờ developer
 
-GD-117 và GD-118 chờ giao diện trang Góc SOBIE để chốt số bài.
-
 | Mã | UC | Giả định |
 |---|---|---|
-| `[GD-117]` | UC-45 | Portal hiện mọi bài trên một trang, kéo thả hoặc Lên/Xuống rồi bấm lưu. |
-| `[GD-118]` | UC-44 | 12 bài mỗi trang; chưa có bài thì báo "Chưa có bài viết". |
 | `[GD-140]` | UC giai đoạn 2 | Thứ tự làm và các UC phải xong trước ghi trong [docs/TASKS.md](../../docs/TASKS.md). |
 
 ## Câu hỏi mở (từ BR-GIAIDOAN1)
@@ -383,3 +400,5 @@ GD-117 và GD-118 chờ giao diện trang Góc SOBIE để chốt số bài.
 ## History
 - v1 (2026-12-26): Cập nhật quyết định bổ sung, GD-152 và GD-153.
 - v2 (2026-12-26): chốt cách đọc danh sách Góc SOBIE, cho xóa bộ sưu tập còn sản phẩm và đồng bộ các dòng cũ với UC hiện hành.
+- v3 (2026-12-26): thêm GD-154, mỗi khách chỉ đánh giá một sản phẩm một lần.
+- v4 (2026-12-27): chốt GD-117, GD-118 và thêm GD-155 đến GD-167. Hai module `review` và `content` đã có bảng trong data model.

@@ -1,7 +1,7 @@
 # Entity Diagram v2 — Soobin Swimwear
 
 ## Metadata
-- **Phiên bản:** v2.6 (06/12/2026)
+- **Phiên bản:** v2.9 (27/12/2026)
 - **Nguồn:** [data_model_v2.dbml](data_model_v2.dbml) (bản vẽ: [data_model_v2.md](data_model_v2.md)), [BR-GIAIDOAN1.md](../business-requirements/BR-GIAIDOAN1.md), [use case](../README.md)
 
 ## Quy ước
@@ -25,6 +25,8 @@ Theo SDD Ebook — Tầng 3: Entity Model trả lời câu hỏi *hệ thống �
 | payment (giai đoạn 2) | BankTransaction | — |
 | promotion | Campaign, Promotion, ProductPromotion, OrderPromotion, Voucher | Trạng thái hiển thị (tính ra) |
 | inventory | Supplier, GoodsReceipt, GoodsReceiptDetail, Stock | — |
+| review (giai đoạn 2) | Review | Điểm trung bình (lưu ở Product) |
+| content (giai đoạn 2) | Article | Ảnh trong bài (chỉ lưu địa chỉ trong nội dung) |
 | shipping | (không có) | Trang giả lập vận chuyển |
 | reporting | (không có) | Dashboard (view tổng hợp) |
 | notification | (không có) | Mẫu email (tiêu đề, nội dung) |
@@ -87,7 +89,7 @@ Theo SDD Ebook — Tầng 3: Entity Model trả lời câu hỏi *hệ thống �
   - Trang danh mục lọc theo giới tính, size, danh mục, bộ sưu tập.
   - Giới tính và Size là danh sách cố định theo dữ liệu seed, portal không có màn hình thêm/sửa/xóa (developer chốt 06/12/2026). Thêm giá trị mới chỉ qua seed `[GD]`.
   - Danh mục và Bộ sưu tập quản lý tại UC-17; gắn/gỡ sản phẩm chỉ thực hiện tại tab tương ứng, không phụ thuộc phiếu nhập (06/12/2026).
-  - Bảng size dùng chung cả cửa hàng, nội dung cố định (không phải entity).
+  - Cả cửa hàng dùng chung bộ bảng size tham khảo gồm ba bảng Nữ, Nam, Trẻ em và hai bảng chân vịt, giày đi biển, giá trị hard-code (không phải entity).
 
 ## Product
 - **Đại diện:** một mẫu đồ bơi.
@@ -335,6 +337,36 @@ Theo SDD Ebook — Tầng 3: Entity Model trả lời câu hỏi *hệ thống �
 
 ---
 
+# Entity Model — review (BR-011, giai đoạn 2)
+
+## Review
+- **Đại diện:** đánh giá của một khách cho một sản phẩm đã mua.
+- **Bảng:** `review.review`
+- **Trường:** rating (1 đến 5 sao), comment (tùy chọn, tối đa 1.000 ký tự), status, created_at
+- **Trạng thái:** Hiển thị (`VISIBLE`) | Ẩn (`HIDDEN`)
+- **Tham chiếu:** Account (khách đánh giá), Product, Order (đơn mà khách gửi đánh giá từ đó)
+- **Quy tắc:**
+  - Mỗi khách đánh giá một sản phẩm một lần, kể cả khi mua nhiều size, nhiều đơn hoặc đánh giá đã bị ẩn (GD-154).
+  - Khách không sửa, không xóa. Nhân viên chỉ ẩn và hiện lại, hệ thống không lưu người ẩn (GD-155).
+  - Điểm trung bình chỉ tính đánh giá đang hiển thị, lưu ở Product qua facade của catalog.
+
+---
+
+# Entity Model — content (BR-009, giai đoạn 2)
+
+## Article
+- **Đại diện:** một bài viết trong Góc SOBIE.
+- **Bảng:** `content.article`
+- **Trường:** title, slug (địa chỉ, duy nhất), content (HTML đã lọc), cover_image_url (tùy chọn), status, order_no (thứ tự chung), created_at, updated_at
+- **Trạng thái:** Ẩn (`HIDDEN`) | Hiển thị (`VISIBLE`)
+- **Quy tắc:**
+  - Bài mới ở trạng thái Ẩn, đứng cuối thứ tự. Mỗi lần chuyển sang Hiển thị thì xuống cuối.
+  - Địa chỉ sinh từ tiêu đề và đổi theo tiêu đề. Địa chỉ cũ trả 404.
+  - Thiếu ảnh đại diện thì dùng ảnh mặc định của bài viết (GD-166).
+  - Trang chủ và trang danh sách dùng chung một thứ tự.
+
+---
+
 # Entity Model — shipping, reporting
 
 ## shipping (BR-006)
@@ -354,7 +386,7 @@ Theo SDD Ebook — Tầng 3: Entity Model trả lời câu hỏi *hệ thống �
 | Phí vận chuyển cố định cho mọi đơn (mặc định 12.000đ) | Biến môi trường `SHIPPING_FEE` |
 | API key webhook SePay (giai đoạn 2) | Biến môi trường `SEPAY_API_KEY` |
 | Hotline, link Zalo, thông tin người gửi, tài khoản nhận chuyển khoản, ngưỡng tồn kho thấp | Hard-code |
-| Nội dung trang giới thiệu, chính sách, FAQ; bảng size chung | Hard-code |
+| Nội dung trang giới thiệu, chính sách, FAQ; bộ bảng size tham khảo gồm ba bảng Nữ, Nam, Trẻ em và hai bảng chân vịt, giày đi biển | Hard-code |
 
 ## History
 - v2 (2026-11-21): viết lại theo data model v2 — 9 module, gộp hồ sơ vào Account, tách Stock khỏi Variant, mã tự nhiên, khuyến mãi theo sản phẩm chỉ tạo rồi kết thúc, BankTransaction cho webhook SePay
@@ -367,3 +399,4 @@ Theo SDD Ebook — Tầng 3: Entity Model trả lời câu hỏi *hệ thống �
 - v2.6 (2026-12-10): mỗi sản phẩm thuộc đúng một danh mục, loại size lưu trên danh mục và bỏ bảng nối sản phẩm–danh mục.
 - v2.7 (2026-12-26): thêm thứ tự chiến dịch trên trang ưu đãi.
 - v2.8 (2026-12-26): ghi rõ chiến dịch đã tạo vẫn đổi được thứ tự hiển thị.
+- v2.9 (2026-12-27): thêm Review và Article cho hai module `review`, `content`; làm rõ bộ bảng size.

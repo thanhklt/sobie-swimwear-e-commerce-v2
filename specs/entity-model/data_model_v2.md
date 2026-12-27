@@ -45,6 +45,8 @@
        payment   : bank_transaction (giai đoạn 2)
        promotion : campaign, promotion, product_promotion, order_promotion, code_promotion
        inventory : supplier, goods_receipt, goods_receipt_detail
+       review    : review (giai đoạn 2)
+       content   : article (giai đoạn 2)
        shipping, reporting, notification: không có bảng.
      Khóa ngoại giữa 2 schema vẫn khai báo ở DB để giữ toàn vẹn dữ liệu, nhưng code
      của module chỉ đọc / ghi bảng của chính nó; cần dữ liệu module khác thì gọi
@@ -66,7 +68,7 @@ Tên entity trong sơ đồ là tên bảng viết hoa; schema (= module) ghi �
 
 ## 0. Toàn hệ thống
 
-31 bảng, 37 quan hệ, 7 module có bảng (`shipping`, `reporting`, `notification` không có bảng). Sơ đồ này chỉ vẽ khóa chính, khóa ngoại và mã tự nhiên; cột đầy đủ xem các mục theo module.
+33 bảng, 40 quan hệ, 9 module có bảng (`shipping`, `reporting`, `notification` không có bảng). Sơ đồ này chỉ vẽ khóa chính, khóa ngoại và mã tự nhiên; cột đầy đủ xem các mục theo module.
 
 ```mermaid
 erDiagram
@@ -207,6 +209,16 @@ erDiagram
         varchar(100) bank_transaction_provider_id UK "NOT NULL"
         uuid bank_transaction_order_key FK
     }
+    REVIEW {
+        uuid review_key PK
+        uuid review_account_key FK "NOT NULL"
+        uuid review_product_key FK "NOT NULL"
+        uuid review_order_key FK "NOT NULL"
+    }
+    ARTICLE {
+        uuid article_key PK
+        varchar(300) article_slug UK "NOT NULL"
+    }
 
     ROLE ||--o{ ACCOUNT : "account_role_key"
     ACCOUNT ||--o{ SESSION : "session_account_key"
@@ -245,6 +257,9 @@ erDiagram
     ORDER ||--o| INVOICE : "invoice_order_key"
     ORDER ||--o| INVOICE_JOB : "invoice_job_order_key"
     ORDER |o--o{ BANK_TRANSACTION : "bank_transaction_order_key"
+    ACCOUNT ||--o{ REVIEW : "review_account_key"
+    PRODUCT ||--o{ REVIEW : "review_product_key"
+    ORDER ||--o{ REVIEW : "review_order_key"
 ```
 
 ## 1. identity — vai trò, tài khoản, phiên đăng nhập (BR-001)
@@ -424,8 +439,9 @@ erDiagram
     COLLECTION {
         uuid collection_key PK
         varchar(255) collection_name UK "NOT NULL"
-        varchar(500) collection_banner_image_url "NULL"
+        varchar(500) collection_banner_image_url "NOT NULL"
         varchar(300) collection_banner_description "NULL"
+        int collection_home_order_no "NULL, lớn hơn 0 và không trùng khi có giá trị"
     }
     GENDER {
         uuid gender_key PK
@@ -510,8 +526,9 @@ erDiagram
 |---|---|---|---|---|
 | `collection_key` | `uuid` | PK | DEFAULT `gen_random_uuid()` | [KEY] |
 | `collection_name` | `varchar(255)` | UK | NOT NULL |  |
-| `collection_banner_image_url` | `varchar(500)` | | NULL | URL Cloudflare R2 `sobie-collections/{slug-ten-bo}/{ten-tep}.webp` |
+| `collection_banner_image_url` | `varchar(500)` | | NOT NULL | URL Cloudflare R2 `sobie-collections/{slug-ten-bo}/{ten-tep}.webp` |
 | `collection_banner_description` | `varchar(300)` | | NULL | Mô tả tùy chọn |
+| `collection_home_order_no` | `int` | | NULL | Thứ tự trên trang chủ, `> 0` và không trùng khi có giá trị, không giới hạn số bộ |
 
 ### `catalog.gender`
 
@@ -1281,7 +1298,93 @@ qua service công khai của catalog trong cùng 1 transaction (BR-005). Không 
 
 > [BO] `inventory.stock` (developer chốt 06/12/2026): tồn kho và giá vốn quay lại `catalog.variant` (`variant_quantity`, `variant_cost_price`), xem ghi chú của [`catalog.variant`](#catalogvariant).
 
-## 8. shipping, reporting, notification — không có bảng
+## 8. review — đánh giá sản phẩm (BR-011, giai đoạn 2)
+
+Schema PostgreSQL: `review`. Use case: [specs/use-cases/review/](../use-cases/review/).
+
+```mermaid
+erDiagram
+    REVIEW {
+        uuid review_key PK
+        uuid review_account_key FK "NOT NULL"
+        uuid review_product_key FK "NOT NULL"
+        uuid review_order_key FK "NOT NULL"
+        smallint review_rating "NOT NULL"
+        varchar(1000) review_comment
+        varchar(20) review_status "NOT NULL - DEFAULT VISIBLE"
+        timestamptz review_created_at "NOT NULL - DEFAULT now()"
+    }
+    ACCOUNT {
+        uuid account_key PK "thuộc module identity"
+    }
+    PRODUCT {
+        uuid product_key PK "thuộc module catalog"
+    }
+    ORDER {
+        uuid order_key PK "thuộc module ordering"
+    }
+
+    ACCOUNT ||--o{ REVIEW : "review_account_key"
+    PRODUCT ||--o{ REVIEW : "review_product_key"
+    ORDER ||--o{ REVIEW : "review_order_key"
+```
+
+### `review.review`
+
+| Cột | Kiểu | Khóa | Ràng buộc | Ghi chú |
+|---|---|---|---|---|
+| `review_key` | `uuid` | PK | DEFAULT `gen_random_uuid()` | [KEY] |
+| `review_account_key` | `uuid` | FK | NOT NULL | → `identity.account.account_key`. Khách đánh giá |
+| `review_product_key` | `uuid` | FK | NOT NULL | → `catalog.product.product_key`. Sản phẩm được đánh giá |
+| `review_order_key` | `uuid` | FK | NOT NULL | → `ordering.order.order_key`. Đơn mà khách gửi đánh giá từ đó, UC-47 hiện mã đơn |
+| `review_rating` | `smallint` |  | NOT NULL | Số sao. CHECK BETWEEN 1 AND 5 |
+| `review_comment` | `varchar(1000)` |  |  | Nhận xét. Toàn khoảng trắng thì lưu NULL |
+| `review_status` | `varchar(20)` |  | NOT NULL DEFAULT `VISIBLE` | CHECK IN (VISIBLE, HIDDEN) |
+| `review_created_at` | `timestamptz` |  | NOT NULL DEFAULT `now()` | Lúc gửi |
+
+**Index / ràng buộc nhiều cột**
+
+- UNIQUE (review_account_key, review_product_key) — mỗi khách đánh giá một sản phẩm một lần (GD-154)
+- INDEX (review_product_key, review_created_at DESC) — lấy đánh giá mới nhất của sản phẩm
+
+Ba khóa ngoại dùng ON DELETE RESTRICT. Không lưu người ẩn và lúc ẩn (GD-155). Điểm trung bình lưu ở `catalog.product.product_total_score_review`, ghi qua facade của catalog.
+
+## 9. content — bài viết Góc SOBIE (BR-009, giai đoạn 2)
+
+Schema PostgreSQL: `content`. Use case: [specs/use-cases/content/](../use-cases/content/).
+
+```mermaid
+erDiagram
+    ARTICLE {
+        uuid article_key PK
+        varchar(255) article_title "NOT NULL"
+        varchar(300) article_slug UK "NOT NULL"
+        text article_content "NOT NULL"
+        varchar(500) article_cover_image_url
+        varchar(20) article_status "NOT NULL - DEFAULT HIDDEN"
+        int article_order_no UK "NOT NULL"
+        timestamptz article_created_at "NOT NULL - DEFAULT now()"
+        timestamptz article_updated_at "NOT NULL - DEFAULT now()"
+    }
+```
+
+### `content.article`
+
+| Cột | Kiểu | Khóa | Ràng buộc | Ghi chú |
+|---|---|---|---|---|
+| `article_key` | `uuid` | PK | DEFAULT `gen_random_uuid()` | [KEY] |
+| `article_title` | `varchar(255)` |  | NOT NULL | CHECK không rỗng sau khi cắt khoảng trắng |
+| `article_slug` | `varchar(300)` | UK | NOT NULL | Địa chỉ bài. CHECK chỉ gồm `a-z`, `0-9` và dấu gạch ngang |
+| `article_content` | `text` |  | NOT NULL | Nội dung HTML đã lọc |
+| `article_cover_image_url` | `varchar(500)` |  |  | NULL thì dùng ảnh mặc định của bài viết (GD-166) |
+| `article_status` | `varchar(20)` |  | NOT NULL DEFAULT `HIDDEN` | CHECK IN (HIDDEN, VISIBLE) |
+| `article_order_no` | `int` | UK | NOT NULL | Thứ tự chung của trang chủ và danh sách. CHECK > 0. UNIQUE DEFERRABLE INITIALLY DEFERRED để đổi chỗ nhiều bài trong một transaction |
+| `article_created_at` | `timestamptz` |  | NOT NULL DEFAULT `now()` |  |
+| `article_updated_at` | `timestamptz` |  | NOT NULL DEFAULT `now()` |  |
+
+Không có bảng ảnh riêng: khi dọn ảnh R2, hệ thống tìm địa chỉ ảnh trong các bài còn lại. Không lưu người viết (GD-156).
+
+## 10. shipping, reporting, notification — không có bảng
 
 - `shipping` (UC-36, UC-40): bàn giao và trang giả lập vận chuyển; đổi trạng thái đơn qua service của `ordering`.
 - `reporting` (UC-37): dashboard chỉ đọc qua service của `ordering`, `inventory`, `catalog`.

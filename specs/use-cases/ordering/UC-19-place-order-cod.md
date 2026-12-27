@@ -26,8 +26,8 @@ Khách bấm "Đặt hàng" trên trang giỏ hàng.
 3. Checkout chọn sẵn "Thanh toán khi nhận hàng (COD)". Chỉ mở QR cho khách khi đã hoàn thành đặt đơn (UC-20), đối soát (UC-25) và tự hủy (UC-24). Khách có thể nhập mã voucher và chọn COD hoặc "Chuyển khoản qua mã QR". Nếu chọn QR, khách đặt đơn theo [UC-20](UC-20-place-order-qr.md).
 4. Hệ thống tính và hiển thị: tạm tính trước khuyến mãi sản phẩm, giảm theo sản phẩm, mức giảm do UC-31 chọn (tối đa 1 khuyến mãi: theo hóa đơn hoặc voucher), phí vận chuyển cố định, tổng thanh toán. Mọi mức giảm tính theo phần trăm, tiền làm tròn `ROUND_HALF_UP` về số nguyên VND.
 5. Khách bấm "Xác nhận đặt hàng".
-6. Trong cùng một transaction, hệ thống gọi Service công khai của `catalog` để khóa các dòng sản phẩm cha theo thứ tự `product_key` tăng dần, dùng chung giao thức `FOR UPDATE` với UC-14/15, rồi kiểm tra trực tiếp từ DB rằng sản phẩm cha có `product_status = ACTIVE` và size có giá hợp lệ (không dùng cache storefront); giữ khóa từ trước kiểm tra đến commit/rollback. Nếu dòng không còn mua được thì áp dụng E7. Sau đó, hệ thống kiểm tra lại tồn kho từng dòng (`catalog.variant.variant_quantity`) qua Service công khai catalog, giá hiện tại, điều kiện và lượt còn lại của khuyến mãi được chọn; trừ tồn kho, tăng lượt đã dùng của khuyến mãi được chọn (voucher hoặc khuyến mãi theo hóa đơn) `[GD]`, trừ đúng số tiền giảm thực tế (giảm sản phẩm và giảm cấp đơn) vào hạn mức ngân sách của từng chiến dịch liên quan qua facade `promotion` theo UC-31 bước 7, tạo đơn ở trạng thái "Chưa xử lý" với phương thức COD, lưu lịch sử trạng thái đơn và xóa các dòng đã đặt khỏi giỏ `[GD]`.
-7. Sau khi transaction thành công, hệ thống hiển thị trang đặt hàng thành công kèm mã đơn. Sau commit, nếu lượt hoặc ngân sách thay đổi, xóa key trang ưu đãi và key thanh ưu đãi theo UC-43. Xóa thêm `catalog:home_vouchers` khi đổi lượt voucher hoặc ngân sách và `catalog:products` khi đổi ngân sách.
+6. Trong cùng một transaction, hệ thống gọi Service công khai của `catalog` để khóa các dòng sản phẩm cha theo thứ tự `product_key` tăng dần, dùng chung giao thức `FOR UPDATE` với UC-14/15, rồi kiểm tra trực tiếp từ DB rằng sản phẩm cha có `product_status = ACTIVE` và size có giá hợp lệ (không dùng cache storefront); giữ khóa từ trước kiểm tra đến commit/rollback. Các dòng còn lại khóa tiếp theo thứ tự chung: sản phẩm (`product_key` tăng dần), biến thể (`variant_key` tăng dần), chiến dịch (`campaign_key` tăng dần), rồi khuyến mãi (GD-160). Nếu dòng không còn mua được thì áp dụng E7. Sau đó, hệ thống kiểm tra lại tồn kho từng dòng (`catalog.variant.variant_quantity`) qua Service công khai catalog, giá hiện tại, điều kiện và lượt còn lại của khuyến mãi được chọn; trừ tồn kho, tăng lượt đã dùng của khuyến mãi được chọn (voucher hoặc khuyến mãi theo hóa đơn) `[GD]`, trừ đúng số tiền giảm thực tế (giảm sản phẩm và giảm cấp đơn) vào hạn mức ngân sách của từng chiến dịch liên quan qua facade `promotion` theo UC-31 bước 7, tạo đơn ở trạng thái "Chưa xử lý" với phương thức COD, lưu lịch sử trạng thái đơn và xóa các dòng đã đặt khỏi giỏ `[GD]`.
+7. Sau khi transaction thành công, hệ thống hiển thị trang đặt hàng thành công kèm mã đơn. Sau commit, nếu lượt hoặc ngân sách thay đổi, xóa key trang ưu đãi và key thanh ưu đãi theo UC-43. Xóa thêm `catalog:home_vouchers` khi đổi lượt voucher hoặc ngân sách và `catalog:products` khi đổi ngân sách. Khi một biến thể về tồn 0, xóa `catalog:products` và key trang ưu đãi, kể cả khi đơn không dùng ưu đãi. (GD-159)
 
 ## Alternative Flows
 - **0a. Khách chưa đăng nhập:** bấm "Đặt hàng" thì chuyển sang UC-02 Đăng nhập; đăng nhập xong quay lại trang thanh toán với giỏ đã gộp.
@@ -176,6 +176,12 @@ Given: ít nhất một trong ba phần UC-20, UC-25 và UC-24 chưa hoàn thàn
 When: khách mở checkout
 Then: khách vẫn đặt được đơn COD và chưa thể chọn QR
 
+### AC-22: Bán hết size thì xóa cache sản phẩm
+Given: "Đỏ / M" tồn 1, Redis có `catalog:products` và key trang ưu đãi, đơn không dùng ưu đãi nào
+When: khách đặt COD thành công 1 "Đỏ / M"
+Then: sau commit hệ thống xóa cả hai key, lần xem sau thấy "Đỏ / M" hết hàng
+And: nếu tồn trước khi đặt là 2 và không có thay đổi ưu đãi, hệ thống không xóa hai key này
+
 ## Dependencies
 - **Upstream UC:** UC-02 Đăng nhập, UC-04 Cập nhật hồ sơ khách hàng, UC-14 Quản lý sản phẩm, UC-15 Quản lý biến thể theo size, UC-18 Quản lý giỏ hàng, UC-31 Tính mức giảm cho đơn hàng
 - **Downstream UC:** UC-20 Đặt hàng thanh toán chuyển khoản QR, UC-21 Theo dõi đơn hàng, UC-22 Hủy đơn hàng, UC-23 Xác nhận đơn hàng
@@ -228,3 +234,4 @@ Then: khách vẫn đặt được đơn COD và chưa thể chọn QR
 - v21 (2026-12-25): cập nhật bước 3 và AC-20 cho lựa chọn COD hoặc QR, thêm AC-21 kiểm tra điều kiện mở QR.
 - v22 (2026-12-26): bổ sung xóa cache trang và thanh ưu đãi sau commit.
 - v23 (2026-12-26): ghi rõ trừ ngân sách chiến dịch khi đặt đơn theo UC-31 và đủ các key cần xóa sau commit.
+- v24 (2026-12-27): xóa cache khi size về tồn 0 (GD-159, AC-22), ghi thứ tự khóa chung (GD-160).

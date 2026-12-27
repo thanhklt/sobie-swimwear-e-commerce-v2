@@ -32,7 +32,7 @@ Nhân viên mở mục Sản phẩm trong portal quản trị.
    - Giá bán cho từng size đã chọn (bắt buộc, số nguyên VND > 0, < 10^12). Free size cũng bắt buộc nhập giá.
    - Bộ sưu tập quản lý tại UC-17.
    - Bộ ảnh (gallery): có thể chọn một hoặc nhiều tệp JPEG, PNG hoặc WebP, tối đa 5 MB mỗi ảnh. Trước khi lưu, Nhân viên có thể xem trước, kéo thả hoặc bấm Lên/Xuống để đổi thứ tự và gỡ từng ảnh. Ảnh đầu là ảnh đại diện. Có thể để trống và thêm sau.
-   - Không nhập bảng size: cửa hàng dùng một bảng size chung cố định (BR-002).
+   - Không nhập bảng size: cửa hàng dùng bộ bảng size tham khảo hard-code dùng chung cả cửa hàng, gồm ba bảng Nữ, Nam, Trẻ em và hai bảng chân vịt, giày đi biển (BR-002).
 4. Nhân viên bấm "Lưu sản phẩm".
 5. Trong CÙNG MỘT Database Transaction duy nhất (bảo đảm tính nguyên tử từ bước kiểm tra đến ghi):
    - Không khóa dòng Giới tính và Size: hai danh sách cố định theo seed, không có màn hình sửa hoặc xóa trên portal. Khóa ngoại của CSDL bảo đảm giá trị được chọn còn tồn tại; nếu không tồn tại (form cũ) thì rollback và yêu cầu tải lại form (dev chốt 06/12/2026).
@@ -421,7 +421,7 @@ Then: sau commit, SP-0001 có mô tả mới và `product_total_score_review` v�
 - Sản phẩm gồm: mã tự nhiên `product_id`, tên, mô tả, trạng thái, 1 giới tính, 1 danh mục, 0..N bộ sưu tập, bộ ảnh (gallery) gắn theo sản phẩm có thứ tự hiển thị (đã chốt 15/11/2026 theo ERD; danh mục bắt buộc ngày 10/12/2026).
 - Dev duyệt 10/12/2026: một danh mục bắt buộc và loại size bất biến APPAREL, SHOES hoặc FREE. Tạo, sửa và chuyển sản phẩm kiểm tra size tương thích trong cùng giao dịch với cập nhật.
 - Đánh giá sản phẩm thuộc module `review` (UC-46, UC-47). `product_total_score_review` mặc định 0, chỉ tính các đánh giá đang hiển thị. Sau khi tạo sản phẩm, chỉ module `review` cập nhật điểm qua `facade` của `catalog` khi đánh giá thay đổi. Nhân viên không sửa điểm ở màn hình sản phẩm (đã chốt 25/12/2026).
-- Bảng size không phải trường của sản phẩm; cả cửa hàng dùng một bảng size chung, nội dung cố định (hard-code như trang thông tin) (đã chốt 15/11/2026).
+- Bảng size không phải trường của sản phẩm; cửa hàng dùng bộ bảng size tham khảo hard-code dùng chung cả cửa hàng, gồm ba bảng Nữ, Nam, Trẻ em và hai bảng chân vịt, giày đi biển (đã chốt 15/11/2026, làm rõ 27/12/2026, GD-163).
 - Sản phẩm có 2 trạng thái: Đang bán (`ACTIVE`) và Ngừng bán (`INACTIVE`). Sản phẩm mới tạo ở trạng thái Ngừng bán. Mã sản phẩm dạng `SP-<4 số tăng dần>` do hệ thống cấp, không cho sửa (đã chốt 22/11/2026, UC-14-Q1).
 - Ngày 09/12/2026, chốt bỏ điều kiện ảnh, giá, biến thể, tồn kho và phiếu nhập khi đổi trạng thái sản phẩm. Kiểm tra giá và tồn áp dụng khi khách mua.
 - Tên sản phẩm là duy nhất trong toàn hệ thống (so sánh không phân biệt hoa/thường dựa trên chuỗi đã trim). Tên lưu trong DB là tên đã được trim, giữ nguyên định dạng chữ hoa/thường người dùng nhập (đã chốt 22/11/2026, UC-14-Q3).
@@ -469,3 +469,4 @@ Then: sau commit, SP-0001 có mô tả mới và `product_total_score_review` v�
 - v26 (2026-12-25): Theo BR-008 và BR-011, cập nhật tác động của Ngừng bán lên trang chủ và quy định cập nhật điểm trung bình. Sửa AC-10, AC-26 và thêm AC-39.
 - v27 (2026-12-26): Chuẩn hóa ảnh mới thành WebP, dùng slug tên tệp theo mã sản phẩm và cập nhật AC-33. Giữ URL ảnh cũ.
 - v28 (2026-12-26): thử lại tối đa 3 lần khi xóa key lỗi (GD-134, GD-145) và xóa thêm key trang ưu đãi. Bỏ luồng 8a vì bước 8 không còn điều kiện và E3 đã bỏ.
+- v29 (2026-12-27): làm rõ bộ bảng size hard-code dùng chung (GD-163).

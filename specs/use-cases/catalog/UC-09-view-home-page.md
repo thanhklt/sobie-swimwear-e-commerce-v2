@@ -56,7 +56,7 @@ Người dùng truy cập địa chỉ gốc của website (`/`).
 5. **Bộ sưu tập:** xếp dọc tất cả bộ đã chọn theo vị trí đã lưu, không giới hạn ở giao diện, máy chủ hay DB. Mỗi bộ có banner, nút "Xem bộ sưu tập" mở trang sản phẩm với `collection` là tên đã mã hóa và tối đa 4 sản phẩm do hệ thống chọn. Ưu tiên còn hàng, sau đó `product_created_at DESC, product_id ASC`. Không có sản phẩm hợp lệ thì chỉ hiện banner. Tên bộ có sẵn trong ảnh, dùng làm văn bản thay thế. Đổi tên mà không chọn ảnh mới vẫn lưu, giữ ảnh cũ, không nhắc hay chặn (UC-17). Hiện "Mô tả banner" đè trên ảnh ở vị trí như giao diện trước. Không có mô tả thì để trống.
 6. **Bốn mục cố định:** giao hàng, chính hãng, đổi trả 7 ngày, thanh toán "Nhiều hình thức". Thời hạn ghi cứng trong mã nguồn, khớp Chính sách và FAQ (UC-13). Điều kiện, mốc tính và bảo hành chờ TT-02.
 7. **Đánh giá:** lấy tối đa 6 đánh giá đang hiển thị từ 4 sao, sao cao trước. Cùng sao ưu tiên có nhận xét rồi mới nhất. Hiện mỗi lần 2. Với mọi khách, UC-09 và UC-12 chỉ hiện 8 ký tự đầu của `account_key` người đánh giá, ví dụ “3f9a1c7e”. HTML công khai không chứa họ tên hay `account_key` đầy đủ của người đánh giá. Portal UC-47 vẫn hiện họ tên đầy đủ. Chỉ dùng đánh giá mẫu khi demo, không đưa lên hệ thống bán thật.
-8. **Góc SOBIE:** lấy 3 bài đang hiển thị đầu tiên theo thứ tự chung qua `facade` của `content`. Thiếu ảnh đại diện dùng ảnh mặc định của Sobie. Chọn bài để đọc, "Xem tất cả bài viết" mở danh sách (UC-44).
+8. **Góc SOBIE:** lấy 3 bài đang hiển thị đầu tiên theo thứ tự chung qua `facade` của `content`. Thiếu ảnh đại diện dùng ảnh mặc định của bài viết ghi ở UC-44 (GD-166). Chọn bài để đọc, "Xem tất cả bài viết" mở danh sách (UC-44).
 9. **FAQ:** dùng chung nguồn cố định với UC-13 cho ba câu hỏi và câu trả lời về chọn size, bơi luyện tập thường xuyên (chờ developer cung cấp câu trả lời) và chính sách đổi trả.
 10. **Footer:** giới thiệu ngắn, mạng xã hội (Facebook và Instagram chờ TT-03), Hỗ trợ khách hàng, Chính sách và ô nhận ưu đãi. Trang đăng nhập portal dùng chung footer mới, header và bộ màu portal giữ nguyên.
     - Hỗ trợ khách hàng có "Liên hệ với chúng tôi" mở phần liên hệ của trang Giới thiệu (gọi hotline hoặc mở Zalo theo cấu hình), "Tra cứu đơn hàng" mở danh sách đơn của khách (UC-21) và Bảng size (UC-13).
@@ -694,6 +694,7 @@ Không còn giả định chờ duyệt.
 - v20 (2026-12-26): Cập nhật khung tìm kiếm và lịch sử từ khóa. Cập nhật cách hiện người đánh giá công khai.
 - v21 (2026-12-26): Chốt 3 từ khóa, ẩn phần gợi ý khi từ khóa gần nhất không khớp.
 - v22 (2026-12-26): xóa thêm `catalog:products` khi đơn làm đổi ngân sách chiến dịch, khớp UC-19 đến UC-24.
+- v23 (2026-12-27): khối Góc SOBIE dùng ảnh mặc định riêng của bài viết (GD-166).
 
 ### AC-BUDGET — Tag khuyến mãi theo size và ngân sách
 

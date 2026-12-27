@@ -171,7 +171,7 @@ And: D vẫn ở `DELIVERY_FAILED` và không còn trong danh sách đang giao; 
 - UC-35 là xử lý nội bộ trong nhánh giao không thành công của UC-36, không có thao tác hay endpoint cộng tồn riêng.
 - Luồng liên module: shipping gọi service ordering; ordering điều phối transaction và gọi service inventory với cùng session; inventory gọi facade của catalog với cùng session để cộng tồn trên `catalog.variant`. Mỗi module chỉ truy cập repository / bảng do mình sở hữu.
 - Theo data model v2, tồn kho và giá vốn hiện tại lưu ở `catalog.variant` (`variant_quantity`, `variant_cost_price`), chỉ module catalog đọc/ghi (developer chốt 06/12/2026, bỏ `inventory.stock`); số lượng cần cộng lấy từ `ordering.order_detail.order_detail_quantity`.
-- Giao không thành công chỉ cộng lại tồn kho; không hoàn lượt khuyến mãi như nhánh hủy đơn (theo data model v2), không xuất hóa đơn (UC-26) và không xử lý hoàn tiền trong hệ thống.
+- Giao không thành công chỉ cộng lại tồn kho; không hoàn lượt khuyến mãi và không hoàn ngân sách chiến dịch như nhánh hủy đơn (GD-157, đã chốt 26/12/2026), không xuất hóa đơn (UC-26) và không xử lý hoàn tiền trong hệ thống.
 
 **Quyết định đã chốt**
 - Không có cột đánh dấu đơn đã cộng lại tồn kho (data model v2 tiếp tục giữ quyết định ngày 15/11/2026). Chống cộng hai lần bằng việc khóa và kiểm tra trạng thái đơn trong transaction; chỉ một lần chuyển `SHIPPING → DELIVERY_FAILED` có hiệu lực, kể cả yêu cầu đồng thời.
@@ -194,3 +194,4 @@ And: D vẫn ở `DELIVERY_FAILED` và không còn trong danh sách đang giao; 
 - v6 (2026-12-06): bỏ `inventory.stock`; inventory cộng tồn vào `catalog.variant.variant_quantity` qua facade của catalog cùng session (bước 4, 4a, E2, E4, AC-10, Notes).
 - v7 (2026-12-06): bỏ E4 và AC-10 (không tìm thấy dòng biến thể khi cộng tồn) vì `order_detail` tham chiếu biến thể bằng khóa ngoại `RESTRICT` (dev chốt GD-S4).
 - v8 (2026-12-26): thử lại tối đa 3 lần khi xóa key lỗi (GD-134, GD-145) và xóa thêm key trang ưu đãi.
+- v9 (2026-12-27): ghi rõ không hoàn ngân sách chiến dịch khi giao không thành công (GD-157).

@@ -175,6 +175,7 @@ Then: không xóa key nào cho giao dịch này
 - `catalog:home_vouchers` giữ TTL tới mốc bắt đầu/kết thúc gần nhất của voucher có thứ tự, tối thiểu 1 giây, tối đa 1 giờ. Xóa theo bước 6, 1a, 1d, 7b và khi ngừng chiến dịch. Thử lại khi xóa lỗi như UC-43.
 
 **Quyết định đã chốt**
+- Chiến dịch hết hạn hoặc bị ngừng thì mọi khuyến mãi con cũng kết thúc. Khuyến mãi đã kết thúc không ngừng riêng được. Muốn gỡ khỏi trang ưu đãi thì ngừng cả chiến dịch (GD-147). (GD-162, đã chốt 27/12/2026)
 - Trang chủ và thanh tự ẩn voucher hết lượt, hết hạn, đã ngừng hoặc thuộc chiến dịch đã ngừng hay hết ngân sách (GD-121, đã chốt 26/12/2026).
 - Thứ tự trang chủ quyết định mã công khai. Trang chủ và thanh ưu đãi cùng lấy tối đa 3 mã đầu đủ điều kiện. Trang ưu đãi hiện mọi mã đủ điều kiện, kể cả mã sắp diễn ra (đã chốt 25/12/2026).
 - Popup ghi số tiền giảm bằng giá trị đơn tối thiểu nhân với phần trăm giảm, làm tròn `ROUND_HALF_UP` về số nguyên VND như UC-31. Nếu đơn tối thiểu là 0đ, lấy ví dụ đơn 500.000đ. Không làm công cụ tính thử riêng cho Nhân viên (đã chốt 25/12/2026).
@@ -212,3 +213,4 @@ Then: không xóa key nào cho giao dịch này
 - v13 (2026-12-25): thêm tiền giảm trên popup, phạm vi công khai mã, giới hạn 3 mã ở UC-09 và xóa cache theo lượt và ngân sách.
 - v14 (2026-12-26): đồng bộ hiển thị ưu đãi và xóa cache sau commit, chốt quy tắc thử lại.
 - v15 (2026-12-26): bỏ lỗi nhập ngày ở luồng lỗi và AC, ghi rõ thời gian lấy từ chiến dịch theo bước 2.
+- v16 (2026-12-27): ghi voucher kết thúc theo chiến dịch (GD-162).

@@ -146,6 +146,7 @@ Then: thanh ẩn KM-0001, trang ưu đãi vẫn hiện mờ KM-0001 với nhãn 
 - Danh sách quản trị và điều kiện đặt hàng đọc DB. Cache storefront theo UC-43.
 
 **Quyết định đã chốt**
+- Chiến dịch hết hạn hoặc bị ngừng thì mọi khuyến mãi con cũng kết thúc. Khuyến mãi đã kết thúc không ngừng riêng được. Muốn gỡ khỏi trang ưu đãi thì ngừng cả chiến dịch (GD-147). (GD-162, đã chốt 27/12/2026)
 - Thanh lấy cả ORDER và voucher qua Redis (GD-122, đã chốt 26/12/2026).
 - Trang ưu đãi dùng Redis cache-aside, xóa key sau commit (GD-134, đã chốt 26/12/2026).
 - Popup ghi số tiền giảm bằng giá trị đơn tối thiểu nhân với phần trăm giảm, làm tròn `ROUND_HALF_UP` về số nguyên VND như UC-31. Nếu đơn tối thiểu là 0đ, lấy ví dụ đơn 500.000đ. Không làm công cụ tính thử riêng cho Nhân viên (đã chốt 25/12/2026).
@@ -180,3 +181,4 @@ Then: thanh ẩn KM-0001, trang ưu đãi vẫn hiện mờ KM-0001 với nhãn 
 - v12 (2026-12-25): thêm tiền giảm trên popup và quy tắc hiển thị ORDER trên thanh và trang ưu đãi.
 - v13 (2026-12-26): đồng bộ hiển thị ưu đãi và xóa cache sau commit.
 - v14 (2026-12-26): bỏ lỗi nhập ngày ở luồng lỗi và AC, ghi rõ thời gian lấy từ chiến dịch theo bước 2.
+- v15 (2026-12-27): ghi khuyến mãi kết thúc theo chiến dịch (GD-162).

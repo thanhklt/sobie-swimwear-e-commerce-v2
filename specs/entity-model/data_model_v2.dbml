@@ -52,6 +52,8 @@
 //       payment   : bank_transaction (giai đoạn 2)
 //       promotion : campaign, promotion, product_promotion, order_promotion, code_promotion
 //       inventory : supplier, goods_receipt, goods_receipt_detail
+//       review    : review (giai đoạn 2)
+//       content   : article (giai đoạn 2)
 //       shipping, reporting: không có bảng.
 //     Khóa ngoại giữa 2 schema vẫn khai báo ở DB để giữ toàn vẹn dữ liệu, nhưng code
 //     của module chỉ đọc / ghi bảng của chính nó; cần dữ liệu module khác thì gọi
@@ -198,8 +200,9 @@ Table catalog.category {
 Table catalog.collection {
   collection_key  uuid [pk, default: `gen_random_uuid()`, note: '[KEY]']
   collection_name varchar(255) [not null, unique]
-  collection_banner_image_url varchar(500) [note: 'URL Cloudflare R2 sobie-collections/{slug-ten-bo}/{ten-tep}.webp']
+  collection_banner_image_url varchar(500) [not null, note: 'URL Cloudflare R2 sobie-collections/{slug-ten-bo}/{ten-tep}.webp']
   collection_banner_description varchar(300) [note: 'Mô tả banner tùy chọn']
+  collection_home_order_no int [note: 'Thứ tự trên trang chủ, NULL khi chưa chọn; CHECK > 0, không trùng khi có giá trị, không giới hạn số bộ (UC-17)']
 }
 
 Table catalog.gender {
@@ -675,6 +678,52 @@ Table payment.bank_transaction {
 Ref: payment.bank_transaction.bank_transaction_order_key > ordering.order.order_key [delete: restrict]
 
 // ---------------------------------------------------------------------
+// 6. REVIEW (đánh giá sản phẩm), CONTENT (bài viết Góc SOBIE), giai đoạn 2 — BR-011, BR-009
+// ---------------------------------------------------------------------
+
+Table review.review {
+  review_key         uuid [pk, default: `gen_random_uuid()`, note: '[KEY]']
+  review_account_key uuid [not null, note: 'Khách đánh giá']
+  review_product_key uuid [not null, note: 'Sản phẩm được đánh giá']
+  review_order_key   uuid [not null, note: 'Đơn mà khách gửi đánh giá từ đó, UC-47 hiện mã đơn']
+  review_rating      smallint [not null, note: 'Số sao. CHECK BETWEEN 1 AND 5']
+  review_comment     varchar(1000) [note: 'Nhận xét. Toàn khoảng trắng thì lưu NULL']
+  review_status      varchar(20) [not null, default: 'VISIBLE', note: 'CHECK IN (VISIBLE, HIDDEN)']
+  review_created_at  timestamptz [not null, default: `now()`, note: 'Lúc gửi']
+
+  indexes {
+    (review_account_key, review_product_key) [unique, note: 'Mỗi khách đánh giá một sản phẩm một lần (GD-154)']
+    (review_product_key, review_created_at) [note: 'review_created_at DESC, lấy đánh giá mới nhất của sản phẩm']
+  }
+
+  Note: '''
+  Không lưu người ẩn và lúc ẩn (GD-155). Điểm trung bình lưu ở
+  catalog.product.product_total_score_review, ghi qua facade của catalog.
+  '''
+}
+
+Ref: review.review.review_account_key > identity.account.account_key [delete: restrict]
+Ref: review.review.review_product_key > catalog.product.product_key [delete: restrict]
+Ref: review.review.review_order_key > ordering.order.order_key [delete: restrict]
+
+Table content.article {
+  article_key             uuid [pk, default: `gen_random_uuid()`, note: '[KEY]']
+  article_title           varchar(255) [not null, note: 'CHECK btrim(article_title) <> \'\'']
+  article_slug            varchar(300) [not null, unique, note: 'Địa chỉ bài. CHECK chỉ gồm a-z, 0-9 và dấu gạch ngang']
+  article_content         text [not null, note: 'Nội dung HTML đã lọc']
+  article_cover_image_url varchar(500) [note: 'Ảnh đại diện. NULL thì dùng ảnh mặc định của bài viết (GD-166)']
+  article_status          varchar(20) [not null, default: 'HIDDEN', note: 'CHECK IN (HIDDEN, VISIBLE)']
+  article_order_no        int [not null, unique, note: 'Thứ tự chung của trang chủ và danh sách. CHECK > 0. UNIQUE DEFERRABLE INITIALLY DEFERRED']
+  article_created_at      timestamptz [not null, default: `now()`]
+  article_updated_at      timestamptz [not null, default: `now()`]
+
+  Note: '''
+  Không có bảng ảnh riêng: khi dọn ảnh R2, hệ thống tìm địa chỉ ảnh trong các
+  bài còn lại. Không lưu người viết (GD-156).
+  '''
+}
+
+// ---------------------------------------------------------------------
 // TABLE GROUPS (theo module — đã chốt 20/11/2026; shipping, reporting không có bảng)
 // ---------------------------------------------------------------------
 
@@ -727,6 +776,14 @@ TableGroup inventory {
   inventory.supplier
   inventory.goods_receipt
   inventory.goods_receipt_detail
+}
+
+TableGroup review {
+  review.review
+}
+
+TableGroup content {
+  content.article
 }
 
 // =====================================================================
@@ -965,6 +1022,13 @@ TableGroup inventory {
 // 123 | promotion.campaign            | Thêm campaign_display_order_no int NOT NULL CHECK > 0.
 // 124 | catalog.product_collection    | FK tới collection đổi sang ON DELETE CASCADE cho khớp init.sql và UC-17:
 //     |                               | xóa bộ sưu tập chỉ gỡ liên kết, giữ sản phẩm.
+// 125 | catalog.collection            | Ghi collection_home_order_no int NULL, CHECK > 0, duy nhất khi có giá trị; bỏ giới hạn
+//     |                               | 1–5. collection_banner_image_url NOT NULL (UC-17).
+//
+// v2.25 — Thêm hai bảng giai đoạn 2 (developer duyệt 26/12/2026, GD-155, GD-156)
+// 126 | review.review                 | Bảng mới: đánh giá sản phẩm, duy nhất theo (khách, sản phẩm).
+// 127 | content.article               | Bảng mới: bài viết Góc SOBIE.
+// 128 | TableGroup                    | Thêm review và content.
 //
 // OPEN QUESTIONS [GD]
 //  Q1. [ĐÃ CHỐT] Bỏ product_supplier_id.

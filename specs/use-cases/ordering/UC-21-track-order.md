@@ -25,7 +25,7 @@ Khách mở trang "Đơn hàng của tôi" hoặc bấm "Tra cứu đơn hàng" 
 - **3a. Đơn QR:** chỉ hiện mã QR và hạn thanh toán khi đơn "Chưa xử lý", "Chưa thanh toán" và chưa đủ 24 giờ kể từ lúc đặt (UC-20). Trang đang hiện mã QR hỏi trạng thái đơn mỗi 5 giây. Khi UC-25 ghi nhận tiền khớp, trang tự hiện "Đã thanh toán" mà khách không phải tải lại. Khi đơn đã thanh toán, đã hủy hoặc đủ 24 giờ kể từ lúc đặt, trang ẩn mã QR và ngừng tự cập nhật. Từ lúc đủ 24 giờ đến khi UC-24 chạy (tối đa 1 phút), trang ẩn mã QR và báo đơn đã quá hạn thanh toán.
   - Lượt tự hỏi trạng thái thanh toán QR không gia hạn phiên. Hết phiên, trang QR ngừng tự hỏi và mời khách đăng nhập lại. Webhook UC-25 vẫn ghi nhận chuyển khoản khớp và chuyển đơn sang “Đã thanh toán” không phụ thuộc vào phiên đăng nhập. Sau khi đăng nhập lại, khách mở lại đơn để xem trạng thái mới hoặc mã QR nếu đơn còn “Chưa xử lý”, “Chưa thanh toán” và chưa đủ 24 giờ từ lúc đặt.
 - **3b. Đơn "Chưa xử lý":** chi tiết hiển thị nút "Hủy đơn" (UC-22).
-- **3c. Đơn "Giao thành công":** chi tiết hiển thị liên kết xem hóa đơn (UC-27). Mỗi sản phẩm có một nút "Đánh giá", kể cả khi khách mua nhiều size của cùng sản phẩm vì mỗi đơn chỉ cho một đánh giá trên mỗi sản phẩm. Nút dẫn sang [UC-46](../review/UC-46-review-product.md) để viết đánh giá, kể cả khi sản phẩm đã ngừng bán. Khách không được sửa hoặc xóa đánh giá đã tạo. Đơn ở trạng thái khác không có nút này.
+- **3c. Đơn "Giao thành công":** chi tiết hiển thị liên kết xem hóa đơn (UC-27). Mỗi sản phẩm khách chưa từng đánh giá có một nút "Đánh giá", kể cả khi khách mua nhiều size. Sản phẩm khách đã đánh giá, ở đơn này hay đơn khác, không có nút (GD-154). Nút dẫn sang [UC-46](../review/UC-46-review-product.md) để viết đánh giá, kể cả khi sản phẩm đã ngừng bán. Khách không được sửa hoặc xóa đánh giá đã tạo. Đơn ở trạng thái khác không có nút này.
 - **3d. Đơn giao không thành công:** tiến trình đánh dấu các bước đã qua và hiển thị bước cuối “Giao không thành công” kèm thời điểm chuyển trạng thái nếu có.
 - **1a. Chưa có đơn nào:** hiển thị "Bạn chưa có đơn hàng nào".
 
@@ -135,7 +135,7 @@ And: đăng nhập lại và mở đơn lúc 10:31, khách thấy “Đã thanh 
 ### Quyết định đã chốt
 - "Tra cứu đơn hàng" ở footer mở danh sách đơn của khách, qua đăng nhập nếu cần rồi trở về danh sách (đã chốt 25/12/2026).
 - Chỉ hiện lại mã QR khi đơn "Chưa xử lý", "Chưa thanh toán" và chưa đủ 24 giờ từ lúc đặt. Trang tự hiện "Đã thanh toán" khi tiền về và khớp đơn. Khi đã thanh toán, đã hủy hoặc hết hạn, trang ẩn mã QR và ngừng tự cập nhật (đã chốt 25/12/2026).
-- Chỉ khách có đơn "Giao thành công" mới được đánh giá sản phẩm trong đơn, mỗi đơn một đánh giá trên mỗi sản phẩm dù có nhiều size (đã chốt 25/12/2026).
+- Chỉ khách có đơn "Giao thành công" mới được đánh giá sản phẩm trong đơn, mỗi khách một đánh giá cho mỗi sản phẩm dù mua nhiều size hay nhiều đơn (GD-154, đã chốt 26/12/2026).
 - Trạng thái đơn: Chưa xử lý → Đã xác nhận → Chờ lấy hàng → Đang giao → Giao thành công | Giao không thành công; Đã hủy (đã chốt 15/11/2026, cập nhật 20/11/2026: thêm "Chờ lấy hàng", bỏ "Bị từ chối").
 - Khách vào UC-46 từ nút "Đánh giá" của từng sản phẩm trong chi tiết đơn "Giao thành công". Trang chi tiết sản phẩm chỉ để đọc đánh giá (GD-79, đã chốt 26/12/2026).
 - Trang đang hiện mã QR hỏi trạng thái đơn mỗi 5 giây (GD-81, đã chốt 26/12/2026).
@@ -165,3 +165,4 @@ Không còn giả định chờ duyệt.
 - v11 (2026-12-26): chốt đích quay lại, theo dõi QR và viết đánh giá từ chi tiết đơn đã giao.
 - v12 (2026-12-26): Làm rõ việc ghi nhận chuyển khoản khi hết phiên.
 - v13 (2026-12-26): sửa AC-3 theo ba bước bàn giao, nhận hàng và giao hàng của UC-40, UC-36.
+- v14 (2026-12-26): nút Đánh giá chỉ hiện với sản phẩm khách chưa từng đánh giá (GD-154).

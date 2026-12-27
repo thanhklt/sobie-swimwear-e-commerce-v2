@@ -17,7 +17,7 @@ Nhân viên mở mục quản lý bài viết Góc SOBIE tại portal.
 - Nhân viên đã đăng nhập portal và có phiên hợp lệ.
 
 ## Main Flow
-1. Hệ thống kiểm tra quyền Nhân viên cho mỗi yêu cầu. Portal đọc DB trực tiếp, hiện mọi bài theo thứ tự đã lưu, gồm cả bài Ẩn, không phân trang [GD-117]. Các trang quản lý không cache và trả `Cache-Control: no-store`.
+1. Hệ thống kiểm tra quyền Nhân viên cho mỗi yêu cầu. Portal đọc DB trực tiếp, hiện mọi bài theo thứ tự đã lưu, gồm cả bài Ẩn, không phân trang. Các trang quản lý không cache và trả `Cache-Control: no-store`.
 2. Nhân viên chọn tạo bài, nhập tiêu đề và nội dung, có thể tải ảnh đại diện và chèn ảnh vào nội dung rồi bấm lưu.
 3. Máy chủ cắt khoảng trắng hai đầu tiêu đề, yêu cầu từ 1 đến 255 ký tự.
 4. Máy chủ lọc nội dung trước khi lưu. Chỉ giữ văn bản và 6 loại định dạng gồm đề mục, chữ đậm, chữ nghiêng, danh sách, liên kết và ảnh. Loại script, thuộc tính sự kiện, liên kết `javascript:` và mọi thành phần ngoài danh sách cho phép. Giữ ảnh ngoài trong nội dung bài nếu địa chỉ dùng HTTP hoặc HTTPS. Loại mọi kiểu địa chỉ ảnh ngoài khác, kể cả `javascript:` và `data:`.
@@ -29,14 +29,14 @@ Nhân viên mở mục quản lý bài viết Góc SOBIE tại portal.
 - **2a. Sửa bài:** Nhân viên sửa tiêu đề, nội dung hoặc ảnh rồi lưu. Có thể gỡ ảnh đại diện để dùng lại ảnh mặc định của Sobie. Áp dụng bước 3–5. Trong một transaction, cập nhật bài và thời điểm cập nhật, giữ thời điểm tạo, trạng thái và thứ tự. Giữ địa chỉ nếu tiêu đề không đổi. Nếu đổi tiêu đề, sinh địa chỉ mới theo bước 6, địa chỉ cũ trả 404, không chuyển hướng. Sau bước 7, khách tải lại chi tiết bài Hiển thị sẽ thấy nội dung mới.
 - **2b. Đổi trạng thái:** Nhân viên ẩn hoặc cho hiển thị bài. Trong một transaction, hệ thống lưu trạng thái và đưa bài xuống cuối mỗi lần chuyển từ Ẩn sang Hiển thị, kể cả lần đầu. Yêu cầu hiện bài đang Hiển thị giữ nguyên thứ tự. Sau bước 7, bài Ẩn rời danh sách và trang chủ, chi tiết trả 404.
 - **2c. Xóa bài:** Nhân viên chọn xóa. Nếu hủy xác nhận, giữ nguyên bài và ảnh. Nếu xác nhận, xóa hẳn bài trong một transaction rồi thực hiện bước 7. Không thể khôi phục bài đã xóa.
-- **2d. Đổi thứ tự [GD-117]:** Nhân viên kéo thả hoặc dùng bàn phím kích hoạt nút Lên/Xuống rồi bấm lưu thứ tự. Trong một transaction, hệ thống kiểm tra danh sách gửi lên có đúng mỗi bài hiện có một lần rồi lưu thứ tự chung cho trang chủ và danh sách. Tiếp tục bước 7.
+- **2d. Đổi thứ tự:** Nhân viên kéo thả hoặc dùng bàn phím kích hoạt nút Lên/Xuống rồi bấm lưu thứ tự. Trong một transaction, hệ thống kiểm tra danh sách gửi lên có đúng mỗi bài hiện có một lần rồi lưu thứ tự chung cho trang chủ và danh sách. Tiếp tục bước 7.
 - **7a. Dọn ảnh:** Sau khi thay, gỡ ảnh hoặc xóa bài, chỉ dọn ảnh R2 do chức năng bài viết quản lý khi xác nhận không còn tham chiếu trong DB. Áp dụng cùng điều kiện cho ảnh mới của lần lưu thất bại.
 
 ## Exceptions
 - **E1. Sai quyền:** Từ chối Admin và Khách hàng kể cả khi gửi yêu cầu trực tiếp. Không trả dữ liệu quản lý hay ghi thay đổi.
 - **E2. Thiếu hoặc sai dữ liệu:** Tiêu đề rỗng, quá dài, không có chữ cái hay chữ số nào để sinh địa chỉ, hoặc nội dung sau lọc không có chữ và không có ảnh thì báo lỗi và từ chối lưu.
 - **E3. Lỗi ảnh:** Chỉ cần một tệp sai định dạng, vượt 5 MB hoặc tải lên R2 thất bại, từ chối cả lần lưu. Báo lỗi, giữ dữ liệu đã nhập và bài hiện có. Dọn ảnh theo 7a.
-- **E4. Danh sách thay đổi [GD-117]:** Nếu danh sách gửi lên không còn khớp do bài được thêm hoặc xóa, từ chối toàn bộ thứ tự mới và yêu cầu tải lại.
+- **E4. Danh sách thay đổi:** Nếu danh sách gửi lên không còn khớp do bài được thêm hoặc xóa, từ chối toàn bộ thứ tự mới và yêu cầu tải lại.
 - **E5. Lỗi ghi DB:** Khi rollback, giữ nguyên dữ liệu cũ, không xóa cache và áp dụng 7a. Nếu chưa rõ kết quả commit, giữ ảnh và ghi log theo UC-14 E11.
 - **E6. Redis lỗi sau commit:** Thử lại tối đa 3 lần (GD-134). Nếu vẫn lỗi, ghi log cảnh báo và vẫn báo thành công. Danh sách và trang chủ có thể còn dữ liệu cũ tới lần xóa cache thành công tiếp theo hoặc hết TTL còn lại.
 
@@ -51,7 +51,7 @@ Given: Admin và Khách hàng đều đã đăng nhập
 When: mỗi người yêu cầu danh sách, tạo, sửa, ẩn, hiện, xóa và lưu thứ tự trực tiếp
 Then: cả 14 yêu cầu bị từ chối, không trả dữ liệu quản lý và không thay đổi bài
 
-### AC-2: Danh sách quản lý [GD-117]
+### AC-2: Danh sách quản lý
 Given: có 13 bài gồm 5 bài Ẩn xen giữa các bài Hiển thị
 When: Nhân viên mở mục quản lý
 Then: hiện đủ 13 bài theo thứ tự đã lưu trên 1 trang, không có phân trang
@@ -132,17 +132,17 @@ Given: A đang Hiển thị có 2 ảnh riêng và 1 ảnh còn được bài B 
 When: Nhân viên xác nhận xóa A
 Then: A bị xóa hẳn, không thể khôi phục, chi tiết trả 404, dọn 2 ảnh riêng sau commit và giữ ảnh B còn dùng
 
-### AC-18: Lưu thứ tự chung [GD-117]
+### AC-18: Lưu thứ tự chung
 Given: 4 bài A, B, C, D đang Hiển thị
 When: Nhân viên kéo D lên đầu rồi bấm lưu
 Then: trước khi lưu thứ tự vẫn là A, B, C, D, sau khi lưu danh sách là D, A, B, C và trang chủ là D, A, B
 
-### AC-19: Sắp bằng bàn phím [GD-117]
+### AC-19: Sắp bằng bàn phím
 Given: portal có A, B, C theo thứ tự đó
 When: chỉ dùng bàn phím đưa C lên 2 lần, xuống 1 lần rồi lưu
 Then: mở lại portal thấy A, C, B
 
-### AC-20: Danh sách cũ [GD-117]
+### AC-20: Danh sách cũ
 Given: Nhân viên đang xếp 3 bài
 When: trước khi lưu có người thêm 1 bài hoặc xóa 1 bài
 Then: cả 2 trường hợp đều từ chối lưu, yêu cầu tải lại và giữ thứ tự hiện hành của 4 hoặc 2 bài
@@ -199,13 +199,16 @@ Then: cả 3 trang không có hẹn giờ đăng, bình luận, chia sẻ, phân
 - Mỗi lần chuyển từ Ẩn sang Hiển thị đều đưa bài xuống cuối, kể cả lần đầu, còn yêu cầu hiện lặp giữ nguyên thứ tự. (GD-116, đã chốt 26/12/2026)
 
 - Giữ ảnh ngoài trong nội dung bài nếu địa chỉ dùng HTTP hoặc HTTPS. Loại mọi kiểu địa chỉ ảnh ngoài khác, kể cả `javascript:` và `data:`. (GD-149, đã chốt 26/12/2026)
+- Portal hiện mọi bài trên một trang theo thứ tự đã lưu, cho kéo thả hoặc dùng nút Lên/Xuống rồi bấm Lưu. Danh sách không còn khớp với DB thì từ chối và yêu cầu tải lại. (GD-117, đã chốt 27/12/2026)
+- Bảng `content.article` không có bảng ảnh riêng. Khi dọn ảnh R2, hệ thống tìm địa chỉ ảnh trong ảnh đại diện và nội dung của các bài còn lại. Không lưu người viết. (GD-156, đã chốt 26/12/2026)
+- Bài không có ảnh đại diện dùng ảnh mặc định ghi ở UC-44. (GD-166, đã chốt 27/12/2026)
 
 ### Giả định [GD]
-- [GD-117] Portal hiện mọi bài trên một trang theo thứ tự đã lưu, cho kéo thả hoặc dùng Lên/Xuống rồi lưu và từ chối danh sách không còn khớp với DB.
-- Ghi chú: chờ giao diện trang Góc SOBIE để chốt số bài.
+Không còn giả định chờ duyệt.
 
 ## History
 - v1 (2026-12-25): Đặc tả quản lý bài viết Góc SOBIE tại portal.
 - v2 (2026-12-26): Chốt giới hạn tiêu đề, ảnh ngoài, gỡ ảnh đại diện, địa chỉ bài và thứ tự khi hiện lại.
 - v3 (2026-12-26): Chấp nhận ảnh ngoài HTTP và HTTPS trong nội dung bài.
 - v4 (2026-12-26): thử lại tối đa 3 lần khi xóa cache lỗi, theo quy tắc chung của UC dùng cache.
+- v5 (2026-12-27): chốt cách xếp thứ tự (GD-117), bảng `content.article` (GD-156) và ảnh mặc định (GD-166).

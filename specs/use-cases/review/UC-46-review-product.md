@@ -14,15 +14,15 @@ Khách hàng
 Khách bấm "Đánh giá" của một sản phẩm trong chi tiết đơn của mình tại UC-21.
 
 ## Preconditions
-- Khách đã đăng nhập. Đơn "Giao thành công" và có sản phẩm cần đánh giá.
+- Khách đã đăng nhập. Đơn "Giao thành công" và có sản phẩm khách chưa từng đánh giá.
 - Không giới hạn thời gian đánh giá.
 
 ## Main Flow
-1. Trong chi tiết đơn “Giao thành công”, khách bấm “Đánh giá” để mở form trống cho sản phẩm chưa đánh giá. Mỗi sản phẩm chỉ có một nút dù mua nhiều size. Khách không được sửa, xóa hoặc viết lại đánh giá đã tạo, kể cả khi bị ẩn. Trang trả `Cache-Control: no-store`. UC-12 chỉ để đọc.
+1. Trong chi tiết đơn “Giao thành công”, khách bấm “Đánh giá” để mở form trống. Chỉ sản phẩm khách chưa từng đánh giá mới có nút, mỗi sản phẩm một nút dù mua nhiều size. Khách đã đánh giá sản phẩm ở một đơn thì các đơn khác không còn nút cho sản phẩm đó. Khách không được sửa, xóa hoặc viết lại đánh giá đã tạo, kể cả khi bị ẩn. Trang trả `Cache-Control: no-store`. UC-12 chỉ để đọc.
 2. `review` hỏi `ordering` qua `facade` để kiểm tra đơn thuộc khách, có sản phẩm và đang ở trạng thái "Giao thành công". Sản phẩm đã Ngừng bán vẫn đánh giá được.
 3. Khách chọn số sao nguyên từ 1 đến 5, có thể nhập nhận xét tối đa 1.000 ký tự, không kèm ảnh. Hệ thống đếm trên nội dung khách gửi, kể cả khoảng trắng đầu và cuối. Trong giới hạn này, chuỗi rỗng hoặc toàn khoảng trắng được coi là không có nhận xét.
 4. Khách gửi. Server kiểm tra lại phiên, các điều kiện ở bước 2 và dữ liệu ở bước 3, kể cả khi khách gửi trực tiếp không qua giao diện.
-5. Hệ thống bảo đảm mỗi cặp đơn và sản phẩm chỉ có một đánh giá, kể cả khi gửi đồng thời. Hệ thống lưu đánh giá ở trạng thái Hiển thị và cập nhật điểm theo quy tắc bên dưới.
+5. Hệ thống bảo đảm mỗi khách chỉ có một đánh giá cho mỗi sản phẩm, kể cả khi mua ở nhiều đơn hoặc gửi đồng thời. Hệ thống lưu đánh giá kèm đơn mà khách đã gửi từ đó, ở trạng thái Hiển thị và cập nhật điểm theo quy tắc bên dưới.
 6. Sau commit, đánh giá hiện ngay, không chờ duyệt. Nhận xét là văn bản thuần, không chạy HTML. Với mọi khách, UC-09 và UC-12 chỉ hiện 8 ký tự đầu của `account_key` người đánh giá, ví dụ “3f9a1c7e”. HTML công khai không chứa họ tên hay `account_key` đầy đủ của người đánh giá. Portal UC-47 vẫn hiện họ tên đầy đủ.
 
 ### Điểm đánh giá dùng chung
@@ -33,14 +33,14 @@ Khách bấm "Đánh giá" của một sản phẩm trong chi tiết đơn của
 - Thẻ chỉ hiện điểm trung bình, không hiện số lượt. Không có đánh giá đang hiển thị thì để trống chỗ điểm sao, không hiện 0.
 
 ## Alternative Flows
-- **1a. Mua lại:** khách chọn sản phẩm ở đơn khác đủ điều kiện và thực hiện từ bước 2. Cả hai đánh giá đang hiển thị đều tính điểm.
+- **1a. Mua lại:** nếu khách đã đánh giá sản phẩm, kể cả khi đánh giá đang bị ẩn, đơn mua sau không cho đánh giá thêm. Nếu chưa, khách đánh giá được từ bất kỳ đơn nào đã giao thành công có sản phẩm đó.
 
 ## Exceptions
 - **E1.** Hết phiên khi mở hoặc gửi thao tác, yêu cầu đăng nhập lại.
 - **E2.** Không tìm thấy đơn, đơn thuộc người khác hoặc không chứa sản phẩm, báo không tìm thấy.
 - **E3.** Đơn chưa giao thành công, "Giao không thành công" hoặc "Đã hủy", từ chối đánh giá.
 - **E4.** Thiếu sao, sao không nguyên hoặc ngoài 1–5, nhận xét khách gửi (kể cả khoảng trắng đầu và cuối) dài hơn 1.000 ký tự hoặc có ảnh, báo lỗi đầu vào.
-- **E5.** Từ chối gửi trùng và mọi yêu cầu sửa hoặc xóa đánh giá từ khách, kể cả yêu cầu trực tiếp.
+- **E5.** Từ chối gửi thêm đánh giá cho sản phẩm khách đã đánh giá, kể cả từ đơn khác, và mọi yêu cầu sửa hoặc xóa đánh giá từ khách, kể cả yêu cầu trực tiếp.
 - **Lỗi lưu:** rollback cả đánh giá và điểm, không gửi `DEL`, báo không lưu được.
 - **Redis lỗi sau commit:** xử lý theo quy tắc điểm dùng chung.
 
@@ -54,7 +54,7 @@ Khách bấm "Đánh giá" của một sản phẩm trong chi tiết đơn của
 Given: đơn của khách giao thành công có A size S và M, B size S, chưa đánh giá
 When: khách mở chi tiết đơn
 Then: có đúng 2 nút Đánh giá, 1 cho A và 1 cho B, không có nút viết ở UC-12
-And: sau khi đánh giá A 4 sao, khách không thể sửa, xóa hay viết lại cho A trong đơn này, vẫn mở được form trống cho B
+And: sau khi đánh giá A 4 sao, khách không thể sửa, xóa hay viết lại cho A ở đơn này hay đơn khác, vẫn mở được form trống cho B
 
 ### AC-2: Hiện ngay, không giới hạn thời gian
 Given: đơn giao thành công 730 ngày trước, A chưa có lượt nào
@@ -96,9 +96,19 @@ Given: A có 2 size trong 1 đơn, chưa có đánh giá
 When: khách gửi đồng thời 2 yêu cầu 5 sao rồi gửi lại lần thứ 3
 Then: chỉ lưu 1 lượt 5 sao, từ chối 2 yêu cầu trùng
 
-### AC-10: Mua lại và tính điểm đồng thời
-Given: A có 1 lượt 5 sao, cùng khách mua lại trong 2 đơn đã giao thành công
-When: khách gửi đồng thời 4 sao cho từng đơn mới
+### AC-10: Mua lại không được đánh giá thêm
+Given: khách X đã đánh giá A 5 sao, sau đó mua lại A trong đơn D2 đã giao thành công
+When: X mở chi tiết D2 rồi gửi trực tiếp 4 sao cho A từ D2
+Then: D2 không có nút Đánh giá cho A, yêu cầu bị từ chối, vẫn còn 1 lượt 5 sao
+
+### AC-21: Gửi đồng thời từ hai đơn
+Given: khách X có A trong 2 đơn đã giao thành công và chưa đánh giá A
+When: X gửi đồng thời 5 sao từ đơn thứ nhất và 4 sao từ đơn thứ hai
+Then: chỉ lưu 1 lượt, từ chối yêu cầu còn lại, điểm bằng số sao của lượt đã lưu
+
+### AC-22: Hai khách đánh giá đồng thời
+Given: A có 1 lượt 5 sao của X, Y và Z đều có đơn đã giao thành công chứa A
+When: Y và Z đồng thời gửi 4 sao
 Then: cả 2 transaction khóa dòng A trước khi tính lại, có 3 lượt, lưu 4,3 và hiện 4,3
 
 ### AC-11: Không cho sửa hoặc xóa đánh giá đã tạo
@@ -117,8 +127,8 @@ Then: cả 2 bị từ chối, còn nguyên 1 lượt 4 sao
 
 ### AC-15: Không được viết lại khi bị ẩn
 Given: đánh giá duy nhất của A đã bị ẩn
-When: chủ đánh giá gửi lại 3 sao cho cùng đơn và sản phẩm A
-Then: từ chối tạo thêm, vẫn chỉ có 1 lượt ẩn, điểm lưu là 0
+When: chủ đánh giá gửi lại 3 sao cho A từ cùng đơn rồi từ đơn khác đã giao thành công
+Then: từ chối cả 2 lần, vẫn chỉ có 1 lượt ẩn, điểm lưu là 0
 
 ### AC-16: Hết phiên
 Given: phiên hết hạn trước khi gửi
@@ -127,7 +137,7 @@ Then: yêu cầu đăng nhập lại, 0 thay đổi với đánh giá và điể
 
 ### AC-17: Rollback
 Given: A có 1 lượt 4 sao
-When: khách gửi thêm 2 sao từ đơn khác đủ điều kiện nhưng ghi điểm thất bại
+When: khách khác đủ điều kiện gửi thêm 2 sao nhưng ghi điểm thất bại
 Then: báo lỗi lưu, lượt cũ vẫn 4 sao, điểm vẫn 4,0 và không gửi DEL
 
 ### AC-18: Redis lỗi
@@ -136,8 +146,8 @@ When: gửi 5 sao thành công nhưng DEL catalog:products sau commit bị lỗi
 Then: ghi 1 cảnh báo, báo thành công, UC-12 đọc được 1 lượt và 5,0 sao, không rollback
 
 ### AC-19: Làm tròn một lần khi lưu
-Given: A có 19 lượt 4 sao và 1 lượt 5 sao
-When: hệ thống tính điểm rồi khách gửi thêm 1 lượt 4 sao từ đơn khác đủ điều kiện
+Given: A có 19 lượt 4 sao và 1 lượt 5 sao của 20 khách
+When: hệ thống tính điểm rồi khách thứ 21 đủ điều kiện gửi thêm 1 lượt 4 sao
 Then: với 20 lượt, trung bình 4,05 được lưu và hiện là 4,1
 And: với 21 lượt, trung bình 85/21 được lưu và hiện là 4,0
 
@@ -154,7 +164,8 @@ Then: lưu 1 lượt 4 sao và điểm 4,0, trang chi tiết A vẫn trả 404 t
 - Module `review` có schema riêng, lưu liên kết với đơn, sản phẩm và khách, số sao, nhận xét, thời điểm gửi UTC và trạng thái hiển thị.
 
 ### Quyết định đã chốt
-- Mỗi đơn đã giao thành công cho phép một đánh giá trên mỗi sản phẩm, không phân biệt size (đã chốt 25/12/2026).
+- Mỗi khách chỉ đánh giá một sản phẩm một lần, không phân biệt size hay số đơn đã mua. Đã đánh giá rồi thì đơn mua sau không được đánh giá nữa. Thay quyết định mỗi đơn một đánh giá ngày 25/12/2026. (GD-154, đã chốt 26/12/2026)
+- Bảng `review.review` giữ mã đơn khách gửi đánh giá, chống trùng bằng ràng buộc duy nhất trên cặp khách và sản phẩm. Không lưu người ẩn và lúc ẩn. (GD-155, đã chốt 26/12/2026)
 - Chỉ tính đánh giá đang hiển thị. Ghi điểm qua `facade` của `catalog` trong cùng transaction với đánh giá (đã chốt 25/12/2026).
 - Khách viết đánh giá từ nút "Đánh giá" của từng sản phẩm trong chi tiết đơn "Giao thành công" (UC-21). UC-12 chỉ để đọc đánh giá. (GD-79, đã chốt 26/12/2026)
 - Làm tròn điểm trung bình bằng `ROUND_HALF_UP` khi lưu. Lưu và hiện 1 chữ số thập phân. (GD-101, đã chốt 26/12/2026)
@@ -174,3 +185,5 @@ Không còn giả định chờ duyệt.
 - v2 (2026-12-26): Bỏ quyền sửa, xóa và viết lại. Cập nhật cách đếm ký tự, hiện tên, lưu điểm và xóa cache.
 - v3 (2026-12-26): Cập nhật cách hiện người đánh giá công khai, chốt quy tắc thử lại khi xóa key.
 - v4 (2026-12-26): xóa thêm key trang ưu đãi vì thẻ sản phẩm ở đó cũng hiện điểm sao.
+- v5 (2026-12-26): Mỗi khách chỉ đánh giá một sản phẩm một lần, mua lại không được đánh giá thêm (GD-154). Sửa AC-1, AC-10, AC-15, AC-17, AC-19, thêm AC-21 và AC-22.
+- v6 (2026-12-27): ghi cấu trúc bảng `review.review` (GD-155).

@@ -19,20 +19,22 @@ Khách chọn "Góc SOBIE" trên header, chọn "Xem tất cả bài viết" ho�
 ## Main Flow
 1. Khách chọn "Góc SOBIE" trên header hoặc "Xem tất cả bài viết" ở khối 8 trang chủ.
 2. Hệ thống lấy danh sách bài Hiển thị theo thứ tự Nhân viên lưu tại UC-45. Hệ thống dùng dữ liệu Redis hợp lệ, xử lý lỗi theo E1.
-3. Hệ thống chia danh sách thành từng trang 12 bài. Mỗi thẻ có ảnh đại diện và tiêu đề. Khách có thể chuyển trang [GD-118].
+3. Hệ thống chia danh sách thành từng trang 12 bài. Mỗi thẻ có ảnh đại diện, tiêu đề và liên kết "Đọc bài". Khách chuyển trang bằng số trang, "Trang trước" và "Trang sau".
+   - **Trang 1:** banner gồm ảnh, tiêu đề "Góc SOBIE" và câu "Cách chọn size, hiểu chất liệu và giữ đồ bơi bền lâu.". Bên dưới là slider "Bài viết nổi bật" lấy 4 bài đầu và lưới "Khám phá thêm" lấy 8 bài tiếp theo nếu có.
+   - **Trang 2 trở đi:** banner ngắn ghi "Trang N" và lưới 3 cột.
 4. Khách chọn một thẻ. Hệ thống tra địa chỉ hiện tại và trạng thái bài trực tiếp trong PostgreSQL.
-5. Với bài Hiển thị, hệ thống hiện tiêu đề, ảnh đại diện, ngày tạo theo giờ `Asia/Ho_Chi_Minh` và nội dung có định dạng đã lọc ở UC-45.
+5. Với bài Hiển thị, hệ thống hiện tiêu đề, ảnh đại diện, ngày tạo theo giờ `Asia/Ho_Chi_Minh` và nội dung có định dạng đã lọc ở UC-45. Cột bên "Bài viết nổi bật" lấy 5 bài đầu theo thứ tự đã lưu, bỏ qua bài đang đọc, kèm nút "Xem tất cả bài viết".
 6. Hệ thống dựng lại HTML mỗi lần tải danh sách hoặc chi tiết, trả `Cache-Control: private, no-cache`, không gửi `ETag`.
 
 ## Alternative Flows
 - **1a. Mở trực tiếp:** Địa chỉ danh sách bắt đầu ở bước 2. Địa chỉ bài hoặc thẻ bài trên trang chủ dẫn thẳng tới bước 4.
 - **2a. Trang chủ:** UC-09 gọi `facade` của `content` để lấy tối đa 3 bài đầu trong danh sách ở bước 2 trước khi phân trang. Nếu không có bài hoặc không tải được dữ liệu, UC-09 chỉ ẩn khối Góc SOBIE, không để khoảng trống.
-- **3a. Danh sách trống:** Hiện "Chưa có bài viết" và ẩn phân trang [GD-118].
-- **3b. Không có ảnh đại diện:** Dùng ảnh mặc định của Sobie trên thẻ ở danh sách, trang chủ và trang chi tiết.
+- **3a. Danh sách trống:** Hiện "Chưa có bài viết", nút "Xem đồ bơi" mở trang sản phẩm (UC-10) và ẩn phân trang.
+- **3b. Không có ảnh đại diện:** Dùng ảnh mặc định của bài viết `https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/default-image.webp` ở danh sách, cột bên, trang chủ và trang chi tiết.
 
 ## Exceptions
 - **E1. Cache thiếu, hỏng hoặc Redis lỗi:** Đọc toàn bộ danh sách bài Hiển thị từ PostgreSQL, thử ghi lại Redis với TTL 1 giờ. Dù ghi lỗi vẫn trả dữ liệu vừa đọc. Áp dụng cả cho bước 2a.
-- **E2. Số trang sai:** Khi có bài, số trang không hợp lệ hoặc nhỏ hơn 1 về trang 1, vượt trang cuối về trang cuối [GD-118].
+- **E2. Số trang sai:** Khi có bài, số trang không hợp lệ hoặc nhỏ hơn 1 về trang 1, vượt trang cuối về trang cuối.
 - **E3. Không tìm thấy bài:** Bài Ẩn, bài đã xóa, địa chỉ cũ sau đổi tiêu đề và địa chỉ không tồn tại đều trả HTTP 404 bằng trang chung của UC-13 E1.4. Không chuyển hướng hay tiết lộ trạng thái bài.
 
 ## Postconditions
@@ -45,20 +47,20 @@ Given: có 1 bài Hiển thị
 When: Khách vãng lai và Khách hàng lần lượt dùng menu Góc SOBIE, "Xem tất cả bài viết" và địa chỉ trực tiếp
 Then: cả 6 lượt đều mở danh sách có 1 thẻ, không yêu cầu đăng nhập
 
-### AC-2: Phân trang sau khi loại bài Ẩn [GD-118]
+### AC-2: Phân trang sau khi loại bài Ẩn
 Given: có 13 bài Hiển thị theo thứ tự A đến M và 1 bài Ẩn giữa A và B
 When: khách mở trang 1 rồi trang 2
 Then: trang 1 có 12 thẻ A đến L, trang 2 chỉ có M, mỗi thẻ có đúng ảnh đại diện và tiêu đề của bài
 
-### AC-3: Điều chỉnh số trang [GD-118]
+### AC-3: Điều chỉnh số trang
 Given: có 13 bài Hiển thị
 When: khách lần lượt yêu cầu trang "abc", -1, 0 và 3
 Then: 3 lượt đầu trả trang 1 gồm 12 bài, lượt cuối trả trang 2 gồm 1 bài
 
-### AC-4: Chưa có bài [GD-118]
+### AC-4: Chưa có bài
 Given: có 2 bài Ẩn và 0 bài Hiển thị
 When: khách yêu cầu trang 5
-Then: hiện "Chưa có bài viết", không có thẻ hay điều khiển phân trang
+Then: hiện "Chưa có bài viết" và nút "Xem đồ bơi" mở trang sản phẩm, không có thẻ hay điều khiển phân trang
 
 ### AC-5: Mở chi tiết
 Given: bài A tạo lúc 18 giờ UTC ngày 24/12/2026, sửa ngày 27/12/2026 và đang Hiển thị
@@ -115,6 +117,18 @@ Given: có 1 bài Hiển thị
 When: khách xem danh sách và chi tiết
 Then: cả 2 trang không có chức năng bình luận, chia sẻ, phân loại hay tìm kiếm bài viết
 
+### AC-16: Bài viết nổi bật trên trang danh sách
+Given: có 13 bài Hiển thị theo thứ tự A đến M
+When: khách mở trang 1 rồi trang 2
+Then: trang 1 có slider "Bài viết nổi bật" gồm A, B, C, D và lưới "Khám phá thêm" gồm E đến L
+And: trang 2 có banner ngắn ghi "Trang 2" và lưới chỉ có M, không có slider
+
+### AC-17: Cột bên ở trang bài viết
+Given: có 7 bài Hiển thị theo thứ tự A đến G
+When: khách mở bài B rồi mở bài G
+Then: cột bên của B là A, C, D, E, F, cột bên của G là A, B, C, D, E
+And: nút "Xem tất cả bài viết" mở trang danh sách
+
 ## Dependencies
 - **Upstream UC:** [UC-45 Quản lý bài viết Góc SOBIE](UC-45-manage-articles.md).
 - **Downstream UC:** [UC-09 Xem trang chủ](../catalog/UC-09-view-home-page.md) quy định cách hiển thị khối 8.
@@ -123,14 +137,17 @@ Then: cả 2 trang không có chức năng bình luận, chia sẻ, phân loại
 ## Notes
 ### Quyết định đã chốt
 - Trang chủ và danh sách dùng chung thứ tự, chỉ lấy bài Hiển thị. Cache dữ liệu danh sách theo BR-GIAIDOAN1 (đã chốt 25/12/2026).
-- Ảnh mặc định còn thiếu theo BR-008, TT-04.
+- Mỗi trang có 12 bài. Số trang sai hoặc dưới 1 về trang 1, vượt giới hạn về trang cuối. Danh sách trống báo "Chưa có bài viết" và ẩn phân trang. (GD-118, đã chốt 27/12/2026)
+- Bố cục trang danh sách và trang bài viết theo [bản thiết kế Góc SOBIE](https://claude.ai/artifact/FWRgxQ7v5z3eabn1tbjDMv), thay ảnh 12 và 13 trong `docs/design/giai-doan-2/`. Banner không có ba thẻ giới tính. Trang chưa có bài giữ nút "Xem đồ bơi". (GD-164, đã chốt 27/12/2026)
+- "Bài viết nổi bật" lấy theo thứ tự đã lưu ở UC-45, không có đánh dấu riêng. (GD-165, đã chốt 27/12/2026)
+- Ảnh mặc định của bài viết là `default-image.webp` ở gốc bucket `sobie-e-commerce-website`. Ảnh có nền trong suốt và hình màu đen nên đặt trên nền sáng. Ảnh này chỉ dùng cho bài viết, không thay ảnh mặc định của sản phẩm. (GD-166, đã chốt 27/12/2026)
 - Chi tiết hiện ngày tạo theo giờ `Asia/Ho_Chi_Minh` và đọc DB trực tiếp để bài vừa ẩn trả 404 ngay cả khi Redis lỗi. Trang danh sách và khối trang chủ đọc chung một cache Redis, thẻ bài không hiện ngày tạo. (GD-119, đã chốt 26/12/2026)
 
 ### Giả định [GD]
-- [GD-118] Mỗi trang có tối đa 12 thẻ gồm ảnh và tiêu đề, số trang sai hoặc dưới 1 về trang 1, vượt giới hạn về trang cuối, danh sách trống báo "Chưa có bài viết" và ẩn phân trang.
-- Ghi chú: chờ giao diện trang Góc SOBIE để chốt số bài.
+Không còn giả định chờ duyệt.
 
 ## History
 - v1 (2026-12-25): Đặc tả danh sách, chi tiết và dữ liệu Góc SOBIE cho trang chủ.
 - v2 (2026-12-26): Chốt ngày tạo và cách đọc chi tiết bài trực tiếp từ PostgreSQL.
 - v3 (2026-12-26): developer xác nhận trang danh sách đọc Redis và ngày tạo chỉ hiện ở trang bài viết.
+- v4 (2026-12-27): chốt 12 bài mỗi trang (GD-118), bố cục theo thiết kế mới, bài nổi bật, cột bên và ảnh mặc định. Thêm AC-16, AC-17.

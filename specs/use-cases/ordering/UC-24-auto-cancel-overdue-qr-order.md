@@ -20,7 +20,7 @@ Tác vụ định kỳ chạy mỗi 1 phút một lần.
 
 ## Main Flow
 1. Hệ thống tìm các đơn QR "Chưa xử lý", "Chưa thanh toán" đã đủ hoặc vượt 24 giờ kể từ lúc đặt.
-2. Với từng đơn, hệ thống mở transaction riêng, khóa đơn và kiểm tra lại điều kiện ở bước 1. Nếu đơn không còn đủ điều kiện thì bỏ qua. Nếu đủ, chuyển đơn sang "Đã hủy" với lý do "Quá hạn thanh toán", cộng lại tồn kho qua facade `catalog` và lưu lịch sử trạng thái với nguồn là Hệ thống. Trong cùng transaction, qua facade `promotion`, hoàn một lượt voucher hoặc khuyến mãi theo hóa đơn nếu đã áp và hoàn vào hạn mức ngân sách từng chiến dịch đúng số tiền giảm đã trừ khi đặt đơn, gồm giảm theo sản phẩm và giảm cấp đơn (UC-31 luồng 7a).
+2. Với từng đơn, hệ thống mở transaction riêng, khóa đơn và kiểm tra lại điều kiện ở bước 1. Các dòng cần hoàn khóa tiếp theo thứ tự sản phẩm (`product_key` tăng dần), biến thể (`variant_key` tăng dần), chiến dịch (`campaign_key` tăng dần), rồi khuyến mãi (GD-160). Nếu đơn không còn đủ điều kiện thì bỏ qua. Nếu đủ, chuyển đơn sang "Đã hủy" với lý do "Quá hạn thanh toán", cộng lại tồn kho qua facade `catalog` và lưu lịch sử trạng thái với nguồn là Hệ thống. Trong cùng transaction, qua facade `promotion`, hoàn một lượt voucher hoặc khuyến mãi theo hóa đơn nếu đã áp và hoàn vào hạn mức ngân sách từng chiến dịch đúng số tiền giảm đã trừ khi đặt đơn, gồm giảm theo sản phẩm và giảm cấp đơn (UC-31 luồng 7a).
    - Sau khi commit thành công, gửi `DEL catalog:products` và xóa key trang ưu đãi nếu biến thể chuyển tồn từ 0 lên dương. Khi hoàn lượt hoặc ngân sách, xóa key trang ưu đãi và key thanh ưu đãi sau commit theo UC-43. Xóa thêm `catalog:home_vouchers` khi hoàn lượt voucher hoặc ngân sách và `catalog:products` khi hoàn ngân sách.
 3. Khách thấy đơn ở "Đã hủy" trong UC-21; mã QR không còn hiển thị.
 
@@ -144,3 +144,4 @@ Không còn giả định chờ duyệt.
 - v8 (2026-12-25): chốt chu kỳ 1 phút, hoàn ngân sách cùng tồn kho và lượt, bổ sung xử lý cache và AC-8–AC-14.
 - v9 (2026-12-26): bổ sung xóa cache trang và thanh ưu đãi sau commit.
 - v10 (2026-12-26): xóa thêm key trang ưu đãi khi biến thể có hàng trở lại.
+- v11 (2026-12-27): ghi thứ tự khóa khi tự hủy đơn (GD-160).

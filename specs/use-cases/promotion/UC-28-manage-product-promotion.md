@@ -28,9 +28,9 @@ Nhân viên mở màn hình quản lý khuyến mãi theo sản phẩm để t�
 
 ## Alternative Flows
 - **0a. Tạo Chiến dịch khuyến mãi mới:** Nhân viên bấm "+ Tạo chiến dịch", nhập tên chiến dịch, mô tả (tùy chọn), ngày bắt đầu, ngày kết thúc và hạn mức ngân sách (VND > 0) → xác nhận tại popup → hệ thống cấp mã `CD-<4 số>` và lưu chiến dịch ở cuối thứ tự hiển thị. Sau commit, xóa key trang ưu đãi và key thanh ưu đãi.
-- **0b. Ngừng chiến dịch:** Nhân viên bấm "Ngừng chiến dịch". Chiến dịch và mọi ưu đãi con chuyển sang tắt, không bật lại được. Có thể ngừng cả chiến dịch đã qua ngày kết thúc để gỡ khỏi UC-43. Sau commit, xóa `catalog:products`, `catalog:home_vouchers`, key trang ưu đãi và key thanh ưu đãi.
+- **0b. Ngừng chiến dịch:** Nhân viên bấm "Ngừng chiến dịch". Hệ thống khóa chiến dịch trước, rồi khóa khuyến mãi con (GD-160). Chiến dịch và mọi ưu đãi con chuyển sang tắt, không bật lại được. Có thể ngừng cả chiến dịch đã qua ngày kết thúc để gỡ khỏi UC-43. Sau commit, xóa `catalog:products`, `catalog:home_vouchers`, key trang ưu đãi và key thanh ưu đãi.
 - **0c. Sắp thứ tự chiến dịch:** Nhân viên kéo thả chiến dịch để đặt thứ tự trên trang ưu đãi (UC-43). Thứ tự chỉ đổi khi Nhân viên sửa. Sau commit, xóa key trang ưu đãi.
-  - Danh sách sắp xếp gồm mọi chiến dịch chưa ngừng, có thêm nút Lên/Xuống cho bàn phím và cảm ứng, bấm Lưu mới áp dụng. Khi lưu, hệ thống khóa các chiến dịch trong danh sách bằng `SELECT ... FOR UPDATE`, so với thứ tự lúc Nhân viên mở trang rồi mới ghi, tất cả trong một transaction. Nếu thứ tự đã đổi thì không ghi, báo Nhân viên tải lại.
+  - Danh sách sắp xếp gồm mọi chiến dịch chưa ngừng, có thêm nút Lên/Xuống cho bàn phím và cảm ứng, bấm Lưu mới áp dụng. Khi lưu, hệ thống khóa các chiến dịch trong danh sách theo `campaign_key` tăng dần bằng `SELECT ... FOR UPDATE`, so với thứ tự lúc Nhân viên mở trang rồi mới ghi, tất cả trong một transaction. Nếu thứ tự đã đổi thì không ghi, báo Nhân viên tải lại.
 - **5a. Hủy tại popup xác nhận:** Nhân viên bấm "Hủy" → hệ thống không lưu, quay lại màn hình nhập với dữ liệu đã nhập.
 - **1a. Kết thúc chương trình lẻ (ngừng khuyến mãi):** Nhân viên chọn một khuyến mãi chưa kết thúc và bấm "Kết thúc chương trình" → chỉ khuyến mãi đó chuyển trạng thái tắt và hết hiệu lực ngay; các khuyến mãi khác trong chiến dịch giữ nguyên. Đơn đã tạo không thay đổi. Sau khi commit, xóa `catalog:products` và key trang ưu đãi.
 - **1b. Xem và lọc danh sách khuyến mãi:** Nhân viên xem danh sách khuyến mãi theo sản phẩm kèm chiến dịch, thời gian chiến dịch và trạng thái: "Sắp diễn ra", "Đang hiệu lực", hoặc "Đã kết thúc"; lọc được theo chiến dịch và khoảng thời gian.
@@ -167,6 +167,7 @@ Then: hệ thống báo B thứ tự đã thay đổi và cần tải lại, gi�
 - Lọc được theo chiến dịch và khoảng thời gian (đã chốt 26/12/2026).
 - Khi xóa key catalog lỗi, thử lại tối đa 3 lần như UC-43. (GD-145, đã chốt 26/12/2026)
 - Nhân viên ngừng được cả chiến dịch đã qua ngày kết thúc để gỡ khỏi trang ưu đãi. (GD-147, đã chốt 26/12/2026)
+- Chiến dịch hết hạn hoặc bị ngừng thì mọi khuyến mãi con cũng kết thúc. Khuyến mãi đã kết thúc không ngừng riêng được. Muốn gỡ khỏi trang ưu đãi thì ngừng cả chiến dịch (GD-147). (GD-162, đã chốt 27/12/2026)
 - Thứ tự chiến dịch trên trang ưu đãi do Nhân viên kéo thả ở portal. Chiến dịch mới nằm cuối. Chiến dịch bắt đầu, kết thúc hay hết ngân sách không làm đổi vị trí. (GD-131, đã chốt 26/12/2026)
 - Danh sách sắp xếp gồm mọi chiến dịch chưa ngừng, có thêm nút Lên/Xuống cho bàn phím và cảm ứng, bấm Lưu mới áp dụng. Khi lưu, hệ thống khóa các chiến dịch trong danh sách bằng `SELECT ... FOR UPDATE`, so với thứ tự lúc Nhân viên mở trang rồi mới ghi, tất cả trong một transaction. Nếu thứ tự đã đổi thì không ghi, báo Nhân viên tải lại. (GD-153, đã chốt 26/12/2026)
 - Tên cột mới là `campaign_display_order_no` trong `promotion.campaign`. Dữ liệu mẫu đánh thứ tự theo mã chiến dịch tăng dần. (GD-153, đã chốt 26/12/2026)
@@ -193,3 +194,4 @@ Không còn giả định chờ duyệt.
 - v14 (2026-12-26): chốt hiệu lực theo chiến dịch, cập nhật cache và thêm AC-13.
 - v15 (2026-12-26): thêm sắp thứ tự chiến dịch (0c, AC-14 đến AC-16), chốt ngừng chiến dịch đã hết hạn.
 - v16 (2026-12-26): chốt cách lưu thứ tự và khóa bằng `SELECT ... FOR UPDATE`.
+- v17 (2026-12-27): ghi thứ tự khóa (GD-160) và cách khuyến mãi con kết thúc theo chiến dịch (GD-162).

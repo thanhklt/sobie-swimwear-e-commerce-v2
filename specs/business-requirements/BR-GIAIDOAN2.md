@@ -96,7 +96,7 @@ Trang chủ hiển thị đúng thiết kế mới bằng dữ liệu thật c�
 ### Open Questions chung
 
 - [ ]  (TT-01) Hạn hoàn thành và các mốc demo của giai đoạn 2 là khi nào?
-- [ ]  GD-117, GD-118 và GD-140 chờ developer duyệt tại [danh mục UC](../use-cases/README.md#còn-chờ-developer).
+- [ ]  GD-140 chờ developer duyệt tại [danh mục UC](../use-cases/README.md#còn-chờ-developer).
 - [X]  (GD-01) Bốn hạng mục BR-GIAIDOAN1 hẹn sang giai đoạn 2 có làm trong đợt này không? → Làm thanh toán QR, quên mật khẩu và đánh giá sản phẩm. Bỏ công cụ tính thử ưu đãi, xem BR-004 (đã chốt 25/12/2026).
 - [X]  (GD-13) Hai ảnh thiết kế khác nhau thì theo ảnh nào? → Theo ghi chú. Khối Bán chạy hiện 5 sản phẩm cùng lúc (đã chốt 25/12/2026).
 - [X]  (GD-26) Bản điện thoại làm thế nào khi thiết kế chỉ có bản máy tính? → Giữ thứ tự khối, menu thu vào nút mở (đã chốt 25/12/2026).
@@ -164,7 +164,7 @@ Hiện trạng mã nguồn ngày 25/12/2026:
 | Lưu ý hoàn tiền khi hủy đơn QR đã thanh toán (UC-22) | Đã có |
 | Nhận webhook SePay và đối soát | Chưa có, bảng `payment.bank_transaction` đã tạo |
 | Tự hủy đơn quá hạn | Chưa có |
-| Sản phẩm demo giá 2.000đ | Chưa có trong dữ liệu mẫu |
+| Sản phẩm demo giá 2.000đ | Có trong dữ liệu mẫu, mã `SP-0199` (27/12/2026) |
 
 ### Goal
 
@@ -356,7 +356,7 @@ Khối lấy dữ liệu động mà không có dữ liệu thì ẩn cả khố
 | Favicon | Có trên R2 |
 | Ảnh banner đầu trang, 3 ô giới tính theo thiết kế | Chưa thấy trên R2 |
 | Banner bộ sưu tập có sẵn tên bộ, theo khổ ngang mới | Chưa thấy trên R2 |
-| Ảnh đại diện mặc định cho bài viết không có ảnh | Chưa có |
+| Ảnh đại diện mặc định cho bài viết không có ảnh | Có trên R2 tại `default-image.webp` (27/12/2026) |
 | Ảnh và nội dung bài viết mẫu | Thiết kế có 3 tiêu đề |
 | Nội dung chính sách bảo hành | Chưa có |
 | Địa chỉ Facebook và Instagram | Chưa có |
@@ -429,7 +429,7 @@ Nhân viên tự đăng, sửa, ẩn, xóa và xếp thứ tự bài viết; kh�
 
 **Nội dung bài viết**
 
-- Bắt buộc có tiêu đề tối đa 255 ký tự và nội dung. Nhân viên gỡ được ảnh đại diện. Bài không có ảnh đại diện thì dùng ảnh mặc định của Sobie. Hệ thống lưu thời điểm tạo và cập nhật.
+- Bắt buộc có tiêu đề tối đa 255 ký tự và nội dung. Nhân viên gỡ được ảnh đại diện. Bài không có ảnh đại diện thì dùng ảnh mặc định của bài viết trên R2 (GD-166). Hệ thống lưu thời điểm tạo và cập nhật.
 - Nội dung hỗ trợ đề mục, chữ đậm, chữ nghiêng, danh sách, liên kết và ảnh. Máy chủ lọc nội dung trước khi lưu để không chạy được mã lạ trên trang của khách.
 - Giữ ảnh ngoài trong nội dung bài nếu địa chỉ dùng HTTP hoặc HTTPS. Loại mọi kiểu địa chỉ ảnh ngoài khác, kể cả `javascript:` và `data:`. Ảnh HTTP có thể không hiện khi trang chạy HTTPS.
 - Ảnh tải lên lưu trên R2, theo cùng quy tắc với ảnh sản phẩm: JPEG, PNG hoặc WebP, tối đa 5 MB.
@@ -446,7 +446,7 @@ Nhân viên tự đăng, sửa, ẩn, xóa và xếp thứ tự bài viết; kh�
 - Nhân viên đổi được thứ tự bài viết.
 - Trang chủ và trang danh sách dùng chung một thứ tự. Trang chủ lấy 3 bài đang hiển thị đầu tiên.
 - Bài mới tạo đứng cuối thứ tự. Mỗi lần chuyển từ Ẩn sang Hiển thị, bài xuống cuối. Nhân viên tự đưa bài lên nếu muốn hiện ở trang chủ.
-- "Xem tất cả bài viết" và mục Góc SOBIE trên header mở trang danh sách. Trang danh sách có phân trang.
+- "Xem tất cả bài viết" và mục Góc SOBIE trên header mở trang danh sách. Trang danh sách có phân trang, 12 bài mỗi trang. Bài nổi bật lấy theo thứ tự đã lưu (UC-44).
 
 **Kỹ thuật**
 
@@ -456,7 +456,8 @@ Nhân viên tự đăng, sửa, ẩn, xóa và xếp thứ tự bài viết; kh�
 
 ### Open Questions
 
-- [ ]  `[GD-117]` và `[GD-118]` chờ giao diện trang Góc SOBIE để chốt số bài.
+- [X]  (GD-117, GD-118) Portal xếp thứ tự và trang danh sách chia trang thế nào? → Portal hiện mọi bài trên một trang, kéo thả hoặc dùng nút Lên/Xuống rồi Lưu. Trang danh sách có 12 bài mỗi trang (đã chốt 27/12/2026).
+- [X]  (GD-164, GD-165) Trang Góc SOBIE theo giao diện nào? → Theo bản thiết kế mới ghi ở UC-44, thay ảnh 12 và 13. Banner không có ba thẻ giới tính (đã chốt 27/12/2026).
 
 - [X]  (GD-08) Bài viết nằm trong module nào? → Module mới `content` (đã chốt 25/12/2026).
 - [X]  (GD-09) Nhân viên soạn bài được đến mức nào? → Có đề mục, chữ đậm, chữ nghiêng, danh sách, liên kết và ảnh (đã chốt 25/12/2026).
@@ -537,7 +538,7 @@ Khách đã mua đánh giá được sản phẩm, và người xem đọc đư�
 - Theo *Constraints chung*.
 - Chỉ khách có đơn "Giao thành công" chứa sản phẩm đó được đánh giá.
 - Khách viết đánh giá từ chi tiết đơn đã giao, kể cả khi sản phẩm đã ngừng bán.
-- Mỗi đơn cho một đánh giá trên mỗi sản phẩm, dù đơn có nhiều size của sản phẩm đó. Mua lại ở đơn khác thì được đánh giá thêm. Khách không được sửa, xóa hay viết lại đánh giá đã tạo, kể cả khi bị ẩn. Thay GD-63. GD-103 hết áp dụng.
+- Mỗi khách chỉ đánh giá một sản phẩm một lần, dù mua nhiều size hay nhiều đơn. Đã đánh giá rồi thì đơn mua sau không được đánh giá nữa (GD-154, đã chốt 26/12/2026). Khách không được sửa, xóa hay viết lại đánh giá đã tạo, kể cả khi bị ẩn. Thay GD-63. GD-103 hết áp dụng.
 - Bắt buộc chọn 1 đến 5 sao. Nhận xét tùy chọn, không kèm ảnh. Đếm tối đa 1.000 ký tự trên nhận xét khách gửi, kể cả khoảng trắng đầu và cuối.
 - Đánh giá hiện ngay sau khi gửi. Nhân viên ẩn và hiện lại được tại portal, không sửa nội dung của khách.
 - Trang Đánh giá trên portal có danh sách chính là sản phẩm, danh sách con là đánh giá của sản phẩm đang chọn. Mỗi trang 10 dòng, đánh giá mới nhất trước. Lọc theo số sao, trạng thái, sản phẩm và ngày gửi.
@@ -551,7 +552,7 @@ Khách đã mua đánh giá được sản phẩm, và người xem đọc đư�
 ### Open Questions
 
 - [X]  (GD-62) Ai được đánh giá sản phẩm? → Khách có đơn "Giao thành công" chứa sản phẩm đó (đã chốt 25/12/2026).
-- [X]  GD-63 đã được thay bởi GD-104 (26/12/2026). Mỗi đơn một đánh giá trên mỗi sản phẩm, khách không được sửa, xóa hay viết lại.
+- [X]  GD-63 đã được thay bởi GD-104 (26/12/2026). Mỗi khách một đánh giá cho mỗi sản phẩm (GD-154), khách không được sửa, xóa hay viết lại.
 - [X]  (GD-64) Một đánh giá gồm những gì? → Bắt buộc 1 đến 5 sao; nhận xét tùy chọn, tối đa 1.000 ký tự, không kèm ảnh (đã chốt 25/12/2026).
 - [X]  (GD-65) Khi nào đánh giá hiện lên trang sản phẩm? → Hiện ngay. Nhân viên ẩn và hiện lại được, không sửa nội dung (đã chốt 25/12/2026).
 - [X]  (GD-66) Điểm sao hiện ở đâu? → Trang chi tiết và thẻ sản phẩm (đã chốt 25/12/2026).
@@ -586,6 +587,7 @@ Khách xem được mọi ưu đãi công khai của cửa hàng ở một trang
 - Mọi người xem được, không cần đăng nhập.
 - Trang thuộc module `promotion`, nhóm ưu đãi theo chiến dịch. Chiến dịch xếp theo thứ tự Nhân viên đặt ở UC-28, không tự đổi vị trí. Chiến dịch sắp diễn ra ghi rõ ngày bắt đầu.
 - Khách chưa đăng nhập bấm tim trên trang ưu đãi thì đăng nhập xong quay lại trang này.
+- Thẻ sản phẩm hết khuyến mãi chỉ hiện giá gốc, không làm mờ, không có nhãn "Đã hết" (27/12/2026). Các dòng về mục "Đã hết" bên dưới áp dụng cho voucher và khuyến mãi theo hóa đơn.
 - Trang ưu đãi vẫn hiện mờ ưu đãi hết lượt, hết hạn hoặc thuộc chiến dịch hết ngân sách với nhãn "Đã hết". Chỉ ẩn khi Nhân viên ngừng ưu đãi hoặc chiến dịch. Chỉ công khai voucher có thứ tự trang chủ.
 - Mục "Đã hết" và chiến dịch hết hạn giữ nguyên vị trí, chỉ hiện mờ. Mục "Đã hết" không có nút "Lưu mã". Sản phẩm hết khuyến mãi hiện giá gốc. Không hiện chiến dịch không có ưu đãi.
 - Hiện hết, không phân trang, giữ thứ tự từng loại theo UC-43. Trang đọc qua Redis theo GD-134. Nếu Redis không có dữ liệu hoặc lỗi và DB cũng lỗi thì hiện trang lỗi chung của hệ thống.
@@ -616,3 +618,5 @@ Khách xem được mọi ưu đãi công khai của cửa hàng ở một trang
 - v8 (2026-12-26): cập nhật cache, khuyến mãi, QR, giao dịch, trang chủ, Góc SOBIE, quên mật khẩu, đánh giá và trang ưu đãi theo quyết định của developer.
 - v9 (2026-12-26): Cập nhật tìm kiếm, đánh giá, ảnh bài viết, thanh toán QR, dữ liệu SePay và thông báo ưu đãi. Nhân viên sắp thứ tự chiến dịch, chốt TTL 5 phút.
 - v10 (2026-12-26): làm giai đoạn 2 trực tiếp trên `main`, chốt danh sách Góc SOBIE đọc Redis, ngày tạo chỉ hiện ở trang bài viết, xóa key khi đổi thứ tự chiến dịch.
+- v11 (2026-12-26): mỗi khách chỉ đánh giá một sản phẩm một lần, mua lại không được đánh giá thêm (GD-154).
+- v12 (2026-12-27): chốt GD-117, GD-118 và giao diện Góc SOBIE, ảnh mặc định của bài viết, sản phẩm demo QR, thẻ sản phẩm hết khuyến mãi trên trang ưu đãi.
