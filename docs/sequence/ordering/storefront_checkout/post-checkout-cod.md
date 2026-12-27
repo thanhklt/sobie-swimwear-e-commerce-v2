@@ -159,13 +159,10 @@ sequenceDiagram
         ShopCartRepo->>DB: delete_cart_items() — DELETE cart_item
         Note over Service,DB: COMMIT khi thoát khối, lỗi bất kỳ thì ROLLBACK
     end
-    opt Có biến thể về tồn 0 hoặc đã trừ ngân sách chiến dịch
-        Service->>CatCache: invalidate(PRODUCTS)
-        CatCache->>Redis: invalidate() — DEL catalog:products
-    end
-    opt Voucher vừa hết lượt hoặc chiến dịch vừa hết hạn mức
-        Service->>CatCache: invalidate(HOME_VOUCHERS)
-        CatCache->>Redis: invalidate() — DEL catalog:home_vouchers
+    opt Thay đổi tồn kho, lượt khuyến mãi hoặc ngân sách
+        Service->>CatCache: invalidate_storefront_caches(products, home_vouchers, offers_page, promo_bar)
+        CatCache->>Redis: Một lệnh DEL với các key bị ảnh hưởng
+        Note over CatCache,Redis: Mỗi DEL tối đa 1 giây; thử tối đa 4 lần, lỗi cuối ghi warning và không rollback đơn
     end
     Service-->>Router: order dict
     alt Thành công

@@ -2,7 +2,7 @@
 import asyncio
 import os
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, call
 
 import asyncpg
 import httpx
@@ -165,7 +165,8 @@ def test_uc16_ac6_ac15_invalidates_after_commit(pr25, monkeypatch, caplog, redis
     )
 
     assert response.status_code == 303, response.text
-    redis.delete.assert_awaited_once_with(cache.PRODUCTS)
+    # Redis lỗi thì có 1 lần đầu và 3 lần thử lại.
+    assert redis.delete.await_args_list == [call(cache.PRODUCTS)] * (4 if redis_fails else 1)
     assert ("Redis DEL catalog:products failed" in caplog.text) is redis_fails
     assert price_rows(pr25, product) == {"M": 350_000}
     assert pr25.sql("SELECT product_status FROM catalog.product WHERE product_key = $1", product.key)[0][0] == "ACTIVE"

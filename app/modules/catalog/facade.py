@@ -24,6 +24,7 @@ __all__ = (
     "get_cart_variants", "get_product_key", "get_products_by_keys", "get_product_variant_prices",
     "get_wishlist_products", "active_products_for_promotion", "active_product_key",
     "product_ids_for_variants", "quick_add_options", "invalidate_product_list", "invalidate_home_vouchers",
+    "invalidate_storefront_caches",
     "get_inventory_variants", "list_inventory_variants", "inventory_categories", "bump_catalog_version",
     "get_variants", "get_product_thumbnails", "find_variant_keys_by_product_name",
     "get_stock", "lock_stock", "deduct_stock", "restore_stock", "get_cost_price", "set_stock",
@@ -92,6 +93,22 @@ async def invalidate_product_list() -> None:
 
 async def invalidate_home_vouchers() -> None:
     await cache.invalidate(cache.HOME_VOUCHERS)
+
+
+async def invalidate_storefront_caches(
+    *, products: bool = False, home_vouchers: bool = False, offers_page: bool = False, promo_bar: bool = False,
+) -> None:
+    keys = tuple(
+        key
+        for enabled, key in (
+            (products, cache.PRODUCTS),
+            (home_vouchers, cache.HOME_VOUCHERS),
+            (offers_page, cache.OFFERS_PAGE),
+            (promo_bar, cache.PROMO_BAR),
+        )
+        if enabled
+    )
+    await cache.invalidate(*keys)
 
 
 async def get_inventory_variants(db: AsyncSession, variant_keys: list[UUID], *, lock: bool = False) -> list[dict]:

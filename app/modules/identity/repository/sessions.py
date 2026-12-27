@@ -30,6 +30,30 @@ async def read_a_session_exists(db: AsyncSession, session: AuthenticatedSession,
     return (await db.exec(query)).first() is not None
 
 
+async def read_a_session_for_token(
+    db: AsyncSession, *, token_hash: str, allowed_roles: tuple[Role, ...], seen_at: datetime,
+) -> AuthenticatedSession | None:
+    query = (
+        select(
+            IdentitySession.session_key,
+            IdentitySession.session_account_key,
+            IdentityRole.role_code,
+            IdentityAccount.account_name,
+            IdentityAccount.account_email,
+        )
+        .join(IdentityAccount, IdentityAccount.account_key == IdentitySession.session_account_key)
+        .join(IdentityRole, IdentityRole.role_key == IdentityAccount.account_role_key)
+        .where(
+            IdentitySession.session_token_hash == token_hash,
+            IdentitySession.session_expires_at > seen_at,
+            IdentityAccount.account_status == "ACTIVE",
+            IdentityRole.role_code.in_([role.value for role in allowed_roles]),
+        )
+    )
+    row = (await db.exec(query)).one_or_none()
+    return AuthenticatedSession(row[0], row[1], Role(row[2]), row[3] or "", row[4] or "") if row else None
+
+
 async def delete_sessions_for_account(db: AsyncSession, key: UUID) -> None:
     await db.exec(delete(IdentitySession).where(IdentitySession.session_account_key == key))
 

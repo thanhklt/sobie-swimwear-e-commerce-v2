@@ -18,6 +18,7 @@ __all__ = (
     "account_display_names",
     "account_email",
     "authenticate_session",
+    "authenticate_session_read_only",
     "load_account_summary",
 )
 
@@ -26,6 +27,12 @@ async def authenticate_session(
     session_factory, token: str, portal: SessionPortal
 ) -> AuthenticatedSession | None:
     return await sessions.authenticate_session(session_factory, token, portal)
+
+
+async def authenticate_session_read_only(
+    session_factory, token: str, portal: SessionPortal,
+) -> AuthenticatedSession | None:
+    return await sessions.authenticate_session_read_only(session_factory, token, portal)
 
 
 async def load_account_summary(request: Request, session_factory: SessionFactoryDep) -> dict | None:

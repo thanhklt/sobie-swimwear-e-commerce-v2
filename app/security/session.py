@@ -2,6 +2,7 @@
 
 from collections.abc import Awaitable, Callable
 from collections.abc import Set as AbstractSet
+from fnmatch import fnmatchcase
 
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
@@ -14,6 +15,7 @@ from app.modules.identity.facade import (
     Role,
     SessionPortal,
     authenticate_session,
+    authenticate_session_read_only,
 )
 from app.security.origin import has_allowed_origin, origin_rejected
 
@@ -32,6 +34,7 @@ class SessionMiddleware(BaseHTTPMiddleware):
         origin_exempt_paths: AbstractSet[str] = frozenset(),
         public_path_prefixes: tuple[str, ...] = (),
         portal_path_prefixes: tuple[str, ...] = (),
+        read_only_session_path_patterns: tuple[str, ...] = (),
     ) -> None:
         super().__init__(app)
         # Route phương án B (docs/plans/route-contract-b.md): mọi trang, form và JSON của portal nằm
@@ -44,6 +47,7 @@ class SessionMiddleware(BaseHTTPMiddleware):
         # Chỉ dành cho request máy-máy không có Origin (ví dụ webhook SePay).
         self.origin_exempt_paths = origin_exempt_paths
         self.public_path_prefixes = public_path_prefixes
+        self.read_only_session_path_patterns = read_only_session_path_patterns
 
     async def dispatch(
         self, request: Request, call_next: RequestResponseEndpoint
@@ -77,9 +81,19 @@ class SessionMiddleware(BaseHTTPMiddleware):
 
         token = request.cookies.get(cookie_name)
         request.state.auth_portal = portal
-        request.state.auth_session = (
-            await authenticate_session(request.app.state.session_factory, token, portal) if token else None
+        read_only_session = any(
+            fnmatchcase(path, pattern) for pattern in self.read_only_session_path_patterns
         )
+        if not token:
+            request.state.auth_session = None
+        elif read_only_session:
+            request.state.auth_session = await authenticate_session_read_only(
+                request.app.state.session_factory, token, portal,
+            )
+        else:
+            request.state.auth_session = await authenticate_session(
+                request.app.state.session_factory, token, portal,
+            )
         return await call_next(request)
 
 

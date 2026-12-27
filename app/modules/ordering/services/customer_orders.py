@@ -131,6 +131,16 @@ def net_line_amounts(row: dict) -> dict:
     }
 
 
+def _is_awaiting_qr_payment(order, now: datetime) -> bool:
+    """Đơn QR còn hiện mã: chưa xử lý, chưa thanh toán và chưa đủ 24 giờ từ lúc đặt."""
+    return (
+        order["payment_name"] == "QR"
+        and order["order_payment_status"] != "PAID"
+        and order["order_status"] == "PENDING"
+        and now < order["order_created_date"] + timedelta(hours=24)
+    )
+
+
 async def get_customer_order(session_factory, account_key, order_code: str):
     code = order_code.strip().upper()
     async with session_factory() as db:
@@ -188,8 +198,9 @@ async def get_customer_order(session_factory, account_key, order_code: str):
     payment_name = order["payment_name"]
     unpaid = order["order_payment_status"] != "PAID"
     deadline = order["order_created_date"] + timedelta(hours=24)
-    expired = datetime.now(UTC) >= deadline
-    show_qr = payment_name == "QR" and unpaid and status == "PENDING" and not expired
+    now = datetime.now(UTC)
+    expired = now >= deadline
+    show_qr = _is_awaiting_qr_payment(order, now)
     transfer = f"SOBIE{order['order_code']}"
     if payment_name == "COD":
         payment_label = "Thanh toán khi nhận hàng (COD)"
@@ -200,6 +211,8 @@ async def get_customer_order(session_factory, account_key, order_code: str):
             payment_note = f"Thanh toán trước {deadline.astimezone(tz).strftime('%d/%m/%Y %H:%M')}."
         elif not unpaid:
             payment_note = "Đã nhận chuyển khoản."
+        elif status == "CANCELLED":
+            payment_note = None  # Trang chi tiết đã báo "Đơn hàng đã hủy." ở phần tiến trình.
         elif expired:
             payment_note = "Đơn hàng đã hết hạn thanh toán."
         else:
@@ -234,7 +247,16 @@ async def get_customer_order(session_factory, account_key, order_code: str):
         "bank_account_no": (Config.VIETQR_ACCOUNT_NO or "").strip() if show_qr else None,
         "bank_account_name": (Config.VIETQR_ACCOUNT_NAME or "").strip() if show_qr else None,
         "payment_deadline": deadline.astimezone(tz).strftime("%d/%m/%Y %H:%M"),
+        "payment_poll_delay_ms": max(0, int((deadline - now).total_seconds() * 1000)),
         "payment_label": payment_label,
         "payment_note": payment_note,
         "payment_status_label": _payment_status_label(order["order_payment_status"]),
     }
+
+
+# UC-20 Đặt hàng thanh toán chuyển khoản QR — kiểm tra đơn còn chờ thanh toán trong 24 giờ (specs/use-cases/ordering/UC-20-place-order-qr.md)
+async def is_customer_order_payment_pending(session_factory, account_key, order_code: str) -> bool:
+    code = order_code.strip().upper()
+    async with session_factory() as db:
+        order = await order_repository.read_a_order_for_account(db, account_key, code)
+    return order is not None and _is_awaiting_qr_payment(order, datetime.now(UTC))
