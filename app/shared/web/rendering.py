@@ -40,6 +40,7 @@ templates.env.globals["static_url"] = static_url
 templates.env.filters["review_score"] = formatting.review_score
 templates.env.filters["vnd"] = formatting.vnd_storefront
 templates.env.filters["vnd_admin"] = formatting.vnd_portal
+templates.env.filters["vndate"] = formatting.vn_date
 templates.env.filters["vntime"] = formatting.vn_datetime
 # Giờ hiện tại theo Asia/Ho_Chi_Minh cho đồng hồ trên header portal (render sẵn trước khi JS chạy).
 templates.env.globals["vn_now"] = formatting.vn_now

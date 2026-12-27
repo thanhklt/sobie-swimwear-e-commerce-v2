@@ -17,6 +17,7 @@ from app.modules.catalog.services.lookups import WishlistProduct
 from app.modules.catalog.repository import products, taxonomy, storefront as storefront_repository, variants
 from app.modules.identity.facade import AuthenticatedSession, Role
 from app.modules.promotion.services import discounts as promotion_service
+from app.modules.review import facade as review_facade
 from app.modules.shopping.repository import wishlists as wishlist_repository
 from app.modules.shopping.services import header_counts
 from app.modules.shopping.services import wishlists as shopping
@@ -109,12 +110,14 @@ def test_uc18_ac21_quick_add_on_wishlist_and_related(storefront, monkeypatch):
     row = product(("M", True), ("L", False))
     parent = SimpleNamespace(
         product_key=uuid4(), product_id="SP-0001", product_name="Đồ bơi khác", product_description=None,
+        product_total_score_review=0,
         gender_name=row.gender.name,
         product_gender_key=row.gender.key,
         product_category_key=row.categories[0].key,
         category_name=row.categories[0].name,
     )
     monkeypatch.setattr(products, "read_a_product", AsyncMock(return_value=parent))
+    monkeypatch.setattr(review_facade, "public_product_reviews", AsyncMock(return_value=review_facade.ProductReviews(0, ())))
     monkeypatch.setattr(taxonomy, "read_products_taxonomies", AsyncMock(return_value={parent.product_key: [row.categories[0].model_dump()]}))
     monkeypatch.setattr(products, "read_galleries_for_product", AsyncMock(return_value=()))
     monkeypatch.setattr(variants, "read_variants_for_product", AsyncMock(return_value=[]))

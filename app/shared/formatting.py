@@ -50,3 +50,7 @@ def vn_weekday(value: datetime) -> str:
 
 def vn_now() -> datetime:
     return datetime.now(VN_TZ)
+
+
+def vn_date(value: datetime) -> str:
+    return value.astimezone(VN_TZ).strftime("%d/%m/%Y")

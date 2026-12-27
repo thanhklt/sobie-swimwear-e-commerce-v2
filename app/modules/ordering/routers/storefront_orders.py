@@ -151,6 +151,7 @@ async def customer_order_detail(
             "active_nav": "account",
             "order": order,
             "invoice_id": invoice_id,
+            "review_success": query.reviewed == "1",
             "cancel_success": order["cancelled"] and query.cancelled == "1",
             "cancel_error": errors.CUSTOMER_CANCELLATION_MESSAGES.get(query.cancel_error),
             "orders_url": request.url_for("customer_orders").path,

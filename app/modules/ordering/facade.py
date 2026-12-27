@@ -4,7 +4,7 @@ from datetime import datetime
 
 from . import statuses
 from .errors import ShippingStatusConflict as ShippingStatusConflict
-from .services import sales_stats, shipping_status, staff_orders
+from .services import customer_orders, sales_stats, shipping_status, staff_orders
 
 
 def order_status_labels() -> dict[str, str]:
@@ -39,3 +39,7 @@ async def get_staff_revenues(db, starts_at: datetime, ends_before: datetime):
 # UC-41 – bước 2 (specs/use-cases/search/UC-41-portal-global-search.md)
 async def search_staff_orders(db, q, limit) -> tuple[list[dict], int]:
     return await staff_orders.search_staff_orders(db, q, limit)
+
+
+async def get_customer_order_product(db, account_key, order_code, product_id):
+    return await customer_orders.get_customer_order_product(db, account_key, order_code, product_id)
