@@ -195,6 +195,10 @@ sequenceDiagram
                 TaxRepo->>DB: read_products_taxonomies() — SELECT product_collection JOIN collection
                 DB-->>TaxRepo: rows
                 TaxRepo-->>Common: dict[product_key, list]
+                Common->>PromoDiscounts: next_product_boundary(db, now UTC) qua promotion.facade
+                PromoDiscounts->>PromoRepo: read_a_promotion_next_product_boundary(db, now)
+                PromoRepo->>DB: MIN(mốc bắt đầu tương lai hoặc kết thúc) của PRODUCT và chiến dịch đang bật chưa hết hạn
+                PromoDiscounts-->>Common: Mốc kế tiếp hoặc None
                 Common->>Common: _product_availability(db, rows)
                 Common->>PromoDiscounts: product_promotions_for_products(db, rows_by_key)
                 Note over Common,PromoDiscounts: Xét ngân sách cho một đơn vị từng size có giá dương, kể cả khi hết hàng.
@@ -209,8 +213,11 @@ sequenceDiagram
                 DB-->>VarRepo: rows
                 VarRepo-->>CatStock: dict[variant_key, int]
                 CatStock-->>Common: stock
-                Common->>Cache: write(PRODUCTS, PRODUCT_LIST, products)
-                Cache->>Redis: write() — SET catalog:products EX 3600
+                opt Không có mốc hoặc còn ít nhất một giây
+                    Common->>Cache: voucher_ttl(thời gian còn lại tính lúc ghi)
+                    Common->>Cache: write(PRODUCTS, PRODUCT_LIST, products, ttl)
+                    Cache->>Redis: SET catalog:products EX min(3600, số giây nguyên tới mốc)
+                end
             end
             Common-->>CatLookups: list[cache.Product]
             CatLookups-->>HomeSvc: dict[product_id, QuickAddOption]
@@ -239,6 +246,10 @@ sequenceDiagram
                 TaxRepo->>DB: read_products_taxonomies() — SELECT product_collection JOIN collection
                 DB-->>TaxRepo: rows
                 TaxRepo-->>Common: dict[product_key, list]
+                Common->>PromoDiscounts: next_product_boundary(db, now UTC) qua promotion.facade
+                PromoDiscounts->>PromoRepo: read_a_promotion_next_product_boundary(db, now)
+                PromoRepo->>DB: MIN(mốc bắt đầu tương lai hoặc kết thúc) của PRODUCT và chiến dịch đang bật chưa hết hạn
+                PromoDiscounts-->>Common: Mốc kế tiếp hoặc None
                 Common->>Common: _product_availability(db, rows)
                 Common->>PromoDiscounts: product_promotions_for_products(db, rows_by_key)
                 Note over Common,PromoDiscounts: Xét ngân sách cho một đơn vị từng size có giá dương, kể cả khi hết hàng.
@@ -253,8 +264,11 @@ sequenceDiagram
                 DB-->>VarRepo: rows
                 VarRepo-->>CatStock: dict[variant_key, int]
                 CatStock-->>Common: stock
-                Common->>Cache: write(PRODUCTS, PRODUCT_LIST, products)
-                Cache->>Redis: write() — SET catalog:products EX 3600
+                opt Không có mốc hoặc còn ít nhất một giây
+                    Common->>Cache: voucher_ttl(thời gian còn lại tính lúc ghi)
+                    Common->>Cache: write(PRODUCTS, PRODUCT_LIST, products, ttl)
+                    Cache->>Redis: SET catalog:products EX min(3600, số giây nguyên tới mốc)
+                end
             end
             Common-->>Browse: list[cache.Product]
             Browse->>Browse: _filter_products(products, product_filters)

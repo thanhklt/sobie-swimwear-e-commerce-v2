@@ -178,3 +178,7 @@ async def product_ids_by_keys(db, product_keys):
 
 async def search_staff_products(db: AsyncSession, q: str, limit: int) -> tuple[list[dict], int]:
     return await product_repository.read_products_for_staff(db, q, limit)
+
+
+async def lock_products(db: AsyncSession, product_ids: Iterable[str]) -> None:
+    await product_repository.read_products_for_share(db, product_ids)

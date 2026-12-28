@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from decimal import Decimal
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
@@ -81,6 +82,7 @@ def patch_listing(monkeypatch, category_key, rows=None):
     monkeypatch.setattr(storefront, "read_taxonomies_for_navigation", read_taxonomies_for_navigation)
     monkeypatch.setattr(storefront, "read_products_for_storefront", read_products_for_storefront)
     monkeypatch.setattr(taxonomy, "read_products_taxonomies", read_products_taxonomies)
+    monkeypatch.setattr("app.modules.promotion.facade.next_product_boundary", AsyncMock(return_value=None))
 
 
 @asynccontextmanager
@@ -226,7 +228,6 @@ def test_uc10_ac19_invalid_page_displays_first_page(monkeypatch, page):
 
     from app.main import app
 
-    from unittest.mock import AsyncMock
 
     from app.modules.promotion import facade as promotion
 

@@ -58,6 +58,8 @@ class CampaignView(BaseModel):
     used_amount: int
     remaining_amount: int
     is_exhausted: bool = False
+    campaign_display_order_no: int
+    can_end: bool
     can_add_promotions: bool = False
     start_date: datetime
     end_date: datetime
@@ -311,6 +313,12 @@ class HomeVoucherOrderForm(BaseModel):
         return self.home_order_version[0] if self.home_order_version else ""
 
 
+class CampaignOrderForm(BaseModel):
+    campaign_id: FormValues = []
+    campaign_order_version: str = ""
+    return_to: str = ""
+
+
 class PromotionList(BaseModel):
     """JSON của GET /portal/promotion/promotions khi `Accept: application/json`.
 
@@ -319,6 +327,7 @@ class PromotionList(BaseModel):
 
     promotions: list[dict[str, Any]]
     campaigns: list[dict[str, Any]] | None = None
+    campaign_order_version: str
     home_order_version: str | None = None
 
 

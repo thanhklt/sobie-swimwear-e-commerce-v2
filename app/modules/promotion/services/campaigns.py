@@ -3,6 +3,7 @@ tạo chiến dịch mới và ngừng chiến dịch trước hạn."""
 
 from __future__ import annotations
 
+from hashlib import sha256
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -125,12 +126,14 @@ async def validate_campaign(session_factory, form: dict[str, Any]) -> dict[str, 
     return _normalise_campaign_form(form)
 
 
+# UC-28 Quản lý khuyến mãi theo sản phẩm — Tạo chiến dịch (specs/use-cases/promotion/UC-28-manage-product-promotion.md)
 async def create_campaign(session_factory, form: dict[str, Any]) -> dict[str, Any]:
     data = _normalise_campaign_form(form)
     async with session_factory() as db:
         async with transaction(db):
             await promotion_repository.create_a_promotion_lock(db)
             created = await campaign_repository.create_a_campaign(db, data)
+    await catalog.invalidate_storefront_caches(offers_page=True, promo_bar=True)
     created["status"] = campaign_display_status(created)
     return created
 
@@ -158,6 +161,8 @@ async def list_campaigns(session_factory, now: datetime | None = None) -> list[d
                 used_amount=used,
                 remaining_amount=remaining,
                 is_exhausted=used >= budget,
+                campaign_display_order_no=r["campaign_display_order_no"],
+                can_end=r["campaign_status"] == "ENABLED",
                 can_add_promotions=status != "Đã kết thúc",
                 start_date=r["campaign_start_date"].astimezone(_LOCAL_TZ),
                 end_date=r["campaign_end_date"].astimezone(_LOCAL_TZ) - timedelta(days=1),
@@ -170,14 +175,38 @@ async def list_campaigns(session_factory, now: datetime | None = None) -> list[d
     return views
 
 
+# UC-28 Quản lý khuyến mãi theo sản phẩm — Ngừng chiến dịch (specs/use-cases/promotion/UC-28-manage-product-promotion.md)
 async def end_campaign(session_factory, campaign_id: str) -> bool:
     async with session_factory() as db:
         async with transaction(db):
+            await promotion_repository.create_a_promotion_lock(db)
             disabled_types = await campaign_repository.update_a_campaign_to_disabled(db, campaign_id)
     if disabled_types is None:
         return False
-    if "PRODUCT" in disabled_types:
-        await catalog.invalidate_product_list()
-    if "CODE" in disabled_types:
-        await catalog.invalidate_home_vouchers()
+    await catalog.invalidate_storefront_caches(
+        products=True, home_vouchers=True, offers_page=True, promo_bar=True,
+    )
     return True
+
+
+def campaign_order_version(positions: dict[str, int]) -> str:
+    snapshot = ",".join(f"{code}:{position}" for code, position in sorted(positions.items()))
+    return sha256(snapshot.encode()).hexdigest()
+
+
+# UC-28 Quản lý khuyến mãi theo sản phẩm — Sắp thứ tự chiến dịch (specs/use-cases/promotion/UC-28-manage-product-promotion.md)
+async def reorder_campaigns(session_factory, ids: list[str], expected_version: str) -> None:
+    async with session_factory() as db:
+        async with transaction(db):
+            await promotion_repository.create_a_promotion_lock(db)
+            rows = await campaign_repository.read_campaigns_for_update(db)
+            current = {row.campaign_id: row.campaign_display_order_no for row in rows}
+            if (len(ids) != len(current) or set(ids) != current.keys()
+                    or expected_version != campaign_order_version(current)):
+                raise promotion_errors.PromotionValidationError(
+                    "campaign_id", "Thứ tự chiến dịch đã thay đổi. Vui lòng tải lại danh sách trước khi lưu.",
+                )
+            await campaign_repository.update_campaigns_display_order_no(
+                db, rows, {code: i for i, code in enumerate(ids, 1)},
+            )
+    await catalog.invalidate_storefront_caches(offers_page=True)

@@ -67,6 +67,7 @@ def _filter_url(
 
 @router.get("", response_class=HTMLResponse, name="promotion_admin")
 # UC-30 Quản lý voucher — Hiển thị thứ tự trên trang chủ (specs/use-cases/promotion/UC-30-manage-vouchers.md)
+# UC-28 Quản lý khuyến mãi theo sản phẩm — Danh sách và thứ tự chiến dịch (specs/use-cases/promotion/UC-28-manage-product-promotion.md)
 async def promotion_admin(
     session_factory: SessionFactoryDep,
     request: Request,
@@ -112,6 +113,9 @@ async def promotion_admin(
     campaigns = await campaign_service.list_campaigns(session_factory)
     if _wants_json(request):
         payload = {"promotions": jsonable_encoder(rows), "campaigns": jsonable_encoder(campaigns)}
+        payload["campaign_order_version"] = campaign_service.campaign_order_version({
+            c["campaign_id"]: c["campaign_display_order_no"] for c in campaigns if c["can_end"]
+        })
         if valid_kind == "CODE":
             payload["home_order_version"] = home_voucher_service.voucher_home_order_version(all_rows)
         return JSONResponse(
@@ -173,6 +177,7 @@ async def promotion_admin(
 
 @router.post("/new", name="promotion_create")
 # UC-30 Quản lý voucher — Tạo voucher và chọn thứ tự trang chủ (specs/use-cases/promotion/UC-30-manage-vouchers.md)
+# UC-28 Quản lý khuyến mãi theo sản phẩm — Xác nhận tạo khuyến mãi (specs/use-cases/promotion/UC-28-manage-product-promotion.md)
 async def promotion_create(
     session_factory: SessionFactoryDep,
     request: Request,
@@ -299,6 +304,7 @@ async def promotion_home_order(
 
 
 @router.post("/{promotion_id}/end", name="promotion_end")
+# UC-28 Quản lý khuyến mãi theo sản phẩm — Kết thúc chương trình (specs/use-cases/promotion/UC-28-manage-product-promotion.md)
 async def promotion_end(
     session_factory: SessionFactoryDep,
     params: Annotated[schemas.PromotionIdParams, PathParam()],

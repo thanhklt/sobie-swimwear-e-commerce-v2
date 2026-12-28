@@ -66,6 +66,7 @@ def storefront_app(monkeypatch):
         variants=(), minimum_price=None, maximum_price=None, related=(),
         size_guide=None, accessory_editorial=None,
     )
+    monkeypatch.setattr("app.modules.promotion.facade.next_product_boundary", AsyncMock(return_value=None))
     monkeypatch.setattr(home, "get_home_page", AsyncMock(return_value=HomePage()))
     monkeypatch.setattr(product_detail, "get_product_detail", AsyncMock(return_value=product))
     return app

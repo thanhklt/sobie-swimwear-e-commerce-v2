@@ -61,3 +61,7 @@ async def quote_order_discount(db, *args, **kwargs):
 
 async def confirm_order_discount(db, *args, **kwargs):
     return await discounts.confirm_order_discount(db, *args, **kwargs)
+
+
+async def next_product_boundary(db, now: datetime) -> datetime | None:
+    return await discounts.next_product_boundary(db, now)

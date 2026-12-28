@@ -12,7 +12,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Literal
 from uuid import UUID
 
-from sqlalchemy import Integer, Numeric, String, Uuid, cast, func, literal, union_all, update
+from sqlalchemy import Integer, Numeric, String, Uuid, case, cast, func, literal, union_all, update
 from sqlmodel import col, select
 
 from app.modules.promotion import models
@@ -595,3 +595,20 @@ async def update_a_promotion_used_amount_decrement(db: AsyncSession, promotion_k
         .values(promotion_used_amount=func.greatest(0, col(models.Promotion.promotion_used_amount) - 1))
     )
     await db.exec(statement)
+
+
+async def read_a_promotion_campaign_key_by_id(db: AsyncSession, promotion_id: str) -> UUID | None:
+    p = models.Promotion
+    return (await db.exec(select(p.promotion_campaign_key).where(p.promotion_id == promotion_id))).one_or_none()
+
+
+async def read_a_promotion_next_product_boundary(db: AsyncSession, now: datetime) -> datetime | None:
+    c, p = models.Campaign, models.Promotion
+    boundary = case((c.campaign_start_date > now, c.campaign_start_date), else_=c.campaign_end_date)
+    statement = (
+        select(func.min(boundary)).select_from(c)
+        .join(p, p.promotion_campaign_key == c.campaign_key)
+        .where(c.campaign_status == "ENABLED", c.campaign_end_date > now,
+               p.promotion_status == "ENABLED", p.promotion_type == "PRODUCT")
+    )
+    return (await db.exec(statement)).one()

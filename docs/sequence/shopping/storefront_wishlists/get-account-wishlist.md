@@ -71,6 +71,10 @@ sequenceDiagram
             CSR->>DB: read_products_for_storefront() — SELECT product đang bán kèm biến thể
             CC->>CTR: read_products_taxonomies(db, categories và collections, keys)
             CTR->>DB: read_products_taxonomies() — SELECT liên kết danh mục, bộ sưu tập
+            CC->>PD: next_product_boundary(db, now UTC) qua promotion.facade
+            PD->>PR: read_a_promotion_next_product_boundary(db, now)
+            PR->>DB: MIN(mốc bắt đầu tương lai hoặc kết thúc) của PRODUCT và chiến dịch đang bật chưa hết hạn
+            PD-->>CC: Mốc kế tiếp hoặc None
             CC->>CC: _product_availability(db, rows)
             CC->>PD: product_promotions_for_products(db, rows)
             PD->>PR: read_promotions_for_products(db, product_keys)
@@ -78,8 +82,11 @@ sequenceDiagram
             CC->>CSt: get_stock(db, variant_keys)
             CSt->>CV: read_variants_stock(db, variant_keys)
             CV->>DB: read_variants_stock() — SELECT variant_quantity
-            CC->>CCa: write(PRODUCTS, PRODUCT_LIST, products)
-            CCa->>Redis: write() — SET catalog:products EX TTL
+            opt Không có mốc hoặc còn ít nhất một giây
+                CC->>CCa: voucher_ttl(thời gian còn lại tính lúc ghi)
+                CC->>CCa: write(PRODUCTS, PRODUCT_LIST, products, ttl)
+                CCa->>Redis: SET catalog:products EX min(3600, số giây nguyên tới mốc)
+            end
         end
         CL->>CC: _quick_add_by_id(products, ids)
         WS-->>R: items, total, page, pages

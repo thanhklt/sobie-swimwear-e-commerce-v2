@@ -24,7 +24,7 @@ __all__ = (
     "get_cart_variants", "get_product_key", "get_products_by_keys", "get_product_variant_prices",
     "get_wishlist_products", "active_products_for_promotion", "active_product_key",
     "product_ids_for_variants", "quick_add_options", "invalidate_product_list", "invalidate_home_vouchers",
-    "invalidate_storefront_caches", "lock_product_for_review", "set_product_review_score",
+    "invalidate_storefront_caches", "lock_product_for_review", "lock_products", "set_product_review_score",
     "get_inventory_variants", "list_inventory_variants", "inventory_categories", "bump_catalog_version",
     "get_variants", "get_product_thumbnails", "find_variant_keys_by_product_name",
     "get_stock", "lock_stock", "deduct_stock", "restore_stock", "get_cost_price", "set_stock",
@@ -194,3 +194,7 @@ async def lock_product_for_review(db: AsyncSession, product_key: UUID) -> None:
 
 async def set_product_review_score(db: AsyncSession, product_key: UUID, score: Decimal) -> None:
     await review_scores.set_product_review_score(db, product_key, score)
+
+
+async def lock_products(db: AsyncSession, product_ids: Iterable[str]) -> None:
+    await lookups.lock_products(db, product_ids)

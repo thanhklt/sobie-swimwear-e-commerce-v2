@@ -47,12 +47,13 @@ sequenceDiagram
     R->>L: filter_and_sort_promotions(rows, campaign, q, status, home, sort, product_names)
     R->>CS: list_campaigns(session_factory)
     CS->>CR: read_campaigns(db)
-    CR->>DB: read_campaigns() — SELECT campaign kèm tổng số chương trình con
+    CR->>DB: read_campaigns() — SELECT campaign kèm campaign_display_order_no và tổng số chương trình con, xếp theo ngày bắt đầu
     alt Accept application/json
+        R->>CS: campaign_order_version(mã và vị trí của các chiến dịch can_end)
         opt kind=CODE
             R->>HV: voucher_home_order_version(all_rows)
         end
-        R-->>B: 200 JSON PromotionList (promotions, campaigns), no-store
+        R-->>B: 200 JSON PromotionList (promotions, campaigns có can_end và vị trí, campaign_order_version), no-store
     else Trang HTML
         R->>L: list_open_product_promotion_windows(session_factory)
         L->>PR: read_product_promotions_open_windows(db, now)

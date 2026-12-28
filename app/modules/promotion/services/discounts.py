@@ -317,3 +317,8 @@ async def confirm_order_discount(
         return quote
     quote["requires_reconfirm"] = False
     return quote
+
+
+# UC-28 Quản lý khuyến mãi theo sản phẩm — AC-4 Mốc hiệu lực kế tiếp (specs/use-cases/promotion/UC-28-manage-product-promotion.md)
+async def next_product_boundary(db, now: datetime) -> datetime | None:
+    return await promotion_repository.read_a_promotion_next_product_boundary(db, now)
