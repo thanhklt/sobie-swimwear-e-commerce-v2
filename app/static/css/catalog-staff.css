@@ -510,6 +510,7 @@ th.numeric,td.numeric{text-align:right}
 .category-action-dialog h2 { margin: 0 0 12px; font: 700 25px/1.2 var(--display-font); }
 .category-action-dialog .taxonomy-edit { justify-content: flex-end; gap: 8px; }
 .category-action-dialog .taxonomy-edit label { flex-basis: 100%; }
+.collection-current-banner { flex-basis: 100%; width: 100%; max-height: 120px; object-fit: contain; border-radius: 6px; background: var(--surface-soft); }
 
 .collection-workspace.panel { grid-template-columns: minmax(286px, 27.7%) minmax(0, 1fr); }
 .collection-workspace .category-list-pane .category-pane-heading { min-height: 67px; }

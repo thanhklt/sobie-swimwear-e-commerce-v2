@@ -121,8 +121,8 @@ INSERT INTO catalog.category (category_name, category_size_type) VALUES
   ('Khăn & áo choàng', 'FREE'),
   ('Mút ngực', 'FREE');
 INSERT INTO catalog.collection (collection_name, collection_banner_image_url, collection_banner_description) VALUES
-  ('Hè 2026', 'https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-collections/he-2026/he-2026.webp', 'Đồ bơi cho kỳ nghỉ hè và những ngày bên làn nước.'),
-  ('Demo', 'https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-collections/demo/demo.webp', 'Khám phá các thiết kế đồ bơi Sobie.');
+  ('Hè 2026', 'https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-collections/he-2026/banner-ngang.webp', 'Đồ bơi cho kỳ nghỉ hè và những ngày bên làn nước.'),
+  ('Demo', 'https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-collections/demo/banner-ngang.webp', 'Khám phá các thiết kế đồ bơi Sobie.');
 
 -- ---------------------------------------------------------------------
 -- inventory: nhà cung cấp
@@ -3199,9 +3199,9 @@ VALUES
     'Wetsuit giữ nhiệt cho lặn biển và chèo SUP ngày gió lạnh.', 4),
   ('Sibling', 'https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-collections/sibling/trang-chu__pc.webp',
     'Đồ bơi cho bé và cả nhà cùng vui đùa dưới nước.', 5),
-  ('Chubby', 'https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-collections/chubby/chubby.webp',
+  ('Chubby', 'https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-collections/chubby/banner-ngang.webp',
     'Thiết kế tôn dáng, thoải mái cho mọi vóc người.', NULL),
-  ('Phụ kiện đi biển', 'https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-collections/phu-kien-di-bien/phu-kien-di-bien.webp',
+  ('Phụ kiện đi biển', 'https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-collections/phu-kien-di-bien/banner-ngang.webp',
     'Kính bơi, nón bơi và phụ kiện cần có cho mỗi chuyến đi biển.', NULL);
 
 INSERT INTO catalog.product_collection (product_collection_product_key, product_collection_collection_key)

@@ -216,7 +216,8 @@
       {% if is_collection %}
         {{ edit_form(edit_url, form.get('name', '') if editing else name,
                    form.get('banner_description') if editing else selected_item.banner_description,
-                   errors if editing else {}, is_collection, 'taxonomy-' ~ key) }}
+                   errors if editing else {}, is_collection, 'taxonomy-' ~ key,
+                   banner_image=selected_item.banner_image) }}
       {% else %}
         {% set edit_errors = errors if editing else {} %}
         {% set size_type_value = form.get('size_type', '') if editing else selected_item.size_type %}
