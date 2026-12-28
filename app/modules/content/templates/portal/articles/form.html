@@ -1,0 +1,56 @@
+{% extends "layouts/portal.html" %}
+{% set portal_heading_id = "articles-heading" %}
+{% set action = request.url.path %}
+{% set heading = 'Sửa bài viết' if action.endswith('/edit') else 'Thêm bài viết' %}
+{% set cover_url = article.article_cover_image_url if article else none %}
+{% block title %}{{ heading }} · Sobie{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ static_url(request, 'css/catalog-staff.css') }}">
+<link rel="stylesheet" href="{{ static_url(request, 'css/content-staff.css') }}">
+{{ super() }}
+<script defer src="{{ static_url(request, 'js/staff-article-editor.js') }}"></script>
+{% endblock %}
+{% block account_content %}
+<nav class="breadcrumbs" aria-label="Đường dẫn"><a href="{{ request.url_for('staff_articles').path }}">Góc SOBIE</a><span aria-hidden="true">/</span><span>{{ heading }}</span></nav>
+<h1 id="articles-heading">{{ heading }}</h1>
+{% include "content/portal/articles/_feedback.html" %}
+{% if select_images_again %}<p class="notice">Tệp ảnh vừa chọn chưa được lưu. Vui lòng chọn lại ảnh.</p>{% endif %}
+<form id="article-form" class="panel article-form" method="post" action="{{ action }}" enctype="multipart/form-data"
+      hx-post="{{ action }}" hx-encoding="multipart/form-data" hx-target="#article-feedback" hx-select="#article-feedback"
+      hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]">
+  <label for="article-title">Tiêu đề <span class="required" aria-hidden="true">*</span></label>
+  <input id="article-title" name="title" value="{{ title }}" required aria-describedby="article-title-hint"{% if errors.title %} aria-invalid="true"{% endif %} data-field="title">
+  <p id="article-title-hint" class="muted">Tối đa 255 ký tự. Địa chỉ bài viết được tạo từ tiêu đề, đổi tiêu đề thì địa chỉ cũ không mở được nữa.</p>
+
+  <fieldset class="article-cover">
+    <legend>Ảnh đại diện</legend>
+    <img id="article-cover-preview" src="{{ cover_url or asset_url('default-image.webp') }}" alt="Ảnh đại diện hiện tại" width="240" height="160">
+    <div>
+      <label for="article-cover">Chọn ảnh JPEG, PNG hoặc WebP, tối đa 5 MB</label>
+      <input id="article-cover" type="file" name="cover_image" accept="image/jpeg,image/png,image/webp" data-field="cover_image"{% if errors.cover_image %} aria-invalid="true"{% endif %}>
+      {% if cover_url %}<label><input type="checkbox" name="remove_cover" value="1"> Gỡ ảnh đại diện, dùng ảnh mặc định của Sobie</label>{% endif %}
+    </div>
+  </fieldset>
+
+  <p id="article-content-label" class="article-label">Nội dung <span class="required" aria-hidden="true">*</span></p>
+  <p id="article-content-hint" class="muted">Tối đa 20.000 ký tự, không tính ảnh.</p>
+  <div id="article-editor-tools" class="article-tools" role="toolbar" aria-label="Định dạng nội dung" aria-controls="article-editor" hidden>
+    <button type="button" class="button-secondary" data-format="heading">Đề mục</button>
+    <button type="button" class="button-secondary" data-format="bold"><strong>Đậm</strong></button>
+    <button type="button" class="button-secondary" data-format="italic"><em>Nghiêng</em></button>
+    <button type="button" class="button-secondary" data-format="insertUnorderedList">Danh sách</button>
+    <button type="button" class="button-secondary" data-format="insertOrderedList">Danh sách số</button>
+    <button type="button" class="button-secondary" data-format="link">Liên kết</button>
+    <button type="button" class="button-secondary" data-format="image">Ảnh</button>
+  </div>
+  <div id="article-editor" class="article-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="article-content-label" aria-describedby="article-content-hint" aria-required="true" data-field="content"{% if errors.content %} aria-invalid="true"{% endif %} hidden></div>
+  <textarea id="article-content" name="content" aria-labelledby="article-content-label" aria-describedby="article-content-hint">{{ content }}</textarea>
+  <input id="article-content-images" type="file" name="content_image" multiple hidden>
+  <input id="article-image-picker" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+
+  <div class="form-actions">
+    <button type="submit">Lưu bài viết</button>
+    <a class="button button-secondary" href="{{ request.url_for('staff_articles').path }}">Hủy</a>
+  </div>
+</form>
+{% endblock %}

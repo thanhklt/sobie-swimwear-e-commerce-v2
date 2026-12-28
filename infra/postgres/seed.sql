@@ -3252,4 +3252,48 @@ BEGIN
 END;
 $$;
 
+-- Bài mẫu Góc SOBIE (UC-45). HTML đã ở đúng dạng bộ lọc của module content trả về.
+-- Ảnh trên R2 có owner=sobie-seed-asset nên ứng dụng không bao giờ dọn.
+INSERT INTO content.article (
+  article_order_no, article_title, article_slug, article_cover_image_url, article_content, article_status
+)
+SELECT order_no, title, slug, cover_image_url, content, 'VISIBLE'
+FROM (VALUES
+  (1, 'Hướng dẫn chọn size đồ bơi SOBIE chuẩn và dễ dàng', 'huong-dan-chon-size-do-boi-sobie-chuan-va-de-dang',
+   'https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-blog/huong-dan-chon-size-do-boi-sobie-chuan-va-de-dang/ao-boi-va-thuoc-day.webp',
+   '<p>Đồ bơi mặc sát người, nên chọn size theo số đo cơ thể sẽ chắc hơn là đoán theo size áo quần thường ngày. Bạn chỉ cần một chiếc thước dây mềm và vài phút.</p>'
+   || '<h2>Chuẩn bị trước khi đo</h2>'
+   || '<ul><li>Mặc đồ lót mỏng, đứng thẳng và thở bình thường.</li><li>Giữ thước dây song song với sàn, ôm sát da nhưng không siết.</li><li>Đo hai lần. Nếu hai kết quả khác nhau, hãy đo thêm lần nữa.</li></ul>'
+   || '<p><img src="https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-blog/huong-dan-chon-size-do-boi-sobie-chuan-va-de-dang/thuoc-day-tren-vai-do-boi.webp" alt="Thước dây mềm đặt trên vải đồ bơi"></p>'
+   || '<h2>Các số đo cần có</h2>'
+   || '<ul><li><strong>Vòng ngực:</strong> đo ngang qua phần đầy nhất của ngực.</li><li><strong>Vòng eo:</strong> đo ngang phần nhỏ nhất của eo.</li><li><strong>Vòng mông:</strong> đo ngang phần đầy nhất của mông.</li></ul>'
+   || '<h2>Đối chiếu với bảng size</h2>'
+   || '<p>So ba số đo với <a href="/pages/size-guide">hướng dẫn chọn size</a>. Khi các số đo rơi vào những size khác nhau, hãy ưu tiên vòng ngực với áo bơi, vòng mông với quần bơi và số đo lớn nhất với đồ bơi liền thân.</p>'
+   || '<h2>Thử đồ đúng cách</h2>'
+   || '<p>Đồ bơi vừa người ôm sát mà không hằn da, dây vai không tuột và bạn cử động tay chân thoải mái. Hãy thử giơ tay, cúi người và ngồi xuống trước khi quyết định.</p>'),
+  (2, 'Chất liệu đồ bơi SOBIE có gì đặc biệt?', 'chat-lieu-do-boi-sobie-co-gi-dac-biet',
+   'https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-blog/chat-lieu-do-boi-sobie-co-gi-dac-biet/be-mat-vai-xanh.webp',
+   '<p>Vải đồ bơi phải co giãn theo cơ thể và chịu được nước hồ, nước biển lẫn ánh nắng. Biết vài loại sợi thường gặp sẽ giúp bạn đọc nhãn thành phần dễ hơn. Thành phần của từng mẫu được ghi trên nhãn hoặc trong phần mô tả sản phẩm.</p>'
+   || '<h2>Những loại sợi thường gặp</h2>'
+   || '<ul><li><strong>Nylon (polyamide):</strong> mềm, nhẹ và bền, tạo cảm giác mịn trên da.</li><li><strong>Polyester:</strong> giữ màu và chịu clo tốt hơn nylon, hợp với người bơi hồ thường xuyên.</li><li><strong>Elastane (spandex):</strong> được pha với sợi khác để vải co giãn và trở về dáng ban đầu.</li></ul>'
+   || '<p><img src="https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-blog/chat-lieu-do-boi-sobie-co-gi-dac-biet/nep-gap-vai-xanh-nhat.webp" alt="Nếp gấp mềm của tấm vải màu xanh nhạt"></p>'
+   || '<h2>Cách xem nhanh chất vải</h2>'
+   || '<ol><li>Kéo nhẹ vải theo cả hai chiều rồi thả tay. Vải tốt trở lại dáng cũ ngay.</li><li>Giơ vải trước ánh sáng để xem độ dày, nhất là với màu sáng.</li><li>Sờ mặt trong và các đường may để chắc rằng chúng không cộm.</li></ol>'
+   || '<h2>Chọn theo nhu cầu</h2>'
+   || '<p>Nếu tập bơi đều đặn ở hồ, bạn có thể ưu tiên vải nhiều polyester. Nếu cần sự mềm mại cho kỳ nghỉ biển, vải nylon pha elastane là lựa chọn dễ mặc.</p>'),
+  (3, 'Cách giặt và bảo quản đồ bơi đúng cách, bền lâu', 'cach-giat-va-bao-quan-do-boi-dung-cach-ben-lau',
+   'https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-blog/cach-giat-va-bao-quan-do-boi-dung-cach-ben-lau/do-boi-phoi-tren-gia.webp',
+   '<p>Clo, muối biển, kem chống nắng và nắng gắt đều làm vải đồ bơi nhanh xuống màu và giãn. Chăm sóc ngay sau khi bơi giúp bộ đồ giữ dáng lâu hơn. Nếu nhãn trên sản phẩm có hướng dẫn riêng, hãy làm theo nhãn.</p>'
+   || '<h2>Ngay sau khi bơi</h2>'
+   || '<p>Xả đồ bơi dưới vòi nước mát càng sớm càng tốt để trôi bớt clo, muối và cát.</p>'
+   || '<h2>Giặt nhẹ bằng tay</h2>'
+   || '<ol><li>Pha một ít nước giặt dịu nhẹ với nước mát.</li><li>Bóp nhẹ bộ đồ trong nước, không chà mạnh.</li><li>Xả lại bằng nước sạch cho hết bọt.</li><li>Ép nhẹ cho ráo nước, không vặn xoắn.</li></ol>'
+   || '<p><img src="https://pub-dd722514e9f641778e68b653300a7d74.r2.dev/sobie-blog/cach-giat-va-bao-quan-do-boi-dung-cach-ben-lau/bot-xa-phong.webp" alt="Bọt xà phòng trên mặt nước"></p>'
+   || '<h2>Phơi và cất</h2>'
+   || '<ul><li>Phơi nơi thoáng gió, tránh nắng gắt chiếu trực tiếp.</li><li>Chỉ cất khi đồ đã khô hẳn để tránh mùi ẩm.</li><li>Gấp nhẹ hoặc để phẳng, không treo lâu bằng dây vai.</li></ul>'
+   || '<h2>Những điều nên tránh</h2>'
+   || '<ul><li>Không dùng thuốc tẩy và nước xả vải.</li><li>Không sấy nóng hoặc là ủi.</li><li>Không ngồi trực tiếp lên bề mặt nhám như thành hồ bê tông.</li></ul>')
+) AS seed(order_no, title, slug, cover_image_url, content)
+WHERE NOT EXISTS (SELECT 1 FROM content.article);
+
 COMMIT;

@@ -17,6 +17,7 @@ from app.error.handlers import register_error_handlers
 from app.helper import STATIC_DIR, STATIC_PREFIXES
 from app.modules.catalog.home_sample import HOME_CATEGORY_TILES
 from app.modules.catalog.routers import router as catalog_router
+from app.modules.content.routers import router as content_router
 from app.modules.identity.routers import router as identity_router
 from app.modules.inventory.routers import router as inventory_router
 from app.modules.ordering.jobs import start_invoice_job
@@ -43,6 +44,7 @@ OPENAPI_TAGS = [
     {"name": "identity:admin", "description": "Portal: quản lý tài khoản, khách hàng, khóa/mở khóa."},
     {"name": "catalog:storefront", "description": "Storefront: trang chủ, danh mục, tìm kiếm, chi tiết sản phẩm, trang thông tin."},
     {"name": "catalog:staff", "description": "Nhân viên: quản lý sản phẩm, biến thể, giá theo size, phân loại."},
+    {"name": "content", "description": "Nhân viên: quản lý bài viết Góc SOBIE."},
     {"name": "shopping", "description": "Giỏ hàng và danh sách yêu thích."},
     {"name": "review", "description": "Đánh giá sản phẩm."},
     {"name": "ordering", "description": "Checkout và đơn hàng của khách."},
@@ -113,6 +115,7 @@ app.mount("/static/shared", VersionedStaticFiles(directory=STATIC_PREFIXES["shar
 app.mount("/static", VersionedStaticFiles(directory=STATIC_DIR), name="static")
 app.include_router(identity_router)
 app.include_router(catalog_router)
+app.include_router(content_router)
 app.include_router(inventory_router)
 app.include_router(ordering_router)
 app.include_router(review_router)

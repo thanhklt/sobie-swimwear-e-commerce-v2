@@ -1,0 +1,9 @@
+{# Vùng này được HTMX thay riêng khi lưu lỗi, để nội dung và tệp đã chọn trên form còn nguyên. #}
+<div id="article-feedback" tabindex="-1">
+  {% if message %}
+  <div class="error" role="alert">
+    {{ message }}
+    {% if errors %}<ul>{% for field, error in errors.items() %}<li data-error-field="{{ field }}">{{ error }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  {% endif %}
+</div>

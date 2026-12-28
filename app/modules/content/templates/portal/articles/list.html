@@ -1,0 +1,75 @@
+{% extends "layouts/portal.html" %}
+{% set portal_heading_id = "articles-heading" %}
+{% block title %}Góc SOBIE · Sobie{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ static_url(request, 'css/catalog-staff.css') }}">
+<link rel="stylesheet" href="{{ static_url(request, 'css/content-staff.css') }}">
+{{ super() }}
+<script defer src="{{ static_url(request, 'js/staff-article-list.js') }}"></script>
+{% endblock %}
+{% set notices = {
+  'created': 'Đã thêm bài viết ở trạng thái Ẩn.',
+  'updated': 'Đã lưu bài viết.',
+  'visible': 'Bài viết đang hiển thị.',
+  'hidden': 'Đã ẩn bài viết.',
+  'ordered': 'Đã lưu thứ tự bài viết.',
+  'deleted': 'Đã xóa bài viết.',
+} %}
+{% block account_content %}
+<h1 id="articles-heading">Góc SOBIE</h1>
+{% if order_error %}<p class="error" role="alert">{{ order_error }} <a href="{{ request.url_for('staff_articles').path }}">Tải lại danh sách</a></p>{% endif %}
+{% if notice %}<p class="success" role="status">{{ notices[notice] }}</p>{% endif %}
+<form id="article-order" class="article-toolbar" method="post" action="{{ request.url_for('staff_article_order').path }}">
+  {% if articles %}<button class="button button-secondary" type="submit" disabled>Lưu thứ tự</button>{% endif %}
+  <a class="button button-primary" href="{{ request.url_for('staff_article_new').path }}">+ Thêm bài viết</a>
+</form>
+<p id="article-order-dirty" class="notice" role="status" hidden>Thứ tự có thay đổi chưa lưu.</p>
+<p id="article-order-live" class="sr-only" aria-live="polite"></p>
+{% if articles %}
+<div class="table-scroll">
+  <table class="article-table">
+    <caption class="sr-only">Danh sách bài viết theo thứ tự hiển thị</caption>
+    <thead><tr><th scope="col">Thứ tự</th><th scope="col">Hình ảnh</th><th scope="col">Tiêu đề</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
+    <tbody id="article-rows">
+      {% for article in articles %}
+      {% set visible = article.article_status == 'VISIBLE' %}
+      <tr data-article="{{ article.article_key }}" data-title="{{ article.article_title }}">
+        <td>
+          <input type="hidden" name="article_key" value="{{ article.article_key }}" form="article-order">
+          <div class="article-move">
+            <span class="article-handle" draggable="true" title="Kéo để di chuyển" aria-hidden="true">⠿</span>
+            <button type="button" class="button-secondary" data-move="up" aria-label="Lên · {{ article.article_title }}"{% if loop.first %} disabled{% endif %}>↑</button>
+            <button type="button" class="button-secondary" data-move="down" aria-label="Xuống · {{ article.article_title }}"{% if loop.last %} disabled{% endif %}>↓</button>
+          </div>
+        </td>
+        <td><img src="{{ article.article_cover_image_url or asset_url('default-image.webp') }}" alt="" width="102" height="64" loading="lazy"></td>
+        <th scope="row">{{ article.article_title }}</th>
+        <td><span class="status-badge{% if visible %} active{% endif %}">{{ 'Hiển thị' if visible else 'Ẩn' }}</span></td>
+        <td>
+          <div class="article-actions">
+            <a class="button button-secondary" href="{{ request.url_for('staff_article_edit', article_key=article.article_key).path }}" aria-label="Sửa · {{ article.article_title }}">Sửa</a>
+            <form method="post" action="{{ request.url_for('staff_article_status', article_key=article.article_key).path }}">
+              <button class="button-secondary" name="status" value="{{ 'HIDDEN' if visible else 'VISIBLE' }}" aria-label="{{ 'Ẩn' if visible else 'Hiện' }} · {{ article.article_title }}">{{ 'Ẩn' if visible else 'Hiện' }}</button>
+            </form>
+            <button type="button" class="button-secondary" data-delete="{{ request.url_for('staff_article_delete', article_key=article.article_key).path }}" aria-haspopup="dialog" aria-label="Xóa · {{ article.article_title }}">Xóa</button>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<dialog id="article-delete" class="article-dialog" aria-labelledby="article-delete-title">
+  <form method="post">
+    <h2 id="article-delete-title">Xóa bài viết?</h2>
+    <p>Bài “<strong data-delete-name></strong>” sẽ bị xóa hẳn và không khôi phục được.</p>
+    <div class="form-actions">
+      <button class="button-secondary" type="button" data-delete-cancel autofocus>Hủy</button>
+      <button class="button-danger" name="confirm" value="yes">Xóa bài viết</button>
+    </div>
+  </form>
+</dialog>
+{% else %}
+<div class="empty-state"><h2>Chưa có bài viết</h2><p>Bài viết mới được tạo ở trạng thái Ẩn.</p></div>
+{% endif %}
+{% endblock %}
