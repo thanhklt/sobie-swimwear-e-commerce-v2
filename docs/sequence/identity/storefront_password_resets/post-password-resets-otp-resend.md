@@ -18,7 +18,11 @@ sequenceDiagram
     Note over R: catalog.facade.load_promo_bar(request, session_factory) — xem docs/sequence/catalog/_shared/load-promo-bar.md
     R->>R: _run(request, action)
     opt Đã có phiên storefront
-        R-->>B: 303 → /
+        alt HX-Request: true
+            R-->>B: 200 rỗng, HX-Redirect: /
+        else Form thường
+            R-->>B: 303 → /
+        end
     end
     R->>R: _browser_cookie(request) hoặc token_urlsafe(32)
     R->>S: resend_reset_challenge(session_factory, browser, tasks.add_task)

@@ -10,15 +10,21 @@ from app.shared.web.rendering import templates
 
 from .. import schemas
 from ..services import password_resets
-from ._web import _ORIGIN_FORM_HEADERS, _browser_cookie, _home, _redirect, _set_browser_cookie
+from ._web import _NO_STORE, _ORIGIN_FORM_HEADERS, _browser_cookie, _home, _redirect, _set_browser_cookie
 
 router = APIRouter(prefix="/password-resets", tags=["identity:password-resets"])
 logger = logging.getLogger(__name__)
 
 
+def _leave(request: Request, response: Response) -> Response:
+    if request.headers.get("HX-Request") == "true":
+        return Response(headers=_NO_STORE | {"HX-Redirect": response.headers["location"]})
+    return response
+
+
 async def _run(request: Request, action) -> Response:
     if request.state.auth_session is not None:
-        return _home(request)
+        return _leave(request, _home(request))
     browser = _browser_cookie(request) or token_urlsafe(32)
     try:
         result = await action(browser)
@@ -28,7 +34,7 @@ async def _run(request: Request, action) -> Response:
             message="Dịch vụ xác minh tạm thời không khả dụng. Vui lòng thử lại.", status=503
         )
     if result.stage == "reset":
-        return _redirect(request.url_for("storefront_login").path + "?password_reset=1")
+        return _leave(request, _redirect(request.url_for("storefront_login").path + "?password_reset=1"))
     response = templates.TemplateResponse(
         request, "identity/storefront/password_resets/page.html", {"result": result},
         status_code=result.status, headers=_ORIGIN_FORM_HEADERS,

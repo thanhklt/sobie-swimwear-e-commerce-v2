@@ -4,6 +4,12 @@
 {% from "components/icons.html" import icon %}
 {% set heading = {"email": "Quên mật khẩu", "otp": "Nhập mã xác minh", "password": "Đặt mật khẩu mới"}[result.stage] %}
 {% block title %}{{ heading }} · Sobie{% endblock %}
+{% macro hx(path) -%}
+  action="{{ path }}" method="post" hx-post="{{ path }}"
+  hx-disabled-elt="find button[type='submit']" hx-sync="this:drop"
+  hx-target="#main-content" hx-select=".storefront-auth" hx-swap="innerHTML show:window:top"
+  hx-replace-url="{{ request.url_for('password_reset_form').path }}" data-swap-errors
+{%- endmacro %}
 {% block auth_content %}
   <header class="identity-intro">
     <h1 id="identity-title" class="store-heading">{{ heading }}</h1>
@@ -14,7 +20,7 @@
   {% endif %}
 
   {% if result.stage == "email" %}
-    <form class="identity-form" action="{{ request.url_for('request_password_reset_otp').path }}" method="post" data-otp-request>
+    <form class="identity-form" {{ hx(request.url_for('request_password_reset_otp').path) }} data-otp-request>
       <div class="identity-field">
         <label for="email">Email</label>
         <input id="email" name="email" type="email" autocomplete="email" required maxlength="255"
@@ -28,7 +34,7 @@
     </form>
   {% elif result.stage == "otp" %}
     {% if not result.otp_locked %}
-      <form class="identity-form" action="{{ request.url_for('verify_password_reset_otp').path }}" method="post">
+      <form class="identity-form" {{ hx(request.url_for('verify_password_reset_otp').path) }}>
         <div class="identity-field">
           <label for="otp">Mã OTP</label>
           <div class="identity-code">
@@ -41,7 +47,7 @@
         <button class="identity-button store-button" type="submit">Xác nhận {{ icon("arrow") }}</button>
       </form>
     {% endif %}
-    <form class="identity-form" action="{{ request.url_for('resend_password_reset_otp').path }}" method="post" data-otp-request>
+    <form class="identity-form" {{ hx(request.url_for('resend_password_reset_otp').path) }} data-otp-request>
       {% if result.resend_after > 0 %}
         <div role="timer" data-resend-after="{{ result.resend_after }}">
           <button class="identity-button identity-button--secondary store-button store-button--outline" type="submit" disabled>Gửi lại mã sau <span>{{ "%02d:%02d" | format(result.resend_after // 60, result.resend_after % 60) }}</span></button>
@@ -51,7 +57,7 @@
       {% endif %}
     </form>
   {% else %}
-    <form class="identity-form" action="{{ request.url_for('save_password_reset').path }}" method="post">
+    <form class="identity-form" {{ hx(request.url_for('save_password_reset').path) }}>
       {% for field, label in [("password", "Mật khẩu mới"), ("password_confirmation", "Nhập lại mật khẩu mới")] %}
         <div class="identity-field">
           <label for="{{ field }}">{{ label }}</label>

@@ -7,6 +7,8 @@ import bcrypt
 import pytest
 from fastapi.testclient import TestClient
 
+from app.modules.identity.repository import sessions
+from app.modules.identity.services import _rules
 from app.modules.notification import facade
 from identity_support import google, login, post, signed_in
 
@@ -17,6 +19,10 @@ SAVE = "/password-resets/password"
 EMAIL = "a@example.com"
 PASSWORD = "abcdef"
 NOTICE = "Nếu email hợp lệ, mã đã được gửi."
+
+
+def htmx_headers(client):
+    return {"Origin": str(client.base_url).rstrip("/"), "HX-Request": "true"}
 
 
 def begin(client, email=EMAIL):
@@ -82,6 +88,16 @@ def test_uc42_ac3_authenticated_customer_returns_home(world):
     client = signed_in(world, EMAIL)
     for page in [client.get(NEW, follow_redirects=False), *(post(client, path) for path in (NEW, OTP, RESEND, SAVE))]:
         assert page.status_code == 303 and page.headers["location"] == "/" and 'name="email"' not in page.text
+
+
+# UC-42 AC-3: Khách đã đăng nhập
+def test_uc42_ac3_htmx_returns_home(world):
+    world.seed_member(EMAIL)
+    client = signed_in(world, EMAIL)
+    for path in (NEW, OTP, RESEND, SAVE):
+        page = post(client, path, headers=htmx_headers(client))
+        assert page.status_code == 200 and page.headers["HX-Redirect"] == "/" and page.content == b""
+        assert page.headers["Cache-Control"] == "no-store"
 
 
 @pytest.mark.parametrize("email", ["", "bad"])
@@ -363,6 +379,22 @@ def test_uc42_ac16_reset_password_success(world):
     assert login(world.client, EMAIL, PASSWORD).status_code == 303
 
 
+# UC-42 AC-16: Đặt mật khẩu thành công
+def test_uc42_ac16_htmx_success_opens_login(world):
+    key = world.seed_member(EMAIL)
+    signed_in(world, EMAIL)
+    verified(world)
+    world.advance(299)
+    page = post(world.client, SAVE, headers=htmx_headers(world.client),
+                password=PASSWORD, password_confirmation=PASSWORD)
+    assert page.status_code == 200 and page.content == b""
+    assert page.headers["HX-Redirect"] == "/login?password_reset=1"
+    assert page.headers["Cache-Control"] == "no-store"
+    assert "storefront_session" not in world.client.cookies and "storefront_session" not in page.headers.get("set-cookie", "")
+    password, remaining = snapshot(world, key)
+    assert remaining == [] and bcrypt.checkpw(PASSWORD.encode(), password.encode())
+
+
 # UC-42 AC-17: Hết thời gian đặt mật khẩu
 def test_uc42_ac17_password_grant_expires_at_301_seconds(world):
     key = world.seed_member(EMAIL)
@@ -395,6 +427,28 @@ def test_uc42_ac18_password_errors_target_correct_field(world, password, confirm
     world.advance(181)
     page = save(world.client)
     assert page.status_code == 400 and 'name="email"' in page.text and snapshot(world, key) == before
+
+
+# UC-42 AC-18: Mật khẩu hoặc xác nhận không hợp lệ
+def test_uc42_ac18_same_password_after_grant_expires(world, monkeypatch):
+    key = world.seed_member(EMAIL)
+    signed_in(world, EMAIL)
+    verified(world)
+    before = snapshot(world, key)
+    matches = _rules.password_matches
+
+    async def slow_match(password, password_hash):
+        world.advance(2)
+        return await matches(password, password_hash)
+
+    monkeypatch.setattr(_rules, "password_matches", slow_match)
+    world.advance(299)
+    page = save(world.client, "123456", "123456")
+    assert page.status_code == 400 and 'name="email"' in page.text
+    assert "Đặt lại mật khẩu không thành công. Vui lòng nhập lại email để bắt đầu lại." in page.text
+    assert snapshot(world, key) == before
+    assert post(world.client, NEW, email=EMAIL).status_code == 200
+    assert len(world.mail) == 2 and world.mail[1][1] != world.mail[0][1]
 
 
 # UC-42 AC-19: Kết thúc phiên trên thiết bị khác
@@ -491,3 +545,28 @@ def test_uc42_ac22_password_and_session_delete_roll_back(world, failure):
         assert device.get("/account/profile", follow_redirects=False).status_code == 200
     world.advance(299)
     assert save(world.client).status_code == 303 and snapshot(world, key)[1] == []
+
+
+# UC-42 AC-22: Hoàn tác khi lưu thất bại
+def test_uc42_ac22_failed_save_after_grant_expires(world, monkeypatch):
+    key = world.seed_member(EMAIL)
+    signed_in(world, EMAIL)
+    signed_in(world, EMAIL)
+    verified(world)
+    before = snapshot(world, key)
+    assert len(before[1]) == 2
+    revoke = sessions.delete_sessions_for_account
+
+    async def fail_after_revoke(db, account_key):
+        await revoke(db, account_key)
+        world.advance(2)
+        raise RuntimeError("injected revoke failure")
+
+    monkeypatch.setattr(sessions, "delete_sessions_for_account", fail_after_revoke)
+    world.advance(299)
+    page = save(world.client)
+    assert page.status_code == 500 and 'name="email"' in page.text
+    assert "Đặt lại mật khẩu không thành công. Vui lòng nhập lại email để bắt đầu lại." in page.text
+    assert snapshot(world, key) == before
+    assert post(world.client, NEW, email=EMAIL).status_code == 200
+    assert len(world.mail) == 2 and world.mail[1][1] != world.mail[0][1]

@@ -165,7 +165,15 @@ async def complete_password_reset(session_factory, browser: str, password: str, 
         result = RegistrationResult("password", "Đặt lại mật khẩu không thành công. Vui lòng thử lại.", status=500)
 
     try:
-        await _write_flow(challenges, key, pending.encode(), grant if result.stage == "password" else None)
+        if result.stage == "password":
+            if not await _write_flow(challenges, key, pending.encode(), grant):
+                await _write_flow(challenges, key, pending.encode(), None)
+                result = RegistrationResult(
+                    "email", "Đặt lại mật khẩu không thành công. Vui lòng nhập lại email để bắt đầu lại.",
+                    status=result.status,
+                )
+        else:
+            await _write_flow(challenges, key, pending.encode(), None)
     except Exception as exc:
         logger.warning("Password reset state cleanup failed (%s)", type(exc).__name__)
     return result

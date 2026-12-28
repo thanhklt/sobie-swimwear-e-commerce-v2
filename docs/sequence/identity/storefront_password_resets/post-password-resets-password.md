@@ -18,7 +18,11 @@ sequenceDiagram
     Note over R: catalog.facade.load_promo_bar(request, session_factory) — xem docs/sequence/catalog/_shared/load-promo-bar.md
     R->>R: _run(request, action)
     opt Đã có phiên storefront
-        R-->>B: 303 → /
+        alt HX-Request: true
+            R-->>B: 200 rỗng, HX-Redirect: /
+        else Form thường
+            R-->>B: 303 → /
+        end
     end
     R->>R: _browser_cookie(request) hoặc token_urlsafe(32)
     R->>S: complete_password_reset(session_factory, browser, password, confirmation)
@@ -66,13 +70,23 @@ sequenceDiagram
     S->>G: _write_flow(challenges, key, pending, grant hoặc None)
     G->>CR: update_a_challenge_if_unchanged(...)
     CR->>Redis: CAS khôi phục hạn cũ khi trùng mật khẩu hoặc rollback, còn lại xóa lượt
-    Note over S: Lỗi dọn lượt chỉ ghi loại exception
+    opt Khôi phục quyền trả False do hết hạn hoặc thua CAS
+        S->>G: _write_flow(challenges, key, pending.encode(), None)
+        G->>CR: update_a_challenge_if_unchanged(...)
+        CR->>Redis: Chỉ xóa nếu vẫn là lượt busy này
+        S->>S: Về bước email với thông báo GD-8, giữ 400 hoặc 500
+    end
+    Note over S: Lỗi dọn lượt chỉ ghi loại exception, giữ nguyên kết quả
     S-->>R: RegistrationResult
     opt Lỗi bất ngờ trong action
         R->>R: RegistrationResult 503
     end
     alt Đã lưu thành công
-        R-->>B: 303 → /login?password_reset=1
+        alt HX-Request: true
+            R-->>B: 200 rỗng, HX-Redirect: /login?password_reset=1
+        else Form thường
+            R-->>B: 303 → /login?password_reset=1
+        end
     else Lỗi
         R-->>B: identity/storefront/password_resets/page.html bước email hoặc password, status theo kết quả
     end
