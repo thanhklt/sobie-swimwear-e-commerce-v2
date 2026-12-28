@@ -1,0 +1,55 @@
+{% extends "layouts/storefront.html" %}
+
+{% block title %}Đánh giá sản phẩm · Sobie{% endblock %}
+
+{% block head %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ static_url(request, 'identity/profile.css') }}">
+  <link rel="stylesheet" href="{{ static_url(request, 'shared/css/_customer/sidebar.css') }}">
+  <link rel="stylesheet" href="{{ static_url(request, 'css/ordering-shop.css') }}">
+{% endblock %}
+
+{% block storefront_content %}
+<section class="profile-page order-page">
+  <div class="store-wrap">
+    <div class="profile-layout">
+      {% set account_current = "orders" %}
+      {% include "components/customer_sidebar.html" %}
+      <div class="profile-content orders-page">
+        <h1 class="order-detail-head__title store-heading">Đánh giá sản phẩm</h1>
+        <form method="post" class="co-card review-form" {% if errors.form %}aria-describedby="form-error"{% endif %}>
+          {% if product %}
+          <div class="review-product">
+            {% if product.image_url %}<img src="{{ product.image_url }}" alt="" width="72">{% endif %}
+            <strong>{{ product.product_name }}</strong>
+          </div>
+          {% endif %}
+          {% if errors.form %}<p id="form-error" role="alert">{{ errors.form }}</p>{% endif %}
+          <fieldset>
+            <legend>Số sao (bắt buộc)</legend>
+            {% for n in range(1, 6) %}
+            <label>
+              <input type="radio" name="rating" value="{{ n }}" required
+                     {% if form.rating == n|string %}checked{% endif %}
+                     {% if errors.rating %}aria-invalid="true" aria-describedby="rating-error"{% endif %}>
+              {{ n }} sao
+            </label>
+            {% endfor %}
+            {% if errors.rating %}<p id="rating-error" role="alert">{{ errors.rating }}</p>{% endif %}
+          </fieldset>
+          <label for="comment">Nhận xét (không bắt buộc)</label>
+          <small id="comment-limit">Tối đa 1.000 ký tự</small>
+          <textarea id="comment" name="comment" rows="6" aria-describedby="comment-limit{% if errors.comment %} comment-error{% endif %}"
+                    {% if errors.comment %}aria-invalid="true"{% endif %}>
+{{ form.normalized_comment }}</textarea>
+          {% if errors.comment %}<p id="comment-error" role="alert">{{ errors.comment }}</p>{% endif %}
+          <div class="order-actions">
+            <button class="co-btn store-button" type="submit">Gửi đánh giá</button>
+            <a href="{{ order_url }}">Quay lại đơn hàng</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

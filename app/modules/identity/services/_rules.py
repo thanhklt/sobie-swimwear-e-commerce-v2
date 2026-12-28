@@ -49,6 +49,15 @@ def password_validation_error(password: str, confirmation: str) -> str | None:
     return None
 
 
+def check_new_password(password: str, confirmation: str) -> None:
+    if message := password_validation_error(password, password):
+        raise AccountFormError("password", message)
+    if not confirmation:
+        raise AccountFormError("password_confirmation", "Vui lòng nhập lại mật khẩu.")
+    if password != confirmation:
+        raise AccountFormError("password_confirmation", "Mật khẩu nhập lại không khớp")
+
+
 async def hash_new_password(password: str) -> str:
     try:
         return await run_in_threadpool(utils.generate_hash_password, password)

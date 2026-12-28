@@ -10,6 +10,8 @@ sequenceDiagram
     participant InvRepo as ordering.repository.invoices
     participant CatLookups as catalog.services.lookups
     participant CatVariantsRepo as catalog.repository.variants
+    participant Review as review.services.product_reviews
+    participant ReviewRepo as review.repository.reviews
     participant DB as PostgreSQL
 
     Browser->>Router: customer_order_detail() — GET /account/orders/{order_code}
@@ -49,6 +51,16 @@ sequenceDiagram
         CatVariantsRepo-->>CatLookups: dict[variant_key, row]
         CatLookups-->>Service: variants
     end
+    opt Đơn DELIVERED có biến thể
+        Service->>CatLookups: catalog.facade.product_ids_for_variants(db, variants)
+        CatLookups->>CatVariantsRepo: read_variants_product_ids(db, variant_keys)
+        CatVariantsRepo->>DB: Mã sản phẩm kể cả Ngừng bán
+        Service->>Review: review.facade.reviewed_product_keys(db, account_key, keys)
+        Review->>ReviewRepo: read_reviews_product_keys(db, account_key, keys)
+        ReviewRepo->>DB: Tìm cả lượt VISIBLE và HIDDEN
+        Review-->>Service: Các sản phẩm đã đánh giá
+        Note over Service: Gắn review_product_id ở dòng đầu mỗi sản phẩm chưa đánh giá
+    end
     Service->>Service: net_line_amounts(row), _payment_status_label(...), _vietqr_image_url(...) khi show_qr
     Service-->>Router: order dict (lines, timeline, show_qr, payment_poll_delay_ms, ...)
     opt order_status = DELIVERED
@@ -59,7 +71,7 @@ sequenceDiagram
         InvRepo-->>InvService: str | None
         InvService-->>Router: invoice_id
     end
-    Router-->>Browser: 200 ordering/storefront/orders/detail.html (cancel_success, cancel_error theo query)
+    Router-->>Browser: 200 ordering/storefront/orders/detail.html (cancel_success, cancel_error, review_success khi reviewed=1)
     opt Đơn QR còn chờ thanh toán và chưa đủ 24 giờ
         Note over Browser: _payment_qr.html hỏi payment-status mỗi 5 giây và đúng lúc hết hạn; polling không gia hạn phiên
     end

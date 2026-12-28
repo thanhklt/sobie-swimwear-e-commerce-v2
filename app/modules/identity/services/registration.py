@@ -191,7 +191,8 @@ async def _send_challenge(
 
 
 async def _verify_otp(
-    store: challenges.ChallengeStore, key: str, otp: str
+    store: challenges.ChallengeStore, key: str, otp: str, *,
+    cooldown_key=None, grant_seconds: int = _GRANT_SECONDS,
 ) -> tuple[_Flow | None, RegistrationResult | None]:
     raw, flow = await _read_flow(store, key)
     if raw is None or flow is None or flow.kind != "otp":
@@ -209,7 +210,7 @@ async def _verify_otp(
             break
 
         if matches:
-            following = _Flow.new("password", _GRANT_SECONDS, email=flow.email)
+            following = _Flow.new("password", grant_seconds, email=flow.email, account_key=flow.account_key)
             if await _write_flow(store, key, raw, following):
                 return following, None
         elif flow.attempts == 1:
@@ -218,7 +219,8 @@ async def _verify_otp(
                              retain_until=max(flow.retain_until, retry_at + _OTP_SECONDS))
             if await store.update_a_challenge_to_exhausted(
                 key, raw, locked.encode(), ceil(locked.retain_until - now),
-                cooldown_key=_cooldown_key("otp", flow.email), cooldown_seconds=_OTP_LOCK_SECONDS,
+                cooldown_key=cooldown_key(flow.email) if cooldown_key else _cooldown_key("otp", flow.email),
+                cooldown_seconds=_OTP_LOCK_SECONDS,
             ):
                 return None, _locked_otp(locked)
         elif await _write_flow(store, key, raw, replace(flow, attempts=flow.attempts - 1)):

@@ -9,7 +9,8 @@ from zoneinfo import ZoneInfo
 from app.config.settings import Config
 from app.modules.catalog import facade as catalog_facade
 from app.modules.catalog.facade import get_cart_variants
-from app.modules.ordering import statuses as order_statuses
+from app.modules.review import facade as review_facade
+from app.modules.ordering import schemas, statuses as order_statuses
 from app.modules.ordering.repository import orders as order_repository
 
 
@@ -141,6 +142,7 @@ def _is_awaiting_qr_payment(order, now: datetime) -> bool:
     )
 
 
+# UC-21 Theo dõi đơn hàng — 3c (specs/use-cases/ordering/UC-21-track-order.md)
 async def get_customer_order(session_factory, account_key, order_code: str):
     code = order_code.strip().upper()
     async with session_factory() as db:
@@ -152,6 +154,15 @@ async def get_customer_order(session_factory, account_key, order_code: str):
         variants = await get_cart_variants(
             db, [row["order_detail_variant_key"] for row in details]
         ) if details else {}
+        review_ids = {}
+        if order["order_status"] == "DELIVERED" and variants:
+            ids = await catalog_facade.product_ids_for_variants(db, variants)
+            keys = {variant.variant_product_key for variant in variants.values()}
+            reviewed = await review_facade.reviewed_product_keys(db, account_key, keys)
+            review_ids = {
+                variant.variant_product_key: ids[key] for key, variant in variants.items()
+                if key in ids and variant.variant_product_key not in reviewed
+            }
     tz = ZoneInfo("Asia/Ho_Chi_Minh")
     lines = []
     original_subtotal = 0
@@ -160,6 +171,7 @@ async def get_customer_order(session_factory, account_key, order_code: str):
         amounts = net_line_amounts(row)
         original_subtotal += amounts["original_unit_price"] * amounts["quantity"]
         lines.append({
+            "review_product_id": review_ids.pop(variant.variant_product_key, None) if review_ids and variant else None,
             "name": variant.product_name if variant else "Sản phẩm",
             "size": variant.size_name if variant else "",
             "quantity": amounts["quantity"],
@@ -260,3 +272,23 @@ async def is_customer_order_payment_pending(session_factory, account_key, order_
     async with session_factory() as db:
         order = await order_repository.read_a_order_for_account(db, account_key, code)
     return order is not None and _is_awaiting_qr_payment(order, datetime.now(UTC))
+
+
+# UC-46 Đánh giá sản phẩm — Main 2; E2–E3 (specs/use-cases/review/UC-46-review-product.md)
+async def get_customer_order_product(db, account_key, order_code, product_id) -> schemas.CustomerOrderProduct | None:
+    order = await order_repository.read_a_order_for_account(db, account_key, order_code)
+    if order is None:
+        return None
+    details = await order_repository.read_order_details(db, order["order_key"])
+    ids = await catalog_facade.product_ids_for_variants(db, [row["order_detail_variant_key"] for row in details])
+    key = next((key for key, value in ids.items() if value == product_id), None)
+    if key is None:
+        return None
+    variant = (await get_cart_variants(db, [key])).get(key)
+    if variant is None:
+        return None
+    status = order["order_status"]
+    return schemas.CustomerOrderProduct(
+        order["order_key"], status, order_statuses.ORDER_STATUS_LABELS[status],
+        variant.variant_product_key, variant.product_name, variant.image_url,
+    )

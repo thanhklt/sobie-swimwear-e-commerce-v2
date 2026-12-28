@@ -13,6 +13,7 @@ from pydantic import (
 from pydantic_core import PydanticCustomError
 from starlette.datastructures import FormData
 
+from app.modules.review import facade as review_facade
 from app.shared.web.query import StorefrontPageNumber
 
 CatalogGroupKind = Literal["danh-muc", "bo-suu-tap"]
@@ -128,6 +129,8 @@ class AccessoryEditorial(BaseModel):
 
 @dataclass(frozen=True)
 class ProductDetail:
+    review_score: Decimal
+    reviews: review_facade.ProductReviews
     key: UUID
     product_id: str
     name: str

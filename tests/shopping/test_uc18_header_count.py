@@ -1,6 +1,7 @@
 import asyncio
 import re
 from contextlib import asynccontextmanager
+from decimal import Decimal
 from threading import Thread
 from time import monotonic, sleep
 from urllib.parse import urlencode
@@ -21,6 +22,7 @@ from app.modules.catalog.services import home, product_detail
 from app.modules.catalog.repository import taxonomy, storefront
 from app.modules.identity.facade import AccountFormError, AuthenticatedSession, Role
 from app.modules.ordering.services import checkout, customer_orders
+from app.modules.review.facade import ProductReviews
 from app.modules.shopping.repository import carts as cart_repository
 from app.modules.shopping.repository import wishlists as wishlist_repository
 from app.modules.shopping.services import carts as cart_service
@@ -58,6 +60,7 @@ def storefront_app(monkeypatch):
     monkeypatch.setattr(storefront, "read_products_for_storefront", repo.read_products_for_storefront)
     monkeypatch.setattr(storefront, "read_taxonomies_for_navigation", repo.read_taxonomies_for_navigation)
     product = ProductDetail(
+        review_score=Decimal(0), reviews=ProductReviews(0, ()),
         key=uuid4(), product_id="SP-0001", name="Sản phẩm kiểm thử", description=None,
         category_key=CATALOG_KEY, category="Kính bơi", gender="Nữ", traits=(), images=(),
         variants=(), minimum_price=None, maximum_price=None, related=(),

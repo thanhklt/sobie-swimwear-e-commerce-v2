@@ -1,4 +1,4 @@
-"""Điểm khởi tạo ứng dụng gồm 11 module và đăng ký các router.
+"""Điểm khởi tạo ứng dụng gồm 12 module và đăng ký các router.
 
 Website giả lập vận chuyển chạy từ dự án shipping_mock/.
 """
@@ -24,6 +24,7 @@ from app.modules.ordering.routers import router as ordering_router
 from app.modules.promotion.routers import router as promotion_router
 from app.modules.reporting.jobs import start_top_sellers_job
 from app.modules.reporting.routers import router as reporting_router
+from app.modules.review.routers import router as review_router
 from app.modules.search.routers import router as search_router
 from app.modules.shipping.routers import router as shipping_router
 from app.modules.shopping.routers import router as shopping_router
@@ -43,6 +44,7 @@ OPENAPI_TAGS = [
     {"name": "catalog:storefront", "description": "Storefront: trang chủ, danh mục, tìm kiếm, chi tiết sản phẩm, trang thông tin."},
     {"name": "catalog:staff", "description": "Nhân viên: quản lý sản phẩm, biến thể, giá theo size, phân loại."},
     {"name": "shopping", "description": "Giỏ hàng và danh sách yêu thích."},
+    {"name": "review", "description": "Đánh giá sản phẩm."},
     {"name": "ordering", "description": "Checkout và đơn hàng của khách."},
     {"name": "promotion", "description": "Nhân viên: quản lý khuyến mãi và voucher."},
     {"name": "shipping", "description": "Webhook giao nhận hai chiều với hệ thống GHTK."},
@@ -113,6 +115,7 @@ app.include_router(identity_router)
 app.include_router(catalog_router)
 app.include_router(inventory_router)
 app.include_router(ordering_router)
+app.include_router(review_router)
 app.include_router(shopping_router)
 app.include_router(promotion_router)
 app.include_router(shipping_router)

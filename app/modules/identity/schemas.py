@@ -180,7 +180,12 @@ class AccountQuery(BaseModel):
     status: str | None = None
 
 
+class PasswordResetQuery(BaseModel):
+    restart: str = ""
+
+
 class LoginQuery(BaseModel):
+    password_reset: str = ""
     return_url: list[str] = []
     password_changed: str = ""
     locked: str = ""

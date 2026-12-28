@@ -79,6 +79,7 @@
           </span>
         </div>
 
+        {% if review_success %}<p role="status">Đã gửi đánh giá.</p>{% endif %}
         {% if cancel_error %}
         <p role="alert">{{ cancel_error }}</p>
         {% elif cancel_success %}
@@ -124,6 +125,10 @@
                     {% endif %}
                   {{ discounted_unit_price(line.unit_price_groups) }}{% if line.unit_price_groups | length == 1 %}/sp{% endif %}
                 </p>
+                {% if line.review_product_id %}
+                <a class="co-btn store-button review-link"
+                   href="{{ request.url_for('customer_review_form', order_code=order.order_code, product_id=line.review_product_id).path }}">Đánh giá</a>
+                {% endif %}
               </div>
               <div class="order-line__price">{{ line.line_total | vnd }}</div>
             </article>

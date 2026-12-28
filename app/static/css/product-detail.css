@@ -488,3 +488,14 @@ body.has-sticky-purchase { padding-bottom: calc(var(--sticky-purchase-height, 10
   .sticky-size { flex-shrink: 0; }
   .sticky-purchase__add { grid-column: 2; padding: 12px; font-size: .68rem; letter-spacing: .03em; }
 }
+
+.product-reviews { margin-block: clamp(24px, 4vw, 52px); border-bottom: 1px solid var(--store-line); }
+.product-reviews h2 { font: italic 800 clamp(1.5rem, 3vw, 2rem)/1.2 var(--store-display); }
+.review-summary, .review-meta { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+.review-summary { margin-block: 10px 16px; }
+.review-summary strong { font: italic 800 2.25rem/1.2 var(--store-display); }
+.review-stars { color: #ffa800; font-size: 1.2em; }
+.review-stars span { color: #8994a5; }
+.review-row { padding-block: 14px; border-top: 1px solid var(--store-line); }
+.review-meta time { margin-left: auto; font-size: .9rem; }
+.review-comment { margin: 6px 0 0; white-space: pre-line; overflow-wrap: anywhere; }

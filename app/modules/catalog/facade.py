@@ -13,7 +13,7 @@ from app.database.dependencies import SessionFactoryDep, default_session
 from app.redis.engine import get_redis
 
 from . import cache, schemas
-from .services import lookups, stock
+from .services import lookups, review_scores, stock
 from .schemas import VariantSummary
 
 if TYPE_CHECKING:
@@ -24,7 +24,7 @@ __all__ = (
     "get_cart_variants", "get_product_key", "get_products_by_keys", "get_product_variant_prices",
     "get_wishlist_products", "active_products_for_promotion", "active_product_key",
     "product_ids_for_variants", "quick_add_options", "invalidate_product_list", "invalidate_home_vouchers",
-    "invalidate_storefront_caches", "lock_products",
+    "invalidate_storefront_caches", "lock_product_for_review", "lock_products", "set_product_review_score",
     "get_inventory_variants", "list_inventory_variants", "inventory_categories", "bump_catalog_version",
     "get_variants", "get_product_thumbnails", "find_variant_keys_by_product_name",
     "get_stock", "lock_stock", "deduct_stock", "restore_stock", "get_cost_price", "set_stock",
@@ -97,6 +97,7 @@ async def invalidate_home_vouchers() -> None:
 
 async def invalidate_storefront_caches(
     *, products: bool = False, home_vouchers: bool = False, offers_page: bool = False, promo_bar: bool = False,
+    home_reviews: bool = False,
 ) -> None:
     keys = tuple(
         key
@@ -104,6 +105,7 @@ async def invalidate_storefront_caches(
             (products, cache.PRODUCTS),
             (home_vouchers, cache.HOME_VOUCHERS),
             (offers_page, cache.OFFERS_PAGE),
+            (home_reviews, cache.HOME_REVIEWS),
             (promo_bar, cache.PROMO_BAR),
         )
         if enabled
@@ -184,6 +186,14 @@ async def invoice_variant_details(db: AsyncSession, variant_keys):
 # UC-41 – bước 2 (specs/use-cases/search/UC-41-portal-global-search.md)
 async def search_staff_products(db, q, limit) -> tuple[list[dict], int]:
     return await lookups.search_staff_products(db, q, limit)
+
+
+async def lock_product_for_review(db: AsyncSession, product_key: UUID) -> None:
+    await review_scores.lock_product_for_review(db, product_key)
+
+
+async def set_product_review_score(db: AsyncSession, product_key: UUID, score: Decimal) -> None:
+    await review_scores.set_product_review_score(db, product_key, score)
 
 
 async def lock_products(db: AsyncSession, product_ids: Iterable[str]) -> None:

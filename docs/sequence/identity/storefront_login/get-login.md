@@ -30,5 +30,6 @@ sequenceDiagram
         Note over R,SR: Lỗi Redis chỉ ghi log, registered = False
     end
     R->>RAu: _login_page(request, options, registered)
+    Note over RAu: UC-42 Main 1, 9 — liên kết /password-resets/new?restart=1 và thông báo đặt lại mật khẩu thành công khi password_reset=1
     RAu-->>B: 200 identity/storefront/login/page.html, thông báo đã đăng ký nếu registered
 ```
