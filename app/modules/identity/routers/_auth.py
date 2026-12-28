@@ -50,6 +50,7 @@ def _login_page(
         template,
         {
             "registered": registered,
+            "password_reset": not portal and options.password_reset == "1",
             "result": result,
             "identifier": identifier,
             "portal": portal,

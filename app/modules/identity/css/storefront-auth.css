@@ -225,13 +225,13 @@
 .storefront-auth .identity-button--secondary:hover { background: var(--store-mist); }
 
 .storefront-auth .identity-button:disabled {
-  display: block;
   border-color: #e7e8e9;
   background: #e7e8e9;
   color: #535b63;
   cursor: not-allowed;
 }
 
+.storefront-auth [role="timer"] .identity-button { display: block; }
 .storefront-auth [role="timer"] span { font-variant-numeric: tabular-nums; }
 
 .storefront-auth .identity-divider {

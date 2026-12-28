@@ -65,7 +65,10 @@ def test_uc02_ac4_ac5_ac6_ac8_ac9_ac18_rejected_password(world, role, status, pa
 
 
 def test_uc02_ac10_forgot_password_is_storefront_only(world):
-    assert 'type="button">Quên mật khẩu' in world.client.get("/login").text
+    href = "/password-resets/new?restart=1"
+    assert f'href="{href}">Quên mật khẩu?</a>' in world.client.get("/login").text
+    page = world.client.get(href, follow_redirects=False)
+    assert page.status_code == 200 and 'name="email"' in page.text
     assert "Quên mật khẩu" not in world.client.get("/portal/identity/login").text
 
 

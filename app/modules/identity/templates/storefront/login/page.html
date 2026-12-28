@@ -10,11 +10,11 @@
     <p>Chào mừng bạn trở lại với SOBIE.</p>
   </header>
 
-  {{ login_notices(result, registered, password_changed, self_locked, role_changed) }}
+  {{ login_notices(result, registered, password_changed, self_locked, role_changed, password_reset) }}
 
   <form class="identity-form" method="post" action="{{ form_action }}">
     {{ credentials(identifier, result, "Tài khoản") }}
-    <button class="identity-forgot" type="button">Quên mật khẩu?</button>
+    <a class="identity-forgot" href="{{ request.url_for('password_reset_form').path }}?restart=1">Quên mật khẩu?</a>
     <button class="identity-button store-button" type="submit">Đăng nhập {{ icon("arrow") }}</button>
   </form>
 
