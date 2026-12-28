@@ -159,6 +159,7 @@ class CustomerOrderDetailParams(BaseModel):
 class CustomerOrderDetailQuery(BaseModel):
     """Cờ báo kết quả hủy đơn sau redirect (UC-22)."""
 
+    reviewed: str | None = None
     cancelled: str | None = None
     cancel_error: str | None = None
 
@@ -472,3 +473,13 @@ class StaffInvoicesPageQuery(BaseModel):
     amount_to: str | None = None
     sort: str | None = None
     selected: str | None = None
+
+
+@dataclass(frozen=True)
+class CustomerOrderProduct:
+    order_key: UUID
+    order_status: str
+    status_label: str
+    product_key: UUID
+    product_name: str
+    image_url: str | None

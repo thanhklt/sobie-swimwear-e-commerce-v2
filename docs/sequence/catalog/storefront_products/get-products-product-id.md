@@ -43,6 +43,8 @@ sequenceDiagram
     participant VarRepo as catalog.repository.variants
     participant StoreRepo as catalog.repository.storefront
     participant TaxRepo as catalog.repository.taxonomy
+    participant Review as review.services.product_reviews
+    participant ReviewRepo as review.repository.reviews
     participant Redis
     participant DB as PostgreSQL
 
@@ -96,7 +98,7 @@ sequenceDiagram
     Router->>Detail: get_product_detail(session_factory, product_id)
     Note over Detail,DB: async with session_factory() as db, chỉ đọc, không transaction, lỗi DB không bắt → 500
     Detail->>ProdRepo: read_a_product(db, product_id)
-    ProdRepo->>DB: read_a_product() — SELECT product ACTIVE JOIN gender, category
+    ProdRepo->>DB: read_a_product() — SELECT product ACTIVE gồm product_total_score_review JOIN gender, category
     DB-->>ProdRepo: row | None
     ProdRepo-->>Detail: product | None
     alt Không có sản phẩm ACTIVE
@@ -176,6 +178,16 @@ sequenceDiagram
         Common-->>Detail: list[cache.Product]
         Detail->>Common: _listing_card(row)
     end
+    Detail->>Review: review.facade.public_product_reviews(db, product_key)
+    Review->>ReviewRepo: read_a_review_rating_totals(db, product_key)
+    ReviewRepo->>DB: COUNT và SUM toàn bộ lượt VISIBLE
+    opt Có lượt hiển thị
+        Review->>ReviewRepo: read_reviews_for_product(db, product_key)
+        ReviewRepo->>DB: SELECT VISIBLE mới nhất trước LIMIT 3
+        Review->>Review: Chỉ lấy 8 ký tự đầu account_key
+    end
+    Review-->>Detail: Tổng số lượt và tối đa ba đánh giá
+    Note over Detail,Router: Hiện điểm đã lưu, ngày giờ Việt Nam, nhận xét đã escape. Không có lượt thì ẩn điểm
     Detail-->>Router: ProductDetail
     opt Khách hàng đăng nhập
         Router->>ShopWish: is_product_liked(session_factory, account_key, product.key)

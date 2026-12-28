@@ -1,8 +1,9 @@
 from collections.abc import Iterable, Mapping
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Integer, Uuid, any_, bindparam, cast, delete, func, literal, true
+from sqlalchemy import Integer, Uuid, any_, bindparam, cast, delete, func, literal, true, update
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -19,6 +20,7 @@ async def read_a_product(db: AsyncSession, product_id: str):
         models.Product.product_id,
         models.Product.product_name,
         models.Product.product_description,
+        models.Product.product_total_score_review,
         models.Product.product_gender_key,
         models.Product.product_category_key,
         models.Category.category_name,
@@ -305,3 +307,10 @@ async def read_products_ids_by_keys(db, product_keys):
         models.Product.product_key.in_(product_keys)
     )
     return dict((await db.exec(query)).all())
+
+
+async def update_a_product_review_score(db: AsyncSession, product_key: UUID, score: Decimal) -> None:
+    await db.exec(
+        update(models.Product).where(models.Product.product_key == product_key)
+        .values(product_total_score_review=score)
+    )

@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from app.modules.review import facade as review_facade
 from app.modules.catalog import _hard_code_value as size_data
 from app.modules.catalog.repository import products as product_repository
 from app.modules.catalog.repository import storefront as storefront_repository
@@ -117,6 +118,7 @@ _ACCESSORY_PROFILES = (
 )
 
 
+# UC-46 Đánh giá sản phẩm — Main 6 (specs/use-cases/review/UC-46-review-product.md)
 # UC-12 Xem chi tiết sản phẩm — Main 2; 2c; E1 (specs/use-cases/catalog/UC-12-view-product-detail.md)
 # UC-18 Quản lý giỏ hàng — Main 1a (specs/use-cases/shopping/UC-18-manage-cart.md)
 async def get_product_detail(
@@ -182,6 +184,8 @@ async def get_product_detail(
         listed = await _common._storefront_products(db) if related_ids else ()
         cards = {row.product_id: _common._listing_card(row) for row in listed if row.product_id in related_ids}
         return ProductDetail(
+            review_score=product.product_total_score_review,
+            reviews=await review_facade.public_product_reviews(db, product.product_key),
             key=product.product_key,
             product_id=product.product_id,
             name=product.product_name,

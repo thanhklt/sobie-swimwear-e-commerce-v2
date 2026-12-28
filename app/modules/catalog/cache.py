@@ -15,6 +15,7 @@ from app.redis.engine import get_redis
 
 PRODUCTS = "catalog:products"
 TAXA = "catalog:taxa"
+HOME_REVIEWS = "catalog:home_reviews"
 HOME_VOUCHERS = "catalog:home_vouchers"
 OFFERS_PAGE = "promotion:offers_page"
 PROMO_BAR = "promotion:promo_bar"

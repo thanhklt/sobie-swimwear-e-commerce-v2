@@ -98,7 +98,31 @@
       </div>
     </article>
 
-    {# Đánh giá sản phẩm chờ backend UC-46. #}
+    {% macro stars(rating) -%}
+      <span class="review-stars" aria-hidden="true">{{ "★" * rating }}<span>{{ "☆" * (5 - rating) }}</span></span>
+    {%- endmacro %}
+    <section class="product-reviews" aria-labelledby="reviews-title">
+      <h2 id="reviews-title">Đánh giá sản phẩm</h2>
+      {% if product.reviews.count %}
+      <div class="review-summary">
+        <strong>{{ product.review_score | review_score }}</strong>
+        {{ stars(((product.review_score * 2 + 1) // 2) | int) }}
+        · {{ product.reviews.count }} lượt đánh giá
+      </div>
+      {% for review in product.reviews.latest %}
+      <div class="review-row">
+        <div class="review-meta">
+          <strong>{{ review.reviewer_code }}</strong>
+          <span role="img" aria-label="{{ review.rating }} sao">{{ stars(review.rating) }}</span>
+          <time datetime="{{ review.created_at.isoformat() }}">{{ review.created_at | vndate }}</time>
+        </div>
+        {% if review.comment %}<p class="review-comment">{{ review.comment }}</p>{% endif %}
+      </div>
+      {% endfor %}
+      {% else %}
+      <p>Chưa có đánh giá nào</p>
+      {% endif %}
+    </section>
     <div class="product-tabs">
       <div class="tab-list" id="product-tabs" role="tablist" aria-label="Thông tin sản phẩm" hidden>
         <button type="button" id="description-tab" role="tab" aria-controls="product-description" aria-selected="true">Mô tả sản phẩm</button>

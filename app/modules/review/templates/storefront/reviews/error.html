@@ -1,0 +1,18 @@
+{% extends "layouts/storefront.html" %}
+
+{% block title %}Đánh giá sản phẩm · Sobie{% endblock %}
+
+{% block head %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ static_url(request, 'identity/profile.css') }}">
+  <link rel="stylesheet" href="{{ static_url(request, 'shared/css/_customer/sidebar.css') }}">
+  <link rel="stylesheet" href="{{ static_url(request, 'css/ordering-shop.css') }}">
+{% endblock %}
+
+{% block storefront_content %}
+<section class="store-wrap orders-page">
+  <h1 class="store-heading">Đánh giá sản phẩm</h1>
+  <p role="alert">{{ message }}</p>
+  <a href="{{ order_url }}">Quay lại đơn hàng</a>
+</section>
+{% endblock %}
